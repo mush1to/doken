@@ -1,0 +1,23 @@
+{
+  "name": "doken",
+  "version": "1.0.0",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mush1to/doken.git"
+  },
+  "license": "ISC",
+  "scripts": {
+    "lint": "npm run lint:md && npm run lint:text",
+    "lint:md": "markdownlint-cli2",
+    "lint:text": "textlint \"**/*.md\"",
+    "fix": "npm run fix:md && npm run fix:text",
+    "fix:md": "markdownlint-cli2 --fix",
+    "fix:text": "textlint --fix \"**/*.md\""
+  },
+  "devDependencies": {
+    "markdownlint-cli2": "^0.24.2",
+    "textlint": "^16.1.3",
+    "textlint-rule-preset-ai-words-ja": "^1.2.1"
+  }
+}
