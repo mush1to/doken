@@ -66,6 +66,6 @@
 | 色 | `neo` 9色（canvas / surface / surfaceMuted / ink / inkMuted / sun / coral / mint / lilac） | `inkMuted` は本文に使わない。コントラスト不足の組み合わせがあるため装飾と補助に限定する |
 | 影・枠 | React Native の `boxShadow` によるゼロブラー影、2–3px の `#121212` 枠 | 押下で影へ沈む |
 | フォント | 同梱フォント | `fontWeight` を使わずフォントファイルで太さを出す |
-| アイコン | Lunicons（lunicons.app） | 有償一括買い切り。2,400+ SVG、outline / solid / two-tone、24px グリッド。`react-native-svg` 経由で使う |
+| アイコン | Phosphor Icons（`@phosphor-icons/core` 2.1.1、MIT） | `react-native-svg` 経由の薄い自前ラッパーで使う |
 
 版は 2026-12 時点。React Native 0.88.1 での実ビルド・実機は未検証（導入時に確認）。
