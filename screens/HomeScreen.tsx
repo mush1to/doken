@@ -36,7 +36,7 @@ const HeaderAction = ({
   tint,
   accessibilityLabel,
 }: {
-  name: 'calendar-blank' | 'gear' | null;
+  name: 'calendar-blank' | 'gear' | 'plus';
   tint: string;
   accessibilityLabel: string;
 }) => (
@@ -49,14 +49,7 @@ const HeaderAction = ({
       pressed && styles.buttonPressed,
     ]}
   >
-    {name ? (
-      <PhosphorIcon name={name} size={24} color={neo.ink} />
-    ) : (
-      <View style={styles.plusMark}>
-        <View style={styles.plusBarHorizontal} />
-        <View style={styles.plusBarVertical} />
-      </View>
-    )}
+    <PhosphorIcon name={name} size={24} color={neo.ink} />
   </Pressable>
 );
 
@@ -118,7 +111,7 @@ export default function HomeScreen() {
           <Text style={styles.headerTitle}>doken</Text>
           <View style={styles.headerActions}>
             <HeaderAction
-              name={null}
+              name="plus"
               tint={neo.sun}
               accessibilityLabel="日付カードを追加"
             />
@@ -193,24 +186,6 @@ const styles = StyleSheet.create({
     borderColor: neo.ink,
     borderRadius: 4,
     boxShadow: SHADOW_BUTTON,
-  },
-  plusMark: {
-    width: 20,
-    height: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  plusBarHorizontal: {
-    position: 'absolute',
-    width: 20,
-    height: 4,
-    backgroundColor: neo.ink,
-  },
-  plusBarVertical: {
-    position: 'absolute',
-    width: 4,
-    height: 20,
-    backgroundColor: neo.ink,
   },
   headerRule: {
     height: 3,
