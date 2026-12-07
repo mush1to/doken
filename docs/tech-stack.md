@@ -22,6 +22,7 @@
 | DB | Nitro SQLite 10.5.0 | |
 | 設定 | react-native-mmkv 4.3.2 | 設定がバックアップ対象外であることを構造で担保する |
 | 通知 | react-native-notify-kit 10.10.2 | |
+| 権限 | react-native-permissions 5.7.1 | カメラ・マイクの状態取得と要求に使う |
 | ファイル選択・共有 | @react-native-documents/picker 12.1.0、react-native-share 12.3.1 | |
 | 動画プレビュー | react-native-video 6.20.0 | |
 | ネイティブ橋渡し | Nitro 0.37.2 | VisionCamera 5・Nitro SQLite・MMKV が共通で使う |
