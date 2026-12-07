@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | React Native | 0.88.1 | New Architecture のみ |
 | CLI | @react-native-community/cli 21.1.1 | bare 構成で使う |
-| 画面遷移 | React Navigation 7（native 7.5.2、native-stack 7.21.1、screens 4.30.1、safe-area-context 5.11.1） | |
+| 画面遷移 | React Navigation 7（native 7.5.3、native-stack 7.21.1、screens 4.30.1、safe-area-context 5.11.1） | |
 | カメラ | react-native-vision-camera 5.2.5 | |
 | ファイル | react-native-blob-util 1.2.0 | |
 | DB | Nitro SQLite 10.5.0 | |

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -14,22 +15,37 @@ import Plus from 'lucide-react-native/icons/plus';
 import Settings from 'lucide-react-native/icons/settings';
 import Timer from 'lucide-react-native/icons/timer';
 import type { LucideIcon } from 'lucide-react-native';
+import ConfirmModal from '../components/ConfirmModal';
+import DateSheet from '../components/DateSheet';
 import { neo } from '../theme/colors';
+import type { ScreenProps } from '../types/navigation';
 
 const HOURS = Array.from({ length: 24 }, (_, index) => index);
 const HOUR_ROWS = [0, 6, 12, 18].map((start) => HOURS.slice(start, start + 6));
-const DAYS = [{ id: 'today' }];
+
+const getLocalDayId = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+const formatDate = (dayId: string) => {
+  const [year, month, day] = dayId.split('-');
+  return `${year}/${month}/${day}`;
+};
+
+const buildDateOptions = () =>
+  [0, 1, 2].map((offset) => {
+    const date = new Date();
+    date.setDate(date.getDate() - offset);
+    const id = getLocalDayId(date);
+    const label = formatDate(id);
+    return { id, label: offset === 0 ? `${label}（今日）` : label };
+  });
 
 const SHADOW_BUTTON = `4px 4px 0px 0px ${neo.ink}`;
 const SHADOW_STICKER = `2px 2px 0px 0px ${neo.ink}`;
 const SHADOW_PRESSED = `0px 0px 0px 0px ${neo.ink}`;
 
-const getDayDisplayLabel = (date: Date) => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}/${month}/${day}（今日）`;
-};
+const getDayDisplayLabel = (dayId: string, isToday: boolean) =>
+  isToday ? `${formatDate(dayId)}（今日）` : formatDate(dayId);
 
 const HourTile = ({ hour, current }: { hour: number; current: boolean }) => (
   <View style={[styles.hourTile, current && styles.hourTileCurrent]}>
@@ -41,14 +57,17 @@ const HeaderAction = ({
   icon: Icon,
   tint,
   accessibilityLabel,
+  onPress,
 }: {
   icon: LucideIcon;
   tint: string;
   accessibilityLabel: string;
+  onPress: () => void;
 }) => (
   <Pressable
     accessibilityLabel={accessibilityLabel}
     accessibilityRole="button"
+    onPress={onPress}
     style={({ pressed }) => [
       styles.headerActionButton,
       { backgroundColor: tint },
@@ -59,14 +78,24 @@ const HeaderAction = ({
   </Pressable>
 );
 
-const DayCard = () => {
-  const now = new Date();
-  const dateLabel = getDayDisplayLabel(now);
+const DayCard = ({
+  day,
+  isToday,
+  currentHour,
+  onPress,
+}: {
+  day: { id: string };
+  isToday: boolean;
+  currentHour: number;
+  onPress: () => void;
+}) => {
+  const dateLabel = getDayDisplayLabel(day.id, isToday);
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={dateLabel}
+      onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
       <View style={styles.cardHeader}>
@@ -82,7 +111,7 @@ const DayCard = () => {
               <HourTile
                 key={hour}
                 hour={hour}
-                current={hour === now.getHours()}
+                current={isToday && hour === currentHour}
               />
             ))}
           </View>
@@ -106,8 +135,29 @@ const DayCard = () => {
   );
 };
 
-export default function HomeScreen() {
+export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const insets = useSafeAreaInsets();
+  const [days, setDays] = useState(() => [{ id: getLocalDayId(new Date()) }]);
+  const [addDayVisible, setAddDayVisible] = useState(false);
+  const [dateSheetVisible, setDateSheetVisible] = useState(false);
+  const todayId = getLocalDayId(new Date());
+  const currentHour = new Date().getHours();
+  const dateOptions = buildDateOptions();
+
+  const handleConfirmAddDay = () => {
+    setAddDayVisible(false);
+    const confirmedTodayId = getLocalDayId(new Date());
+    setDays((current) =>
+      current.some((day) => day.id === confirmedTodayId)
+        ? current
+        : [...current, { id: confirmedTodayId }],
+    );
+  };
+
+  const handleSelectDate = (dayId: string) => {
+    setDateSheetVisible(false);
+    navigation.navigate('DayDetail', { dayId });
+  };
 
   return (
     <View style={styles.container}>
@@ -120,31 +170,42 @@ export default function HomeScreen() {
               icon={Plus}
               tint={neo.sun}
               accessibilityLabel="日付カードを追加"
+              onPress={() => setAddDayVisible(true)}
             />
             <HeaderAction
               icon={Calendar}
               tint={neo.mint}
               accessibilityLabel="日付を選ぶ"
+              onPress={() => setDateSheetVisible(true)}
             />
             <HeaderAction
               icon={Settings}
               tint={neo.lilac}
               accessibilityLabel="設定を開く"
+              onPress={() => navigation.navigate('Settings')}
             />
           </View>
         </View>
         <View style={styles.headerRule} />
       </View>
       <FlatList
-        data={DAYS}
+        data={days}
         keyExtractor={(item) => item.id}
-        renderItem={() => <DayCard />}
+        renderItem={({ item }) => (
+          <DayCard
+            day={item}
+            isToday={item.id === todayId}
+            currentHour={currentHour}
+            onPress={() => navigation.navigate('DayDetail', { dayId: item.id })}
+          />
+        )}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
       />
       <Pressable
         accessibilityLabel="撮影する"
         accessibilityRole="button"
+        onPress={() => navigation.navigate('Camera')}
         style={({ pressed }) => [
           styles.fab,
           { bottom: 32 + insets.bottom },
@@ -153,6 +214,20 @@ export default function HomeScreen() {
       >
         <Camera size={28} color={neo.ink} />
       </Pressable>
+      <ConfirmModal
+        visible={addDayVisible}
+        title="日付カードを追加しますか？"
+        message="今日の日付カードを一覧に追加します。"
+        confirmLabel="追加"
+        onCancel={() => setAddDayVisible(false)}
+        onConfirm={handleConfirmAddDay}
+      />
+      <DateSheet
+        visible={dateSheetVisible}
+        dates={dateOptions}
+        onSelect={handleSelectDate}
+        onClose={() => setDateSheetVisible(false)}
+      />
     </View>
   );
 }
