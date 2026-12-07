@@ -80,13 +80,6 @@ def readSigningValue = { String name ->
     return value == null || value.toString().trim().isEmpty() ? null : value.toString()
 }
 
-def releaseSigning = [
-    storeFile: readSigningValue('DOKEN_UPLOAD_STORE_FILE'),
-    storePassword: readSigningValue('DOKEN_UPLOAD_STORE_PASSWORD'),
-    keyAlias: readSigningValue('DOKEN_UPLOAD_KEY_ALIAS'),
-    keyPassword: readSigningValue('DOKEN_UPLOAD_KEY_PASSWORD'),
-]
-
 def releaseSigningVariable = [
     storeFile: 'DOKEN_UPLOAD_STORE_FILE',
     storePassword: 'DOKEN_UPLOAD_STORE_PASSWORD',
@@ -94,8 +87,12 @@ def releaseSigningVariable = [
     keyPassword: 'DOKEN_UPLOAD_KEY_PASSWORD',
 ]
 
+def releaseSigning = releaseSigningVariable.collectEntries { key, name ->
+    [key, readSigningValue(name)]
+}
+
 def requireReleaseSigning = {
-    def missing = releaseSigning.findAll { key, value -> value == null }.keySet().collect { releaseSigningVariable[it] }
+    def missing = releaseSigningVariable.findAll { key, name -> releaseSigning[key] == null }.values()
     if (!missing.isEmpty()) {
         throw new GradleException("Release signing is not configured. Missing: ${missing.join(', ')}")
     }
