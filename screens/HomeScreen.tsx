@@ -7,7 +7,13 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import PhosphorIcon from '../icons/PhosphorIcon';
+import Calendar from 'lucide-react-native/icons/calendar';
+import Camera from 'lucide-react-native/icons/camera';
+import Film from 'lucide-react-native/icons/film';
+import Plus from 'lucide-react-native/icons/plus';
+import Settings from 'lucide-react-native/icons/settings';
+import Timer from 'lucide-react-native/icons/timer';
+import type { LucideIcon } from 'lucide-react-native';
 import { neo } from '../theme/colors';
 
 const HOURS = Array.from({ length: 24 }, (_, index) => index);
@@ -32,11 +38,11 @@ const HourTile = ({ hour, current }: { hour: number; current: boolean }) => (
 );
 
 const HeaderAction = ({
-  name,
+  icon: Icon,
   tint,
   accessibilityLabel,
 }: {
-  name: 'calendar-blank' | 'gear' | 'plus';
+  icon: LucideIcon;
   tint: string;
   accessibilityLabel: string;
 }) => (
@@ -49,7 +55,7 @@ const HeaderAction = ({
       pressed && styles.buttonPressed,
     ]}
   >
-    <PhosphorIcon name={name} size={24} color={neo.ink} />
+    <Icon size={24} color={neo.ink} />
   </Pressable>
 );
 
@@ -84,13 +90,13 @@ const DayCard = () => {
       </View>
       <View style={styles.cardFooter}>
         <View style={styles.footerItem}>
-          <PhosphorIcon name="film-strip" size={18} color={neo.ink} />
+          <Film size={18} color={neo.ink} />
           <Text style={styles.footerText} numberOfLines={1}>
             0 clips
           </Text>
         </View>
         <View style={styles.footerItem}>
-          <PhosphorIcon name="timer" size={18} color={neo.ink} />
+          <Timer size={18} color={neo.ink} />
           <Text style={styles.footerValue} numberOfLines={1}>
             00:00
           </Text>
@@ -111,17 +117,17 @@ export default function HomeScreen() {
           <Text style={styles.headerTitle}>doken</Text>
           <View style={styles.headerActions}>
             <HeaderAction
-              name="plus"
+              icon={Plus}
               tint={neo.sun}
               accessibilityLabel="日付カードを追加"
             />
             <HeaderAction
-              name="calendar-blank"
+              icon={Calendar}
               tint={neo.mint}
               accessibilityLabel="日付を選ぶ"
             />
             <HeaderAction
-              name="gear"
+              icon={Settings}
               tint={neo.lilac}
               accessibilityLabel="設定を開く"
             />
@@ -145,7 +151,7 @@ export default function HomeScreen() {
           pressed && styles.fabPressed,
         ]}
       >
-        <PhosphorIcon name="camera" size={28} color={neo.ink} />
+        <Camera size={28} color={neo.ink} />
       </Pressable>
     </View>
   );

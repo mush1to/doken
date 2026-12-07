@@ -70,8 +70,6 @@
 | 色 | `neo` 9色（canvas / surface / surfaceMuted / ink / inkMuted / sun / coral / mint / lilac） | `inkMuted` は本文に使わない。コントラスト不足の組み合わせがあるため装飾と補助に限定する |
 | 影・枠 | React Native の `boxShadow` によるゼロブラー影、2–3px の `#121212` 枠 | 押下で影へ沈む |
 | フォント | 同梱フォント | `fontWeight` を使わずフォントファイルで太さを出す |
-| アイコン | Phosphor Icons（`@phosphor-icons/core` 2.1.1、MIT） | `react-native-svg` 経由の薄い自前ラッパーで使う |
-
-Phosphor の MIT 本文と著作権表示は `icons/LICENSE-phosphor.txt`、出所とアイコン名は `icons/ATTRIBUTION.md` に置き、Android の assets と iOS の Resources へ同梱する。
+| アイコン | Lucide（`lucide-react-native` 1.88.0、ISC、`react-native-svg` 経由） | 依存として利用するためライセンス本文の同梱は不要 |
 
 版は 2026-12 時点。React Native 0.88.1 での実ビルド・実機は未検証（導入時に確認）。

@@ -15,8 +15,6 @@
 		A1B2C3D4E5F60718293A4B62 /* rounded-mgenplus-1p-regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B63 /* rounded-mgenplus-1p-regular.ttf */; };
 		A1B2C3D4E5F60718293A4B66 /* FORMUDPGothic-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B67 /* FORMUDPGothic-OFL.txt */; };
 		A1B2C3D4E5F60718293A4B68 /* rounded-mgenplus-OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B69 /* rounded-mgenplus-OFL.txt */; };
-		A1B2C3D4E5F60718293A4B6A /* LICENSE-phosphor.txt in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B6C /* LICENSE-phosphor.txt */; };
-		A1B2C3D4E5F60718293A4B6B /* ATTRIBUTION.md in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B6D /* ATTRIBUTION.md */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		761780EF2CA45674006654EF /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EE2CA45674006654EF /* SceneDelegate.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
@@ -33,8 +31,6 @@
 		A1B2C3D4E5F60718293A4B63 /* rounded-mgenplus-1p-regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = "rounded-mgenplus-1p-regular.ttf"; path = doken/Fonts/rounded-mgenplus-1p-regular.ttf; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B67 /* FORMUDPGothic-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = "FORMUDPGothic-OFL.txt"; path = doken/Fonts/FORMUDPGothic-OFL.txt; sourceTree = "<group>"; };
 		A1B2C3D4E5F60718293A4B69 /* rounded-mgenplus-OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = "rounded-mgenplus-OFL.txt"; path = doken/Fonts/rounded-mgenplus-OFL.txt; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718293A4B6C /* LICENSE-phosphor.txt */ = {isa = PBXFileReference; lastKnownFileType = text; name = "LICENSE-phosphor.txt"; path = doken/Licenses/LICENSE-phosphor.txt; sourceTree = "<group>"; };
-		A1B2C3D4E5F60718293A4B6D /* ATTRIBUTION.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; name = "ATTRIBUTION.md"; path = doken/Licenses/ATTRIBUTION.md; sourceTree = "<group>"; };
 		3B4392A12AC88292D35C810B /* Pods-doken.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-doken.debug.xcconfig"; path = "Target Support Files/Pods-doken/Pods-doken.debug.xcconfig"; sourceTree = "<group>"; };
 		5709B34CF0A7D63546082F79 /* Pods-doken.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-doken.release.xcconfig"; path = "Target Support Files/Pods-doken/Pods-doken.release.xcconfig"; sourceTree = "<group>"; };
 		5DCACB8F33CDC322A6C60F78 /* libPods-doken.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-doken.a"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -68,8 +64,6 @@
 				A1B2C3D4E5F60718293A4B63 /* rounded-mgenplus-1p-regular.ttf */,
 				A1B2C3D4E5F60718293A4B67 /* FORMUDPGothic-OFL.txt */,
 				A1B2C3D4E5F60718293A4B69 /* rounded-mgenplus-OFL.txt */,
-				A1B2C3D4E5F60718293A4B6C /* LICENSE-phosphor.txt */,
-				A1B2C3D4E5F60718293A4B6D /* ATTRIBUTION.md */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
@@ -192,8 +186,6 @@
 				A1B2C3D4E5F60718293A4B62 /* rounded-mgenplus-1p-regular.ttf in Resources */,
 				A1B2C3D4E5F60718293A4B66 /* FORMUDPGothic-OFL.txt in Resources */,
 				A1B2C3D4E5F60718293A4B68 /* rounded-mgenplus-OFL.txt in Resources */,
-				A1B2C3D4E5F60718293A4B6A /* LICENSE-phosphor.txt in Resources */,
-				A1B2C3D4E5F60718293A4B6B /* ATTRIBUTION.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

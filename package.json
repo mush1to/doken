@@ -22,7 +22,7 @@
     "fix:text": "textlint --fix \"**/*.md\""
   },
   "dependencies": {
-    "@phosphor-icons/core": "2.1.1",
+    "lucide-react-native": "1.88.0",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-safe-area-context": "5.11.1",
