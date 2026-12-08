@@ -32,6 +32,8 @@ export function useVideoRecorder({
   const [elapsedMs, setElapsedMs] = useState(0);
 
   const mountedRef = useRef(true);
+  const isFocusedRef = useRef(isFocused);
+  const appStateRef = useRef(AppState.currentState);
   const startingRef = useRef(false);
   const stoppingRef = useRef(false);
   const activeRef = useRef(false);
@@ -67,6 +69,23 @@ export function useVideoRecorder({
     setIsRecording(false);
     setElapsedMs(0);
   }, [clearElapsedTimer]);
+
+  const cancelRecorder = useCallback(async (recorder: Recorder) => {
+    try {
+      await recorder.cancelRecording();
+    } catch {
+      return;
+    }
+  }, []);
+
+  const canStartRecording = useCallback(
+    () =>
+      mountedRef.current &&
+      isFocusedRef.current &&
+      appStateRef.current === 'active' &&
+      !discardRef.current,
+    [],
+  );
 
   const finish = useCallback(
     (filePath: string, mediaDuration: number) => {
@@ -128,7 +147,8 @@ export function useVideoRecorder({
         maxDuration: RECORDING_MAX_DURATION_SECONDS,
       });
 
-      if (!mountedRef.current) {
+      if (!canStartRecording()) {
+        await cancelRecorder(recorder);
         return;
       }
 
@@ -153,15 +173,22 @@ export function useVideoRecorder({
           onErrorRef.current();
         },
       );
+
+      if (!canStartRecording()) {
+        reset();
+        await cancelRecorder(recorder);
+      }
     } catch {
       reset();
       onErrorRef.current();
     } finally {
       startingRef.current = false;
     }
-  }, [canRecord, finish, reset, videoOutput]);
+  }, [canRecord, canStartRecording, cancelRecorder, finish, reset, videoOutput]);
 
   useEffect(() => {
+    isFocusedRef.current = isFocused;
+
     if (!isFocused) {
       void stop();
     }
@@ -169,6 +196,8 @@ export function useVideoRecorder({
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
+      appStateRef.current = state;
+
       if (state !== 'active') {
         void stop();
       }

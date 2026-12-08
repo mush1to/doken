@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
+  Alert,
   FlatList,
+  Linking,
   Pressable,
   StatusBar,
   StyleSheet,
@@ -15,10 +17,15 @@ import Plus from 'lucide-react-native/icons/plus';
 import Settings from 'lucide-react-native/icons/settings';
 import Timer from 'lucide-react-native/icons/timer';
 import type { LucideIcon } from 'lucide-react-native';
+import { enterCamera, type CameraEntryFailure } from '../camera/cameraEntry';
 import ConfirmModal from '../components/ConfirmModal';
 import DateSheet from '../components/DateSheet';
 import { getLocalDayId } from '../db/dates';
 import { ensureDay } from '../db/daysRepository';
+import {
+  getCapturePermissionStatuses,
+  requestCapturePermissionStatuses,
+} from '../permissions';
 import { neo } from '../theme/colors';
 import type { ScreenProps } from '../types/navigation';
 
@@ -139,6 +146,7 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const [days, setDays] = useState(() => [{ id: getLocalDayId(new Date()) }]);
   const [addDayVisible, setAddDayVisible] = useState(false);
   const [dateSheetVisible, setDateSheetVisible] = useState(false);
+  const openingCameraRef = useRef(false);
   const todayId = getLocalDayId(new Date());
   const currentHour = new Date().getHours();
   const dateOptions = buildDateOptions();
@@ -158,12 +166,60 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
     navigation.navigate('DayDetail', { dayId });
   };
 
-  const handleOpenCamera = async () => {
-    try {
-      await ensureDay(getLocalDayId(new Date()));
-      navigation.navigate('Camera');
-    } catch {
+  const showCaptureGuidance = (failure: CameraEntryFailure) => {
+    if (failure === 'blocked') {
+      Alert.alert(
+        'カメラとマイクを許可してください',
+        '端末の設定で doken のカメラとマイクへのアクセスを許可してください。',
+        [
+          { text: 'キャンセル', style: 'cancel' },
+          { text: '設定を開く', onPress: () => void Linking.openSettings() },
+        ],
+      );
+
       return;
+    }
+
+    if (failure === 'unavailable') {
+      Alert.alert(
+        'この端末では撮影できません',
+        'カメラまたはマイクを利用できないため、撮影画面を開けません。',
+      );
+
+      return;
+    }
+
+    Alert.alert(
+      'カメラとマイクの許可が必要です',
+      '撮影にはカメラとマイクの両方へのアクセスが必要です。',
+      [
+        { text: 'キャンセル', style: 'cancel' },
+        { text: '許可する', onPress: () => void handleOpenCamera() },
+      ],
+    );
+  };
+
+  const handleOpenCamera = async () => {
+    if (openingCameraRef.current) {
+      return;
+    }
+
+    openingCameraRef.current = true;
+
+    try {
+      const outcome = await enterCamera({
+        readPermissions: getCapturePermissionStatuses,
+        requestPermissions: requestCapturePermissionStatuses,
+        ensureDay,
+        navigateToCamera: () => navigation.navigate('Camera'),
+        now: () => new Date(),
+      });
+
+      if (outcome !== 'entered' && outcome !== 'dayFailed') {
+        showCaptureGuidance(outcome);
+      }
+    } finally {
+      openingCameraRef.current = false;
     }
   };
 

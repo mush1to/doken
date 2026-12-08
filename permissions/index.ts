@@ -17,6 +17,11 @@ function microphonePermission(): Permission {
   return Platform.OS === "ios" ? PERMISSIONS.IOS.MICROPHONE : PERMISSIONS.ANDROID.RECORD_AUDIO;
 }
 
+export type CapturePermissionStatuses = {
+  camera: PermissionStatus;
+  microphone: PermissionStatus;
+};
+
 export function getCameraPermissionStatus(): Promise<PermissionStatus> {
   return check(cameraPermission());
 }
@@ -31,6 +36,27 @@ export function getMicrophonePermissionStatus(): Promise<PermissionStatus> {
 
 export function requestMicrophonePermission(): Promise<PermissionStatus> {
   return request(microphonePermission());
+}
+
+export async function getCapturePermissionStatuses(): Promise<CapturePermissionStatuses> {
+  const [camera, microphone] = await Promise.all([
+    getCameraPermissionStatus(),
+    getMicrophonePermissionStatus(),
+  ]);
+
+  return { camera, microphone };
+}
+
+export async function requestCapturePermissionStatuses(): Promise<CapturePermissionStatuses> {
+  const [camera, microphone] = await Promise.allSettled([
+    requestCameraPermission(),
+    requestMicrophonePermission(),
+  ]);
+
+  return {
+    camera: camera.status === 'fulfilled' ? camera.value : 'denied',
+    microphone: microphone.status === 'fulfilled' ? microphone.value : 'denied',
+  };
 }
 
 export async function getNotificationPermissionStatus(): Promise<PermissionStatus> {

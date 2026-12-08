@@ -1,25 +1,15 @@
-import type { PermissionStatus } from 'react-native-permissions';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import {
-  getCameraPermissionStatus,
-  getMicrophonePermissionStatus,
-  requestCameraPermission,
-  requestMicrophonePermission,
+  getCapturePermissionStatuses,
+  requestCapturePermissionStatuses,
+  type CapturePermissionStatuses,
 } from '../permissions';
 
-export type CapturePermissionState = {
-  camera: PermissionStatus;
-  microphone: PermissionStatus;
-};
+export type CapturePermissionState = CapturePermissionStatuses;
 
 async function readPermissionState(): Promise<CapturePermissionState> {
-  const [camera, microphone] = await Promise.all([
-    getCameraPermissionStatus(),
-    getMicrophonePermissionStatus(),
-  ]);
-
-  return { camera, microphone };
+  return getCapturePermissionStatuses();
 }
 
 export function useCapturePermissions() {
@@ -52,12 +42,13 @@ export function useCapturePermissions() {
     setRequesting(true);
 
     try {
-      await Promise.allSettled([requestCameraPermission(), requestMicrophonePermission()]);
-      await refresh();
+      setPermissions(await requestCapturePermissionStatuses());
+    } catch {
+      setPermissions({ camera: 'unavailable', microphone: 'unavailable' });
     } finally {
       setRequesting(false);
     }
-  }, [refresh]);
+  }, []);
 
   return { permissions, requesting, request };
 }

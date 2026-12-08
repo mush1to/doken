@@ -130,9 +130,10 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     cameraPermission === 'unavailable' || microphonePermission === 'unavailable';
   const cameraActive = isFocused && appIsActive && permissionsGranted;
 
-  useEffect(() => {
-    commentRef.current = comment;
-  }, [comment]);
+  const handleChangeComment = useCallback((value: string) => {
+    commentRef.current = value;
+    setComment(value);
+  }, []);
 
   useEffect(() => {
     setZoom((current) => clampZoom(current, zoomBounds));
@@ -360,10 +361,9 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
         </View>
         <TextInput
           accessibilityLabel="録画前のコメント"
-          style={[styles.commentInput, isRecording && styles.commentInputLocked]}
+          style={styles.commentInput}
           value={comment}
-          onChangeText={setComment}
-          editable={!isRecording}
+          onChangeText={handleChangeComment}
           placeholder="コメント（任意）"
           placeholderTextColor={neo.inkMuted}
           maxLength={200}
@@ -523,10 +523,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: neo.ink,
     fontFamily: 'FORMUDPGothic-Regular',
-  },
-  commentInputLocked: {
-    backgroundColor: neo.surfaceMuted,
-    color: neo.inkMuted,
   },
   rail: {
     position: 'absolute',
