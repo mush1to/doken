@@ -48,7 +48,9 @@
 
 ## バックアップ
 
-`.doken` は SQLite のシリアライズバイト列に動画を BLOB として格納する。
+`.doken` は `VACUUM INTO` で複製したメタデータDB（`days`・`recordings`）に動画を BLOB（`videos` テーブル）として格納した SQLite ファイル。`meta` テーブルに形式版（整数、現在は1）・スキーマ版（`user_version`）・書き出し時刻を持つ。動画は document 領域の実ファイルから読む。
+
+取り込みは形式版とスキーマ版を検証し、複製した一時DBを `ATTACH` して1トランザクションでマージする。
 
 ## Lint・テスト
 
