@@ -26,6 +26,13 @@ export async function writeDocumentFile(
   await fs.writeFile(path, contents, encoding);
 }
 
+export async function copyDocumentFile(
+  sourcePath: string,
+  destinationPath: string,
+): Promise<void> {
+  await fs.cp(sourcePath, destinationPath);
+}
+
 export async function readDocumentFile(
   path: string,
   encoding: DocumentFileEncoding = "utf8",

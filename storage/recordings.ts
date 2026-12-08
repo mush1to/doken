@@ -1,0 +1,130 @@
+import type { Recording } from "../db/daysRepository";
+import { addRecording, deleteDay, deleteRecording } from "../db/daysRepository";
+import {
+  RECORDINGS_DIR,
+  copyDocumentFile,
+  deleteDocumentFile,
+  documentFileExists,
+  ensureDirectory,
+  resolveDocumentPath,
+} from "./files";
+
+export type SaveRecordingInput = {
+  sourceUri: string;
+  startedAt: number;
+  durationMs: number;
+  comment?: string;
+  isMuted?: boolean;
+};
+
+const DEFAULT_EXTENSION = "mp4";
+const SOURCE_EXTENSION_PATTERN = /^[a-z0-9]+$/;
+
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function getSourceExtension(sourceUri: string): string {
+  const withoutQuery = sourceUri.split(/[?#]/)[0];
+  const lastSegment = withoutQuery.slice(withoutQuery.lastIndexOf("/") + 1);
+  const dotIndex = lastSegment.lastIndexOf(".");
+
+  if (dotIndex <= 0) {
+    return DEFAULT_EXTENSION;
+  }
+
+  const extension = lastSegment.slice(dotIndex + 1).toLowerCase();
+
+  return SOURCE_EXTENSION_PATTERN.test(extension) ? extension : DEFAULT_EXTENSION;
+}
+
+function createRecordingFileName(startedAt: number, sourceUri: string): string {
+  const random = Math.random().toString(36).slice(2, 10);
+
+  return `recordings/${startedAt}-${random}.${getSourceExtension(sourceUri)}`;
+}
+
+async function removeFileIfPresent(absolutePath: string): Promise<void> {
+  if (await documentFileExists(absolutePath)) {
+    await deleteDocumentFile(absolutePath);
+  }
+}
+
+async function failWithCleanup(error: unknown, absolutePath: string): Promise<never> {
+  try {
+    await removeFileIfPresent(absolutePath);
+  } catch (cleanupError) {
+    throw new Error(
+      `Recording save failed: ${describeError(error)}. The copied file ${absolutePath} could not be removed: ${describeError(cleanupError)}`,
+      { cause: cleanupError },
+    );
+  }
+
+  throw error;
+}
+
+export async function saveRecording(
+  input: SaveRecordingInput,
+): Promise<Recording> {
+  const fileName = createRecordingFileName(input.startedAt, input.sourceUri);
+  const absolutePath = resolveDocumentPath(fileName);
+
+  await ensureDirectory(RECORDINGS_DIR);
+
+  try {
+    await copyDocumentFile(input.sourceUri, absolutePath);
+  } catch (error) {
+    return failWithCleanup(error, absolutePath);
+  }
+
+  try {
+    return await addRecording({
+      startedAt: input.startedAt,
+      durationMs: input.durationMs,
+      comment: input.comment,
+      fileName,
+      isMuted: input.isMuted,
+    });
+  } catch (error) {
+    return failWithCleanup(error, absolutePath);
+  }
+}
+
+export async function removeRecording(
+  dayId: string,
+  recordingId: string,
+): Promise<void> {
+  const fileName = await deleteRecording(dayId, recordingId);
+
+  if (fileName === null) {
+    return;
+  }
+
+  try {
+    await removeFileIfPresent(resolveDocumentPath(fileName));
+  } catch (error) {
+    throw new Error(
+      `The recording row was deleted, but the file ${fileName} could not be removed: ${describeError(error)}`,
+      { cause: error },
+    );
+  }
+}
+
+export async function removeDay(dayId: string): Promise<void> {
+  const fileNames = await deleteDay(dayId);
+  const remainingFileNames: string[] = [];
+
+  for (const fileName of fileNames) {
+    try {
+      await removeFileIfPresent(resolveDocumentPath(fileName));
+    } catch (error) {
+      remainingFileNames.push(`${fileName} (${describeError(error)})`);
+    }
+  }
+
+  if (remainingFileNames.length > 0) {
+    throw new Error(
+      `The day rows were deleted, but these files could not be removed: ${remainingFileNames.join("; ")}`,
+    );
+  }
+}

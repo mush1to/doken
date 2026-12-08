@@ -17,14 +17,12 @@ import Timer from 'lucide-react-native/icons/timer';
 import type { LucideIcon } from 'lucide-react-native';
 import ConfirmModal from '../components/ConfirmModal';
 import DateSheet from '../components/DateSheet';
+import { getLocalDayId } from '../db/dates';
 import { neo } from '../theme/colors';
 import type { ScreenProps } from '../types/navigation';
 
 const HOURS = Array.from({ length: 24 }, (_, index) => index);
 const HOUR_ROWS = [0, 6, 12, 18].map((start) => HOURS.slice(start, start + 6));
-
-const getLocalDayId = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 const formatDate = (dayId: string) => {
   const [year, month, day] = dayId.split('-');
