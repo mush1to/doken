@@ -2,8 +2,14 @@ import type { DaySummary, Recording } from '../db/daysRepository';
 import { listDays, listRecordings } from '../db/daysRepository';
 import { splitDurationMs } from '../utils/duration';
 
+export type HomeDay = {
+  id: string;
+  summary: DaySummary | undefined;
+};
+
 export type HomeDayData = {
   summaries: DaySummary[];
+  days: HomeDay[];
   recordedHours: number[];
 };
 
@@ -27,13 +33,29 @@ export function collectRecordedHours(recordings: Recording[]): number[] {
   return recordedHours;
 }
 
+export function buildHomeDays(
+  summaries: DaySummary[],
+  todayId: string,
+): HomeDay[] {
+  const todaySummary = summaries.find((summary) => summary.id === todayId);
+  const otherDays = summaries
+    .filter((summary) => summary.id !== todayId)
+    .map((summary) => ({ id: summary.id, summary }));
+
+  return [{ id: todayId, summary: todaySummary }, ...otherDays];
+}
+
 export async function loadHomeDays(todayId: string): Promise<HomeDayData> {
   const [summaries, todayRecordings] = await Promise.all([
     listDays(),
     listRecordings(todayId),
   ]);
 
-  return { summaries, recordedHours: collectRecordedHours(todayRecordings) };
+  return {
+    summaries,
+    days: buildHomeDays(summaries, todayId),
+    recordedHours: collectRecordedHours(todayRecordings),
+  };
 }
 
 export function formatTotalDuration(totalDurationMs: number): string {

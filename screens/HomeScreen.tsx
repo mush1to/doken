@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   FlatList,
   Linking,
@@ -11,7 +12,6 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Calendar from 'lucide-react-native/icons/calendar';
 import Camera from 'lucide-react-native/icons/camera';
 import Film from 'lucide-react-native/icons/film';
 import Plus from 'lucide-react-native/icons/plus';
@@ -20,41 +20,38 @@ import Timer from 'lucide-react-native/icons/timer';
 import type { LucideIcon } from 'lucide-react-native';
 import { enterCamera, type CameraEntryFailure } from '../camera/cameraEntry';
 import ConfirmModal from '../components/ConfirmModal';
-import DateSheet from '../components/DateSheet';
-import { getLocalDayId } from '../db/dates';
-import type { DaySummary } from '../db/daysRepository';
+import PrimaryButton from '../components/ui/PrimaryButton';
+import { getLocalDayId, getLocalHour } from '../db/dates';
 import { ensureDay } from '../db/daysRepository';
+import type { HomeDay } from '../home/homeDays';
 import { formatTotalDuration, loadHomeDays } from '../home/homeDays';
 import {
   getCapturePermissionStatuses,
   requestCapturePermissionStatuses,
 } from '../permissions';
+import { DayRemovalError, removeDay } from '../storage/recordings';
 import { neo } from '../theme/colors';
 import type { ScreenProps } from '../types/navigation';
+import { formatDayLabel } from '../utils/dayLabel';
+
+type LoadStatus = 'loading' | 'ready' | 'error';
 
 const HOURS = Array.from({ length: 24 }, (_, index) => index);
 const HOUR_ROWS = [0, 6, 12, 18].map((start) => HOURS.slice(start, start + 6));
 
-const formatDate = (dayId: string) => {
-  const [year, month, day] = dayId.split('-');
-  return `${year}/${month}/${day}`;
-};
+const readLocalNow = () => new Date();
 
-const buildDateOptions = () =>
-  [0, 1, 2].map((offset) => {
-    const date = new Date();
-    date.setDate(date.getDate() - offset);
-    const id = getLocalDayId(date);
-    const label = formatDate(id);
-    return { id, label: offset === 0 ? `${label}（今日）` : label };
-  });
+const toLocalClock = (now: Date) => ({
+  todayId: getLocalDayId(now),
+  currentHour: getLocalHour(now),
+});
 
 const SHADOW_BUTTON = `4px 4px 0px 0px ${neo.ink}`;
 const SHADOW_STICKER = `2px 2px 0px 0px ${neo.ink}`;
 const SHADOW_PRESSED = `0px 0px 0px 0px ${neo.ink}`;
 
 const getDayDisplayLabel = (dayId: string, isToday: boolean) =>
-  isToday ? `${formatDate(dayId)}（今日）` : formatDate(dayId);
+  isToday ? `${formatDayLabel(dayId)}（今日）` : formatDayLabel(dayId);
 
 const HourTile = ({
   hour,
@@ -103,18 +100,18 @@ const HeaderAction = ({
 
 const DayCard = ({
   day,
-  summary,
   recordedHours,
   isToday,
   currentHour,
   onPress,
+  onDelete,
 }: {
-  day: { id: string };
-  summary: DaySummary | undefined;
+  day: HomeDay;
   recordedHours: number[];
   isToday: boolean;
   currentHour: number;
   onPress: () => void;
+  onDelete?: () => void;
 }) => {
   const dateLabel = getDayDisplayLabel(day.id, isToday);
   const recordedHourSet = new Set(recordedHours);
@@ -123,40 +120,58 @@ const DayCard = ({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={dateLabel}
+      accessibilityActions={onDelete ? [{ name: 'delete', label: '削除' }] : undefined}
+      onAccessibilityAction={
+        onDelete
+          ? (event) => {
+              if (event.nativeEvent.actionName === 'delete') {
+                onDelete();
+              }
+            }
+          : undefined
+      }
       onPress={onPress}
+      onLongPress={onDelete}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
       <View style={styles.cardHeader}>
         <Text style={styles.dateText}>{dateLabel}</Text>
-        <View style={[styles.badge, styles.badgeInProgress]}>
-          <Text style={styles.badgeText}>撮影中</Text>
+        <View
+          style={[
+            styles.badge,
+            isToday ? styles.badgeInProgress : styles.badgeCompleted,
+          ]}
+        >
+          <Text style={styles.badgeText}>{isToday ? '撮影中' : '完了'}</Text>
         </View>
       </View>
-      <View style={styles.hourGrid}>
-        {HOUR_ROWS.map((row) => (
-          <View key={row[0]} style={styles.hourRow}>
-            {row.map((hour) => (
-              <HourTile
-                key={hour}
-                hour={hour}
-                current={isToday && hour === currentHour}
-                recorded={isToday && recordedHourSet.has(hour)}
-              />
-            ))}
-          </View>
-        ))}
-      </View>
+      {isToday ? (
+        <View style={styles.hourGrid}>
+          {HOUR_ROWS.map((row) => (
+            <View key={row[0]} style={styles.hourRow}>
+              {row.map((hour) => (
+                <HourTile
+                  key={hour}
+                  hour={hour}
+                  current={hour === currentHour}
+                  recorded={recordedHourSet.has(hour)}
+                />
+              ))}
+            </View>
+          ))}
+        </View>
+      ) : null}
       <View style={styles.cardFooter}>
         <View style={styles.footerItem}>
           <Film size={18} color={neo.ink} />
           <Text style={styles.footerText} numberOfLines={1}>
-            {summary?.recordingCount ?? 0} clips
+            {day.summary?.recordingCount ?? 0} clips
           </Text>
         </View>
         <View style={styles.footerItem}>
           <Timer size={18} color={neo.ink} />
           <Text style={styles.footerValue} numberOfLines={1}>
-            {formatTotalDuration(summary?.totalDurationMs ?? 0)}
+            {formatTotalDuration(day.summary?.totalDurationMs ?? 0)}
           </Text>
         </View>
       </View>
@@ -164,53 +179,121 @@ const DayCard = ({
   );
 };
 
+const LoadState = ({
+  status,
+  onRetry,
+}: {
+  status: LoadStatus;
+  onRetry: () => void;
+}) => {
+  if (status === 'loading') {
+    return (
+      <View style={styles.stateBox} accessibilityLabel="読込中">
+        <ActivityIndicator size="small" color={neo.ink} />
+        <Text style={styles.stateText}>読み込み中</Text>
+      </View>
+    );
+  }
+
+  if (status === 'error') {
+    return (
+      <View style={styles.stateBox} accessibilityLabel="読込失敗">
+        <Text style={styles.stateText}>読み込みに失敗しました</Text>
+        <PrimaryButton label="再試行" onPress={onRetry} style={styles.retryButton} />
+      </View>
+    );
+  }
+
+  return null;
+};
+
 export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const insets = useSafeAreaInsets();
-  const [days, setDays] = useState(() => [{ id: getLocalDayId(new Date()) }]);
-  const [summaries, setSummaries] = useState<DaySummary[]>([]);
+  const [status, setStatus] = useState<LoadStatus>('loading');
+  const [days, setDays] = useState<HomeDay[]>([]);
   const [recordedHours, setRecordedHours] = useState<number[]>([]);
+  const [clock, setClock] = useState(() => toLocalClock(readLocalNow()));
   const [addDayVisible, setAddDayVisible] = useState(false);
-  const [dateSheetVisible, setDateSheetVisible] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<HomeDay | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const openingCameraRef = useRef(false);
-  const todayId = getLocalDayId(new Date());
-  const currentHour = new Date().getHours();
-  const dateOptions = buildDateOptions();
+  const requestRef = useRef(0);
+  const { todayId, currentHour } = clock;
+  const hasRecordings = days.some((day) => (day.summary?.recordingCount ?? 0) > 0);
+
+  const refresh = useCallback(async () => {
+    const request = requestRef.current + 1;
+    const nextClock = toLocalClock(readLocalNow());
+    requestRef.current = request;
+    setStatus('loading');
+
+    try {
+      const data = await loadHomeDays(nextClock.todayId);
+
+      if (requestRef.current !== request) {
+        return;
+      }
+
+      setClock(nextClock);
+      setDays(data.days);
+      setRecordedHours(data.recordedHours);
+      setStatus('ready');
+    } catch {
+      if (requestRef.current !== request) {
+        return;
+      }
+
+      setStatus('error');
+    }
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      let active = true;
-
-      void loadHomeDays(getLocalDayId(new Date())).then(
-        (data) => {
-          if (!active) {
-            return;
-          }
-
-          setSummaries(data.summaries);
-          setRecordedHours(data.recordedHours);
-        },
-        () => undefined,
-      );
-
-      return () => {
-        active = false;
-      };
-    }, []),
+      void refresh();
+    }, [refresh]),
   );
 
-  const handleConfirmAddDay = () => {
+  const handleConfirmAddDay = async () => {
     setAddDayVisible(false);
-    const confirmedTodayId = getLocalDayId(new Date());
-    setDays((current) =>
-      current.some((day) => day.id === confirmedTodayId)
-        ? current
-        : [...current, { id: confirmedTodayId }],
-    );
+
+    try {
+      await ensureDay(getLocalDayId(readLocalNow()));
+    } catch {
+      setStatus('error');
+      return;
+    }
+
+    await refresh();
   };
 
-  const handleSelectDate = (dayId: string) => {
-    setDateSheetVisible(false);
-    navigation.navigate('DayDetail', { dayId });
+  const handleConfirmDelete = async () => {
+    const target = deleteTarget;
+
+    if (target === null || deleting) {
+      return;
+    }
+
+    setDeleting(true);
+
+    try {
+      await removeDay(target.id);
+    } catch (error) {
+      if (error instanceof DayRemovalError && error.stage === 'files') {
+        Alert.alert(
+          '録画ファイルを削除できませんでした',
+          '日付カードは削除しましたが、一部の録画ファイルが残っています。',
+        );
+      } else {
+        Alert.alert(
+          '日付カードを削除できませんでした',
+          '時間をおいてもう一度お試しください。',
+        );
+      }
+    } finally {
+      setDeleting(false);
+      setDeleteTarget(null);
+      await refresh();
+    }
   };
 
   const showCaptureGuidance = (failure: CameraEntryFailure) => {
@@ -259,7 +342,7 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
         requestPermissions: requestCapturePermissionStatuses,
         ensureDay,
         navigateToCamera: () => navigation.navigate('Camera'),
-        now: () => new Date(),
+        now: () => readLocalNow(),
       });
 
       if (outcome !== 'entered' && outcome !== 'dayFailed') {
@@ -284,12 +367,6 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
               onPress={() => setAddDayVisible(true)}
             />
             <HeaderAction
-              icon={Calendar}
-              tint={neo.mint}
-              accessibilityLabel="日付を選ぶ"
-              onPress={() => setDateSheetVisible(true)}
-            />
-            <HeaderAction
               icon={Settings}
               tint={neo.lilac}
               accessibilityLabel="設定を開く"
@@ -300,18 +377,30 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
         <View style={styles.headerRule} />
       </View>
       <FlatList
-        data={days}
+        data={status === 'ready' ? days : []}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <DayCard
             day={item}
-            summary={summaries.find((summary) => summary.id === item.id)}
             recordedHours={item.id === todayId ? recordedHours : []}
             isToday={item.id === todayId}
             currentHour={currentHour}
             onPress={() => navigation.navigate('DayDetail', { dayId: item.id })}
+            onDelete={
+              item.summary === undefined ? undefined : () => setDeleteTarget(item)
+            }
           />
         )}
+        ListHeaderComponent={
+          status === 'ready' && !hasRecordings ? (
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyText}>まだ録画がありません</Text>
+            </View>
+          ) : undefined
+        }
+        ListEmptyComponent={
+          <LoadState status={status} onRetry={() => void refresh()} />
+        }
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
       />
@@ -333,13 +422,23 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
         message="今日の日付カードを一覧に追加します。"
         confirmLabel="追加"
         onCancel={() => setAddDayVisible(false)}
-        onConfirm={handleConfirmAddDay}
+        onConfirm={() => void handleConfirmAddDay()}
       />
-      <DateSheet
-        visible={dateSheetVisible}
-        dates={dateOptions}
-        onSelect={handleSelectDate}
-        onClose={() => setDateSheetVisible(false)}
+      <ConfirmModal
+        visible={deleteTarget !== null}
+        title="日付カードを削除しますか？"
+        message={
+          deleteTarget === null
+            ? ''
+            : `${formatDayLabel(deleteTarget.id)} の日付カードと録画 ${
+                deleteTarget.summary?.recordingCount ?? 0
+              }件を削除します。この操作は取り消せません。`
+        }
+        confirmLabel="削除"
+        confirmTone="danger"
+        loading={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => void handleConfirmDelete()}
       />
     </View>
   );
@@ -395,6 +494,21 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingBottom: 120,
   },
+  emptyCard: {
+    alignItems: 'center',
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    marginBottom: 22,
+    backgroundColor: neo.surface,
+    borderWidth: 3,
+    borderColor: neo.ink,
+    borderRadius: 4,
+  },
+  emptyText: {
+    fontSize: 15,
+    color: neo.ink,
+    fontFamily: 'FORMUDPGothic-Bold',
+  },
   card: {
     backgroundColor: neo.sun,
     borderRadius: 4,
@@ -428,6 +542,9 @@ const styles = StyleSheet.create({
   badgeInProgress: {
     backgroundColor: neo.coral,
     transform: [{ rotate: '3deg' }],
+  },
+  badgeCompleted: {
+    backgroundColor: neo.mint,
   },
   badgeText: {
     fontSize: 12,
@@ -487,6 +604,21 @@ const styles = StyleSheet.create({
     fontSize: 21,
     color: neo.ink,
     fontFamily: 'FORMUDPGothic-Bold',
+  },
+  stateBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    paddingVertical: 32,
+  },
+  stateText: {
+    fontSize: 15,
+    color: neo.ink,
+    fontFamily: 'FORMUDPGothic-Bold',
+    textAlign: 'center',
+  },
+  retryButton: {
+    minWidth: 160,
   },
   fab: {
     position: 'absolute',

@@ -144,8 +144,31 @@ export async function removeRecording(
   }
 }
 
+export type DayRemovalStage = "rows" | "files";
+
+export class DayRemovalError extends Error {
+  readonly stage: DayRemovalStage;
+
+  constructor(stage: DayRemovalStage, message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "DayRemovalError";
+    this.stage = stage;
+  }
+}
+
 export async function removeDay(dayId: string): Promise<void> {
-  const fileNames = await deleteDay(dayId);
+  let fileNames: string[];
+
+  try {
+    fileNames = await deleteDay(dayId);
+  } catch (error) {
+    throw new DayRemovalError(
+      "rows",
+      `The day ${dayId} could not be deleted: ${describeError(error)}`,
+      { cause: error },
+    );
+  }
+
   const remainingFileNames: string[] = [];
 
   for (const fileName of fileNames) {
@@ -157,7 +180,8 @@ export async function removeDay(dayId: string): Promise<void> {
   }
 
   if (remainingFileNames.length > 0) {
-    throw new Error(
+    throw new DayRemovalError(
+      "files",
       `The day rows were deleted, but these files could not be removed: ${remainingFileNames.join("; ")}`,
     );
   }
