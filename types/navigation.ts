@@ -1,9 +1,19 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+export type PreviewParams = {
+  uri: string;
+  startedAt: number;
+  durationMs: number;
+  comment: string;
+  width: number;
+  height: number;
+  fps: number;
+};
+
 export type RootStackParamList = {
   Home: undefined;
   Camera: undefined;
-  Preview: undefined;
+  Preview: PreviewParams;
   DayDetail: { dayId: string };
   Settings: undefined;
 };

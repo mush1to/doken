@@ -18,6 +18,7 @@ import type { LucideIcon } from 'lucide-react-native';
 import ConfirmModal from '../components/ConfirmModal';
 import DateSheet from '../components/DateSheet';
 import { getLocalDayId } from '../db/dates';
+import { ensureDay } from '../db/daysRepository';
 import { neo } from '../theme/colors';
 import type { ScreenProps } from '../types/navigation';
 
@@ -157,6 +158,15 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
     navigation.navigate('DayDetail', { dayId });
   };
 
+  const handleOpenCamera = async () => {
+    try {
+      await ensureDay(getLocalDayId(new Date()));
+      navigation.navigate('Camera');
+    } catch {
+      return;
+    }
+  };
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" />
@@ -203,7 +213,7 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
       <Pressable
         accessibilityLabel="撮影する"
         accessibilityRole="button"
-        onPress={() => navigation.navigate('Camera')}
+        onPress={() => void handleOpenCamera()}
         style={({ pressed }) => [
           styles.fab,
           { bottom: 32 + insets.bottom },

@@ -138,6 +138,15 @@ export async function listDays(): Promise<DaySummary[]> {
   return rows.results.map(mapDaySummaryRow);
 }
 
+export async function ensureDay(dayId: string): Promise<void> {
+  const connection = await getDatabase();
+
+  await connection.executeAsync(
+    "INSERT OR IGNORE INTO days (id, created_at) VALUES (?, ?)",
+    [dayId, Date.now()],
+  );
+}
+
 export async function listRecordings(dayId: string): Promise<Recording[]> {
   const connection = await getDatabase();
   const rows = await connection.executeAsync(
