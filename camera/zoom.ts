@@ -29,3 +29,24 @@ export function getZoomBounds(
 export function clampZoom(zoom: number, bounds: ZoomBounds): number {
   return Math.max(bounds.min, Math.min(bounds.max, zoom));
 }
+
+export function roundZoom(zoom: number): number {
+  return Math.round(zoom * 10) / 10;
+}
+
+export function formatZoomValue(zoom: number): string {
+  return `${roundZoom(zoom).toFixed(1)}x`;
+}
+
+export function getPinchZoom(
+  baseZoom: number,
+  baseDistance: number,
+  distance: number,
+  bounds: ZoomBounds,
+): number {
+  if (!Number.isFinite(baseDistance) || baseDistance <= 0 || !Number.isFinite(distance)) {
+    return clampZoom(baseZoom, bounds);
+  }
+
+  return clampZoom(baseZoom * (distance / baseDistance), bounds);
+}

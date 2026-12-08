@@ -9,3 +9,5 @@ export const hexToRgba = (hex: string, alpha: number): string => {
 };
 
 export const OVERLAY_COLOR = hexToRgba(neo.ink, 0.45);
+export const OVERLAY_TEXT_COLOR = '#FFFFFF';
+export const OVERLAY_TEXT_SHADOW_COLOR = 'rgba(0, 0, 0, 0.8)';

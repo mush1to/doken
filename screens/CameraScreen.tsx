@@ -3,34 +3,39 @@ import type { CameraSessionConfig } from 'react-native-vision-camera';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AppState,
-  Keyboard,
   Linking,
   Pressable,
   StatusBar,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Clock from 'lucide-react-native/icons/clock';
+import MessageSquare from 'lucide-react-native/icons/message-square';
 import SwitchCamera from 'lucide-react-native/icons/switch-camera';
 import X from 'lucide-react-native/icons/x';
 import { Camera, useCameraDevice, useVideoOutput } from 'react-native-vision-camera';
 import {
-  RECORDING_MAX_DURATION_SECONDS,
   createPreviewParams,
   createRecordingFormatPlan,
+  formatRecordingTimer,
 } from '../camera/recordingFormat';
-import { ZOOM_PRESETS, clampZoom, getZoomBounds } from '../camera/zoom';
+import { ZOOM_PRESETS } from '../camera/zoom';
+import CommentModal from '../components/CommentModal';
+import TextOverlay from '../components/camera/TextOverlay';
+import ZoomBadge from '../components/camera/ZoomBadge';
 import HeaderBar from '../components/ui/HeaderBar';
 import PrimaryButton from '../components/ui/PrimaryButton';
+import { useCameraScreenMode } from '../hooks/useCameraScreenMode';
+import { useCameraZoom } from '../hooks/useCameraZoom';
 import { useCapturePermissions } from '../hooks/useCapturePermissions';
 import { useVideoRecorder, type VideoRecording } from '../hooks/useVideoRecorder';
+import { getTextOverlaySettings } from '../storage/settings';
 import { neo } from '../theme/colors';
 import { SHADOW_BUTTON, SHADOW_CARD, SHADOW_PRESSED, SHADOW_STICKER } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
+import type { TextOverlaySettings } from '../types/settings';
 
 const CAMERA_POSITIONS = ['back', 'front'] as const;
 
@@ -40,9 +45,6 @@ const formatClock = (date: Date) => {
 
   return `${hours}:${minutes}`;
 };
-
-const formatElapsed = (elapsedMs: number) =>
-  (Math.min(elapsedMs, RECORDING_MAX_DURATION_SECONDS * 1000) / 1000).toFixed(1);
 
 const SquareButton = ({
   accessibilityLabel,
@@ -93,20 +95,26 @@ const CaptureMessage = ({
 );
 
 export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
+  useCameraScreenMode();
+
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
   const { permissions, requesting, request } = useCapturePermissions();
   const [position, setPosition] = useState<(typeof CAMERA_POSITIONS)[number]>('back');
   const [comment, setComment] = useState('');
+  const [commentModalVisible, setCommentModalVisible] = useState(false);
   const [clock, setClock] = useState(() => formatClock(new Date()));
   const [appIsActive, setAppIsActive] = useState(() => AppState.currentState === 'active');
   const [isSessionReady, setIsSessionReady] = useState(false);
   const [deviceWaitExpired, setDeviceWaitExpired] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(1);
+
+  const textOverlaySettings = getTextOverlaySettings();
 
   const commentRef = useRef(comment);
   const sessionFpsRef = useRef<number | undefined>(undefined);
+  const recordingClockRef = useRef(clock);
+  const recordingTextOverlaySettingsRef = useRef<TextOverlaySettings | null>(null);
 
   const device = useCameraDevice(position);
   const formatPlan = useMemo(
@@ -118,7 +126,6 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     enableAudio: true,
   });
   const cameraOutputs = useMemo(() => [videoOutput], [videoOutput]);
-  const zoomBounds = useMemo(() => getZoomBounds(device), [device]);
 
   const cameraPermission = permissions?.camera;
   const microphonePermission = permissions?.microphone;
@@ -129,22 +136,35 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   const permissionsUnavailable =
     cameraPermission === 'unavailable' || microphonePermission === 'unavailable';
   const cameraActive = isFocused && appIsActive && permissionsGranted;
+  const canRecord = cameraActive && isSessionReady;
+  const canZoom = isSessionReady;
 
-  const handleChangeComment = useCallback((value: string) => {
+  const {
+    zoom,
+    zoomBounds,
+    badgeVisible,
+    badgeOpacity,
+    badgeLabel,
+    shouldHandleZoomGesture,
+    handleZoomGestureStart,
+    handleZoomGestureMove,
+    handleZoomGestureEnd,
+    selectZoomPreset,
+    resetZoom,
+  } = useCameraZoom({ device, canZoom });
+
+  const handleCommentSubmit = useCallback((value: string) => {
     commentRef.current = value;
     setComment(value);
+    setCommentModalVisible(false);
   }, []);
 
-  useEffect(() => {
-    setZoom((current) => clampZoom(current, zoomBounds));
-  }, [zoomBounds]);
+  const handleCommentCancel = useCallback(() => {
+    setCommentModalVisible(false);
+  }, []);
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setClock(formatClock(new Date()));
-    }, 1000);
-
-    return () => clearInterval(timer);
+  const handleOpenComment = useCallback(() => {
+    setCommentModalVisible(true);
   }, []);
 
   useEffect(() => {
@@ -175,6 +195,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
 
   const handleRecordingFinished = useCallback(
     (recording: VideoRecording) => {
+      setCommentModalVisible(false);
       navigation.navigate(
         'Preview',
         createPreviewParams(formatPlan, {
@@ -196,11 +217,25 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
 
   const { isRecording, elapsedMs, start, stop } = useVideoRecorder({
     videoOutput,
-    canRecord: cameraActive && isSessionReady,
+    canRecord,
     isFocused,
     onFinished: handleRecordingFinished,
     onError: handleRecordingError,
   });
+
+  useEffect(() => {
+    if (isRecording) {
+      return;
+    }
+
+    setClock(formatClock(new Date()));
+
+    const timer = setInterval(() => {
+      setClock(formatClock(new Date()));
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [isRecording]);
 
   const handleCameraStarted = useCallback(() => {
     setIsSessionReady(true);
@@ -223,19 +258,13 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
 
     setIsSessionReady(false);
     sessionFpsRef.current = undefined;
-    setZoom(1);
+    resetZoom();
     setPosition((current) => (current === 'back' ? 'front' : 'back'));
-  }, [isRecording]);
-
-  const handleSelectZoom = useCallback(
-    (preset: number) => {
-      setZoom(clampZoom(preset, zoomBounds));
-    },
-    [zoomBounds],
-  );
+  }, [isRecording, resetZoom]);
 
   const handleStartRecording = useCallback(() => {
-    Keyboard.dismiss();
+    recordingClockRef.current = formatClock(new Date());
+    recordingTextOverlaySettingsRef.current = getTextOverlaySettings();
     setErrorMessage(null);
     void start();
   }, [start]);
@@ -245,9 +274,8 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   }, [stop]);
 
   const handleClose = useCallback(() => {
-    void stop({ discard: true });
     navigation.goBack();
-  }, [navigation, stop]);
+  }, [navigation]);
 
   if (permissions === null) {
     return (
@@ -329,8 +357,12 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     );
   }
 
-  const canRecord = cameraActive && isSessionReady;
-  const canZoom = isSessionReady;
+  const overlayTime = isRecording ? recordingClockRef.current : clock;
+  const recordingTextOverlaySettings = recordingTextOverlaySettingsRef.current;
+  const overlaySettings =
+    isRecording && recordingTextOverlaySettings !== null
+      ? recordingTextOverlaySettings
+      : textOverlaySettings;
 
   return (
     <View style={styles.container}>
@@ -349,28 +381,39 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
         resizeMode="cover"
         implementationMode="compatible"
       />
+      <View
+        pointerEvents={canZoom ? 'auto' : 'none'}
+        style={styles.gestureLayer}
+        onStartShouldSetResponder={shouldHandleZoomGesture}
+        onMoveShouldSetResponder={shouldHandleZoomGesture}
+        onResponderGrant={handleZoomGestureStart}
+        onResponderMove={handleZoomGestureMove}
+        onResponderRelease={handleZoomGestureEnd}
+        onResponderTerminate={handleZoomGestureEnd}
+      />
+      <TextOverlay time={overlayTime} comment={comment} settings={overlaySettings} />
+      {badgeVisible ? (
+        <ZoomBadge label={badgeLabel} top={insets.top + 16} opacity={badgeOpacity} />
+      ) : null}
       <View pointerEvents="box-none" style={[styles.topArea, { paddingTop: insets.top + 12 }]}>
         <View style={styles.topRow}>
-          <View style={styles.clockChip}>
-            <Clock size={18} color={neo.ink} />
-            <Text style={styles.clockText}>{clock}</Text>
-          </View>
-          <SquareButton accessibilityLabel="撮影画面を閉じる" onPress={handleClose}>
+          <SquareButton
+            accessibilityLabel="撮影画面を閉じる"
+            onPress={handleClose}
+            disabled={isRecording}
+          >
             <X size={24} color={neo.ink} />
           </SquareButton>
+          <SquareButton
+            accessibilityLabel="コメントを入力"
+            onPress={handleOpenComment}
+            disabled={!canRecord}
+          >
+            <MessageSquare size={24} color={neo.ink} />
+          </SquareButton>
         </View>
-        <TextInput
-          accessibilityLabel="録画前のコメント"
-          style={styles.commentInput}
-          value={comment}
-          onChangeText={handleChangeComment}
-          placeholder="コメント（任意）"
-          placeholderTextColor={neo.inkMuted}
-          maxLength={200}
-          returnKeyType="done"
-        />
       </View>
-      <View style={[styles.rail, { top: insets.top + 152 }]}>
+      <View style={[styles.rail, { top: insets.top + 72 }]}>
         <SquareButton
           accessibilityLabel="前後カメラを切り替える"
           onPress={handleFlip}
@@ -387,7 +430,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
             <SquareButton
               key={preset}
               accessibilityLabel={`ズーム ${preset}倍`}
-              onPress={() => handleSelectZoom(preset)}
+              onPress={() => selectZoomPreset(preset)}
               disabled={disabled}
               active={active}
             >
@@ -405,8 +448,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
           <View style={styles.recordingPanel}>
             <View style={styles.timerChip}>
               <View style={styles.recordingDot} />
-              <Text style={styles.timerText}>{formatElapsed(elapsedMs)}s</Text>
-              <Text style={styles.timerLimit}>/ {RECORDING_MAX_DURATION_SECONDS}s</Text>
+              <Text style={styles.timerText}>{formatRecordingTimer(elapsedMs)}</Text>
             </View>
             <Pressable
               accessibilityLabel="録画を停止"
@@ -440,6 +482,12 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
           </View>
         )}
       </View>
+      <CommentModal
+        visible={commentModalVisible}
+        initialComment={comment}
+        onSubmit={handleCommentSubmit}
+        onCancel={handleCommentCancel}
+      />
     </View>
   );
 }
@@ -480,49 +528,24 @@ const styles = StyleSheet.create({
   messageActions: {
     marginTop: 20,
   },
+  gestureLayer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
   topArea: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     paddingHorizontal: 16,
-    gap: 12,
   },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  clockChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    backgroundColor: neo.sun,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
-    boxShadow: SHADOW_STICKER,
-  },
-  clockText: {
-    fontSize: 18,
-    color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
-    fontVariant: ['tabular-nums'],
-  },
-  commentInput: {
-    minHeight: 48,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: neo.surface,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
-    boxShadow: SHADOW_STICKER,
-    fontSize: 16,
-    color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Regular',
   },
   rail: {
     position: 'absolute',
@@ -605,12 +628,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: neo.ink,
     fontFamily: 'FORMUDPGothic-Bold',
-    fontVariant: ['tabular-nums'],
-  },
-  timerLimit: {
-    fontSize: 14,
-    color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
     fontVariant: ['tabular-nums'],
   },
   recordButton: {
