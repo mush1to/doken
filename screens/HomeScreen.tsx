@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Calendar from 'lucide-react-native/icons/calendar';
 import Camera from 'lucide-react-native/icons/camera';
@@ -21,7 +22,9 @@ import { enterCamera, type CameraEntryFailure } from '../camera/cameraEntry';
 import ConfirmModal from '../components/ConfirmModal';
 import DateSheet from '../components/DateSheet';
 import { getLocalDayId } from '../db/dates';
+import type { DaySummary } from '../db/daysRepository';
 import { ensureDay } from '../db/daysRepository';
+import { formatTotalDuration, loadHomeDays } from '../home/homeDays';
 import {
   getCapturePermissionStatuses,
   requestCapturePermissionStatuses,
@@ -53,8 +56,22 @@ const SHADOW_PRESSED = `0px 0px 0px 0px ${neo.ink}`;
 const getDayDisplayLabel = (dayId: string, isToday: boolean) =>
   isToday ? `${formatDate(dayId)}（今日）` : formatDate(dayId);
 
-const HourTile = ({ hour, current }: { hour: number; current: boolean }) => (
-  <View style={[styles.hourTile, current && styles.hourTileCurrent]}>
+const HourTile = ({
+  hour,
+  current,
+  recorded,
+}: {
+  hour: number;
+  current: boolean;
+  recorded: boolean;
+}) => (
+  <View
+    style={[
+      styles.hourTile,
+      recorded && styles.hourTileRecorded,
+      current && styles.hourTileCurrent,
+    ]}
+  >
     <Text style={styles.hourTileText}>{String(hour).padStart(2, '0')}</Text>
   </View>
 );
@@ -86,16 +103,21 @@ const HeaderAction = ({
 
 const DayCard = ({
   day,
+  summary,
+  recordedHours,
   isToday,
   currentHour,
   onPress,
 }: {
   day: { id: string };
+  summary: DaySummary | undefined;
+  recordedHours: number[];
   isToday: boolean;
   currentHour: number;
   onPress: () => void;
 }) => {
   const dateLabel = getDayDisplayLabel(day.id, isToday);
+  const recordedHourSet = new Set(recordedHours);
 
   return (
     <Pressable
@@ -118,6 +140,7 @@ const DayCard = ({
                 key={hour}
                 hour={hour}
                 current={isToday && hour === currentHour}
+                recorded={isToday && recordedHourSet.has(hour)}
               />
             ))}
           </View>
@@ -127,13 +150,13 @@ const DayCard = ({
         <View style={styles.footerItem}>
           <Film size={18} color={neo.ink} />
           <Text style={styles.footerText} numberOfLines={1}>
-            0 clips
+            {summary?.recordingCount ?? 0} clips
           </Text>
         </View>
         <View style={styles.footerItem}>
           <Timer size={18} color={neo.ink} />
           <Text style={styles.footerValue} numberOfLines={1}>
-            00:00
+            {formatTotalDuration(summary?.totalDurationMs ?? 0)}
           </Text>
         </View>
       </View>
@@ -144,12 +167,36 @@ const DayCard = ({
 export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const insets = useSafeAreaInsets();
   const [days, setDays] = useState(() => [{ id: getLocalDayId(new Date()) }]);
+  const [summaries, setSummaries] = useState<DaySummary[]>([]);
+  const [recordedHours, setRecordedHours] = useState<number[]>([]);
   const [addDayVisible, setAddDayVisible] = useState(false);
   const [dateSheetVisible, setDateSheetVisible] = useState(false);
   const openingCameraRef = useRef(false);
   const todayId = getLocalDayId(new Date());
   const currentHour = new Date().getHours();
   const dateOptions = buildDateOptions();
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+
+      void loadHomeDays(getLocalDayId(new Date())).then(
+        (data) => {
+          if (!active) {
+            return;
+          }
+
+          setSummaries(data.summaries);
+          setRecordedHours(data.recordedHours);
+        },
+        () => undefined,
+      );
+
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
 
   const handleConfirmAddDay = () => {
     setAddDayVisible(false);
@@ -258,6 +305,8 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
         renderItem={({ item }) => (
           <DayCard
             day={item}
+            summary={summaries.find((summary) => summary.id === item.id)}
+            recordedHours={item.id === todayId ? recordedHours : []}
             isToday={item.id === todayId}
             currentHour={currentHour}
             onPress={() => navigation.navigate('DayDetail', { dayId: item.id })}
@@ -402,6 +451,9 @@ const styles = StyleSheet.create({
     borderColor: neo.ink,
     borderRadius: 2,
     backgroundColor: neo.surface,
+  },
+  hourTileRecorded: {
+    backgroundColor: neo.surfaceMuted,
   },
   hourTileCurrent: {
     backgroundColor: neo.coral,

@@ -24,7 +24,7 @@
 | 通知 | U5-2 で選定 | |
 | 権限 | react-native-permissions 5.7.1 | カメラ・マイク・通知の状態取得と要求 |
 | ファイル選択・共有 | @react-native-documents/picker 12.1.0、react-native-share 12.3.1 | |
-| 動画プレビュー | react-native-video 6.20.0 | |
+| 動画プレビュー | react-native-video 6.20.0 | bare RN の autolinking で導入 |
 | ネイティブ橋渡し | Nitro 0.37.2 | VisionCamera 5・Nitro SQLite・MMKV が共通で使う |
 | 画面方向 | 自前ネイティブモジュール | 録画画面の横向き固定と解除に使う |
 

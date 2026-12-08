@@ -1,5 +1,6 @@
 import type { Recording } from "../db/daysRepository";
 import { addRecording, deleteDay, deleteRecording } from "../db/daysRepository";
+import { runJob } from "../db/jobLock";
 import {
   RECORDINGS_DIR,
   RECORDINGS_DIR_NAME,
@@ -20,6 +21,8 @@ export type SaveRecordingInput = {
 
 const DEFAULT_EXTENSION = "mp4";
 const SOURCE_EXTENSION_PATTERN = /^[a-z0-9]+$/;
+
+const pendingSaves = new Map<string, Promise<Recording>>();
 
 function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -89,6 +92,36 @@ export async function saveRecording(
   } catch (error) {
     return failWithCleanup(error, absolutePath);
   }
+}
+
+export function saveRecordingOnce(input: SaveRecordingInput): Promise<Recording> {
+  const pending = pendingSaves.get(input.sourceUri);
+
+  if (pending !== undefined) {
+    return pending;
+  }
+
+  const task = runJob(() => saveRecording(input));
+  pendingSaves.set(input.sourceUri, task);
+
+  void task.then(
+    () => {
+      pendingSaves.delete(input.sourceUri);
+    },
+    () => {
+      pendingSaves.delete(input.sourceUri);
+    },
+  );
+
+  return task;
+}
+
+export async function recordingSourceExists(sourceUri: string): Promise<boolean> {
+  if (sourceUri.length === 0) {
+    return false;
+  }
+
+  return documentFileExists(sourceUri);
 }
 
 export async function removeRecording(
