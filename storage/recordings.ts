@@ -2,6 +2,7 @@ import type { Recording } from "../db/daysRepository";
 import { addRecording, deleteDay, deleteRecording } from "../db/daysRepository";
 import {
   RECORDINGS_DIR,
+  RECORDINGS_DIR_NAME,
   copyDocumentFile,
   deleteDocumentFile,
   documentFileExists,
@@ -41,7 +42,7 @@ function getSourceExtension(sourceUri: string): string {
 function createRecordingFileName(startedAt: number, sourceUri: string): string {
   const random = Math.random().toString(36).slice(2, 10);
 
-  return `recordings/${startedAt}-${random}.${getSourceExtension(sourceUri)}`;
+  return `${RECORDINGS_DIR_NAME}/${startedAt}-${random}.${getSourceExtension(sourceUri)}`;
 }
 
 async function removeFileIfPresent(absolutePath: string): Promise<void> {

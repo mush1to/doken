@@ -8,7 +8,9 @@ export function resolveDocumentPath(...segments: string[]): string {
   return [DOCUMENT_DIR, ...segments].join("/");
 }
 
-export const RECORDINGS_DIR = resolveDocumentPath("recordings");
+export const RECORDINGS_DIR_NAME = "recordings";
+
+export const RECORDINGS_DIR = resolveDocumentPath(RECORDINGS_DIR_NAME);
 
 export type DocumentFileEncoding = "utf8" | "base64";
 
