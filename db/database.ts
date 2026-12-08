@@ -3,8 +3,26 @@ import { applyMigrations } from "./migrations";
 
 export const DATABASE_NAME = "doken.db";
 
+function closeQuietly(connection: NitroSQLiteConnection): void {
+  try {
+    connection.close();
+  } catch {
+    return;
+  }
+}
+
 export function openDatabase(): NitroSQLiteConnection {
-  return open({ name: DATABASE_NAME });
+  const connection = open({ name: DATABASE_NAME });
+
+  try {
+    connection.execute("PRAGMA foreign_keys = ON");
+  } catch (error) {
+    closeQuietly(connection);
+
+    throw error;
+  }
+
+  return connection;
 }
 
 export function closeDatabase(connection: NitroSQLiteConnection): void {
@@ -16,14 +34,29 @@ let databasePromise: Promise<NitroSQLiteConnection> | undefined;
 async function initializeDatabase(): Promise<NitroSQLiteConnection> {
   const connection = openDatabase();
 
-  connection.execute("PRAGMA foreign_keys = ON");
-  await applyMigrations(connection);
+  try {
+    await applyMigrations(connection);
+  } catch (error) {
+    closeQuietly(connection);
+
+    throw error;
+  }
 
   return connection;
 }
 
-export function getDatabase(): Promise<NitroSQLiteConnection> {
+export async function getDatabase(): Promise<NitroSQLiteConnection> {
   databasePromise ??= initializeDatabase();
 
-  return databasePromise;
+  const pending = databasePromise;
+
+  try {
+    return await pending;
+  } catch (error) {
+    if (databasePromise === pending) {
+      databasePromise = undefined;
+    }
+
+    throw error;
+  }
 }

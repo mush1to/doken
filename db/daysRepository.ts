@@ -1,5 +1,6 @@
 import type { SQLiteValue } from "react-native-nitro-sqlite";
 import { getDatabase } from "./database";
+import { getLocalDayId, getLocalHour } from "./dates";
 import { assertNoJobRunning } from "./jobLock";
 
 export type DaySummary = {
@@ -37,14 +38,6 @@ const RECORDING_COLUMNS =
 
 let recordingSequence = 0;
 
-export function getLocalDayId(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
 function createRecordingId(startedAt: number): string {
   recordingSequence += 1;
 
@@ -58,7 +51,7 @@ function normalizeStartedAt(startedAt: number): number {
     throw new Error("startedAt must be a non-negative epoch in milliseconds.");
   }
 
-  return Math.round(startedAt);
+  return startedAt;
 }
 
 function normalizeDuration(durationMs: number): number {
@@ -66,21 +59,23 @@ function normalizeDuration(durationMs: number): number {
     throw new Error("durationMs must be a non-negative number.");
   }
 
-  return Math.round(durationMs);
+  return durationMs;
 }
 
 function normalizeFileName(fileName: string): string {
-  const normalized = fileName.trim();
-
-  if (normalized.length === 0) {
+  if (fileName.length === 0) {
     throw new Error("fileName must not be empty.");
   }
 
-  if (normalized.startsWith("/")) {
+  if (fileName.startsWith("/")) {
     throw new Error("fileName must be relative to the document directory.");
   }
 
-  return normalized;
+  if (fileName.split("/").includes("..")) {
+    throw new Error("fileName must stay inside the document directory.");
+  }
+
+  return fileName;
 }
 
 function readString(row: QueryRow, column: string): string {
@@ -163,9 +158,8 @@ export async function addRecording(input: NewRecordingInput): Promise<Recording>
   const fileName = normalizeFileName(input.fileName);
   const comment = input.comment ?? "";
   const isMuted = input.isMuted === true;
-  const startedDate = new Date(startedAt);
-  const dayId = getLocalDayId(startedDate);
-  const hour = startedDate.getHours();
+  const dayId = getLocalDayId(startedAt);
+  const hour = getLocalHour(startedAt);
   const now = Date.now();
   const id = createRecordingId(startedAt);
 
