@@ -1,15 +1,13 @@
 import { Platform } from "react-native";
-import notifyKit, { AuthorizationStatus } from "react-native-notify-kit";
 import {
   PERMISSIONS,
-  RESULTS,
   check,
+  checkNotifications,
   request,
+  requestNotifications,
   type Permission,
   type PermissionStatus,
 } from "react-native-permissions";
-
-export type PermissionState = "granted" | "denied" | "blocked" | "unavailable";
 
 function cameraPermission(): Permission {
   return Platform.OS === "ios" ? PERMISSIONS.IOS.CAMERA : PERMISSIONS.ANDROID.CAMERA;
@@ -19,56 +17,30 @@ function microphonePermission(): Permission {
   return Platform.OS === "ios" ? PERMISSIONS.IOS.MICROPHONE : PERMISSIONS.ANDROID.RECORD_AUDIO;
 }
 
-function toPermissionState(status: PermissionStatus): PermissionState {
-  switch (status) {
-    case RESULTS.GRANTED:
-    case RESULTS.LIMITED:
-      return "granted";
-    case RESULTS.BLOCKED:
-      return "blocked";
-    case RESULTS.UNAVAILABLE:
-      return "unavailable";
-    default:
-      return "denied";
-  }
+export function getCameraPermissionStatus(): Promise<PermissionStatus> {
+  return check(cameraPermission());
 }
 
-function toNotificationPermissionState(status: AuthorizationStatus): PermissionState {
-  switch (status) {
-    case AuthorizationStatus.AUTHORIZED:
-    case AuthorizationStatus.PROVISIONAL:
-      return "granted";
-    case AuthorizationStatus.DENIED:
-      return "blocked";
-    default:
-      return "denied";
-  }
+export function requestCameraPermission(): Promise<PermissionStatus> {
+  return request(cameraPermission());
 }
 
-export async function getCameraPermissionState(): Promise<PermissionState> {
-  return toPermissionState(await check(cameraPermission()));
+export function getMicrophonePermissionStatus(): Promise<PermissionStatus> {
+  return check(microphonePermission());
 }
 
-export async function requestCameraPermission(): Promise<PermissionState> {
-  return toPermissionState(await request(cameraPermission()));
+export function requestMicrophonePermission(): Promise<PermissionStatus> {
+  return request(microphonePermission());
 }
 
-export async function getMicrophonePermissionState(): Promise<PermissionState> {
-  return toPermissionState(await check(microphonePermission()));
+export async function getNotificationPermissionStatus(): Promise<PermissionStatus> {
+  const { status } = await checkNotifications();
+
+  return status;
 }
 
-export async function requestMicrophonePermission(): Promise<PermissionState> {
-  return toPermissionState(await request(microphonePermission()));
-}
+export async function requestNotificationPermission(): Promise<PermissionStatus> {
+  const { status } = await requestNotifications();
 
-export async function getNotificationPermissionState(): Promise<PermissionState> {
-  const settings = await notifyKit.getNotificationSettings();
-
-  return toNotificationPermissionState(settings.authorizationStatus);
-}
-
-export async function requestNotificationPermission(): Promise<PermissionState> {
-  const settings = await notifyKit.requestPermission();
-
-  return toNotificationPermissionState(settings.authorizationStatus);
+  return status;
 }
