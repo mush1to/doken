@@ -21,6 +21,8 @@ const EXPORT_PREPARE_PROGRESS = 0.2;
 const EXPORT_VIDEO_PROGRESS_SPAN = 0.7;
 const IMPORT_PREPARE_PROGRESS = 0.1;
 const IMPORT_MERGE_PROGRESS_SPAN = 0.8;
+const IMPORT_MAX_VIDEO_BYTES = 256 * 1024 * 1024;
+const IMPORT_MAX_ARCHIVE_BYTES = 2 * 1024 * 1024 * 1024;
 
 type Row = Record<string, SQLiteValue>;
 
@@ -58,7 +60,9 @@ export type DokenFileErrorReason =
   | "unsupported-schema-version"
   | "broken-rows"
   | "broken-videos"
-  | "invalid-file-name";
+  | "invalid-file-name"
+  | "insufficient-storage"
+  | "archive-too-large";
 
 export class DokenFileError extends Error {
   readonly reason: DokenFileErrorReason;
@@ -320,6 +324,42 @@ async function readArchiveMeta(
   }
 }
 
+async function assertArchiveVideoTypes(
+  connection: NitroSQLiteConnection,
+  alias: string,
+): Promise<void> {
+  const typeResult = await connection.executeAsync(
+    `SELECT COUNT(*) AS count FROM ${alias}.videos WHERE typeof(data) <> 'blob'`,
+  );
+
+  if (readNumber(typeResult.results[0], "count") > 0) {
+    throw new DokenFileError(
+      "broken-videos",
+      "The .doken file has video data that is not a BLOB.",
+    );
+  }
+}
+
+async function assertArchiveVideoSize(
+  connection: NitroSQLiteConnection,
+  alias: string,
+): Promise<void> {
+  const sizeResult = await connection.executeAsync(
+    `SELECT COALESCE(MAX(length(data)), 0) AS max_bytes,
+            COALESCE(SUM(length(data)), 0) AS total_bytes
+       FROM ${alias}.videos`,
+  );
+  const maxBytes = readNumber(sizeResult.results[0], "max_bytes");
+  const totalBytes = readNumber(sizeResult.results[0], "total_bytes");
+
+  if (maxBytes > IMPORT_MAX_VIDEO_BYTES || totalBytes > IMPORT_MAX_ARCHIVE_BYTES) {
+    throw new DokenFileError(
+      "archive-too-large",
+      `The .doken file has more video data than the import limit: the largest video is ${maxBytes} bytes and the total is ${totalBytes} bytes (limit ${IMPORT_MAX_VIDEO_BYTES} bytes per video and ${IMPORT_MAX_ARCHIVE_BYTES} bytes in total).`,
+    );
+  }
+}
+
 async function validateArchiveStructure(
   connection: NitroSQLiteConnection,
   alias: string,
@@ -434,6 +474,8 @@ async function validateArchiveStructure(
     );
   }
 
+  await assertArchiveVideoTypes(connection, alias);
+
   const videoResult = await connection.executeAsync(
     `SELECT
        (SELECT COUNT(*)
@@ -452,6 +494,8 @@ async function validateArchiveStructure(
       "The .doken file has missing or inconsistent video data.",
     );
   }
+
+  await assertArchiveVideoSize(connection, alias);
 
   const fileNameResult = await connection.executeAsync(
     `SELECT file_name FROM ${alias}.recordings`,
@@ -606,6 +650,41 @@ export async function exportDoken(
   });
 }
 
+async function readSourceFileSize(path: string): Promise<number> {
+  try {
+    const stat = await fs.stat(path);
+
+    return stat.size;
+  } catch (error) {
+    throw new DokenFileError(
+      "file-not-found",
+      `The .doken file could not be read: ${describeError(error)}`,
+    );
+  }
+}
+
+async function assertImportStorageAvailable(sourceBytes: number): Promise<void> {
+  let freeBytes: number;
+
+  try {
+    freeBytes = (await fs.df()).free;
+  } catch (error) {
+    throw new DokenFileError(
+      "insufficient-storage",
+      `The free space for the .doken copy could not be confirmed: ${describeError(error)}`,
+    );
+  }
+
+  const requiredBytes = sourceBytes * 2;
+
+  if (freeBytes < requiredBytes) {
+    throw new DokenFileError(
+      "insufficient-storage",
+      `The .doken file needs ${requiredBytes} bytes of free space (twice its ${sourceBytes} bytes) but only ${freeBytes} bytes are free.`,
+    );
+  }
+}
+
 export async function importDoken(
   input: ImportDokenInput,
 ): Promise<ImportDokenResult> {
@@ -620,6 +699,10 @@ export async function importDoken(
         `The .doken file does not exist: ${input.sourcePath}`,
       );
     }
+
+    const sourceBytes = await readSourceFileSize(input.sourcePath);
+
+    await assertImportStorageAvailable(sourceBytes);
 
     const connection = await getDatabase();
     const tempPath = createImportTempPath();
@@ -655,17 +738,33 @@ export async function importDoken(
       );
 
       const result = await connection.transaction(async (transaction) => {
-        const dayResult = await transaction.executeAsync(
-          `INSERT OR IGNORE INTO main.days (id, created_at)
-           SELECT id, created_at FROM ${alias}.days`,
+        const archiveCountResult = await transaction.executeAsync(
+          `SELECT COUNT(*) AS count FROM ${alias}.recordings`,
         );
+        const archiveCount = readNumber(archiveCountResult.results[0], "count");
         const recordingsResult = await transaction.executeAsync(
-          `SELECT ${RECORDING_COLUMNS} FROM ${alias}.recordings ORDER BY started_at, id`,
+          `SELECT ${RECORDING_COLUMNS} FROM ${alias}.recordings AS archive
+            WHERE NOT EXISTS (
+              SELECT 1 FROM main.recordings AS existing WHERE existing.id = archive.id
+            )
+            ORDER BY archive.started_at, archive.id`,
         );
         const recordings = recordingsResult.results;
+        const skippedRecordings = archiveCount - recordings.length;
+        const dayIds = new Set(recordings.map((row) => readString(row, "day_id")));
+        let importedDays = 0;
         let importedRecordings = 0;
-        let skippedRecordings = 0;
         let restoredFiles = 0;
+
+        for (const dayId of dayIds) {
+          const dayResult = await transaction.executeAsync(
+            `INSERT OR IGNORE INTO main.days (id, created_at)
+             SELECT id, created_at FROM ${alias}.days WHERE id = ?`,
+            [dayId],
+          );
+
+          importedDays += dayResult.rowsAffected;
+        }
 
         for (let index = 0; index < recordings.length; index += 1) {
           const row = recordings[index];
@@ -676,8 +775,8 @@ export async function importDoken(
             startedAt,
             reservedFileNames,
           );
-          const insertResult = await transaction.executeAsync(
-            `INSERT OR IGNORE INTO main.recordings (${RECORDING_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          await transaction.executeAsync(
+            `INSERT INTO main.recordings (${RECORDING_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               id,
               readString(row, "day_id"),
@@ -692,28 +791,24 @@ export async function importDoken(
             ],
           );
 
-          if (insertResult.rowsAffected > 0) {
-            const videoResult = await transaction.executeAsync(
-              `SELECT data FROM ${alias}.videos WHERE recording_id = ?`,
-              [id],
+          const videoResult = await transaction.executeAsync(
+            `SELECT data FROM ${alias}.videos WHERE recording_id = ?`,
+            [id],
+          );
+          const data = toArrayBuffer(videoResult.results[0]?.data);
+
+          if (data === null) {
+            throw new DokenFileError(
+              "broken-videos",
+              `The .doken file has no video data for recording ${id}.`,
             );
-            const data = toArrayBuffer(videoResult.results[0]?.data);
-
-            if (data === null) {
-              throw new DokenFileError(
-                "broken-videos",
-                `The .doken file has no video data for recording ${id}.`,
-              );
-            }
-
-            restoredFileNames.push(fileName);
-            await fs.writeFile(resolveDocumentPath(fileName), data);
-
-            importedRecordings += 1;
-            restoredFiles += 1;
-          } else {
-            skippedRecordings += 1;
           }
+
+          restoredFileNames.push(fileName);
+          await fs.writeFile(resolveDocumentPath(fileName), data);
+
+          importedRecordings += 1;
+          restoredFiles += 1;
 
           reportProgress(
             input.onProgress,
@@ -723,7 +818,7 @@ export async function importDoken(
         }
 
         return {
-          importedDays: dayResult.rowsAffected,
+          importedDays,
           importedRecordings,
           skippedRecordings,
           restoredFiles,
