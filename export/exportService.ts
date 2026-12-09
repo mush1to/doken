@@ -5,19 +5,30 @@ import type { TextOverlaySettings } from '../types/settings';
 import type {
   ExportClipInput,
   ExportProgressEvent,
-  ExportResultEvent,
   ExportRequestInput,
+  ExportResultEvent,
 } from '../modules/doken-export/src/NativeDokenExport';
+import {
+  TEXT_OVERLAY_BASE_HEIGHT,
+  TEXT_OVERLAY_BASE_WIDTH,
+  TEXT_OVERLAY_COMPACT_HEIGHT,
+  TEXT_OVERLAY_COMPACT_MAX_FONT_SIZE,
+  TEXT_OVERLAY_COMPACT_WIDTH,
+  TEXT_OVERLAY_LINE_HEIGHT_RATIO,
+  TEXT_OVERLAY_SHADOW_OFFSET,
+  TEXT_OVERLAY_SHADOW_RADIUS,
+} from '../camera/textOverlayLayout';
 import { formatClipClock } from '../dayDetail/dayDetailClips';
 import { getTextOverlaySettings } from '../storage/settings';
 import { ensureDirectory, resolveDocumentPath } from '../storage/files';
 import { listRecordings } from '../db/daysRepository';
-import { readClipFormat as readRecordingClipFormat, resolveRecordingPath } from './exportData';
+import { readClipFormatsFor, resolveRecordingPath } from './exportData';
+import { toExportFrameRate } from './exportNative';
 import { startExport as startNativeExport, subscribeExportProgress } from 'doken-export';
 
 export const EXPORTS_DIR_NAME = 'exports';
 
-export const EXPORT_PARTIAL_SUFFIX = '.mp4.part';
+export const EXPORT_FILE_SUFFIX = '.mp4';
 
 export type ExportProgress = {
   jobId: string;
@@ -51,8 +62,6 @@ export type ExportClipSource = {
 
 export type ExportPaths = {
   outputPath: string;
-  partialPath: string;
-  intermediatePath: string;
 };
 
 export type ExportFormatMap = Readonly<Record<string, ClipFormat | null>>;
@@ -69,16 +78,12 @@ export type ExportServiceDeps = {
 };
 
 export function buildExportFileName(dayId: string, startedAt: number): string {
-  return `${dayId}-${startedAt}.mp4`;
+  return `${dayId}-${startedAt}${EXPORT_FILE_SUFFIX}`;
 }
 
 export function buildExportPaths(dayId: string, startedAt: number): ExportPaths {
-  const fileName = buildExportFileName(dayId, startedAt);
-
   return {
-    outputPath: resolveDocumentPath(EXPORTS_DIR_NAME, fileName),
-    partialPath: resolveDocumentPath(EXPORTS_DIR_NAME, fileName + '.part'),
-    intermediatePath: resolveDocumentPath(EXPORTS_DIR_NAME, fileName + '.encoded.mp4'),
+    outputPath: resolveDocumentPath(EXPORTS_DIR_NAME, buildExportFileName(dayId, startedAt)),
   };
 }
 
@@ -108,16 +113,16 @@ export function resolveExportFrameRate(
   formats: ExportFormatMap,
 ): number {
   if (request.frameRate.choice !== 'original') {
-    return request.frameRate.fps;
+    return toExportFrameRate(request.frameRate.fps);
   }
 
   const first = request.clipIds.map((id) => formats[id]).find(isUsableFormat);
 
   if (first === undefined || first === null) {
-    return request.frameRate.fps;
+    return toExportFrameRate(request.frameRate.fps);
   }
 
-  return Math.round(first.fps);
+  return toExportFrameRate(first.fps);
 }
 
 export function buildExportSources(
@@ -162,8 +167,6 @@ export function buildNativeExportRequest(
   return {
     jobId,
     outputPath: paths.outputPath,
-    partialPath: paths.partialPath,
-    intermediatePath: paths.intermediatePath,
     width: dimensions.width,
     height: dimensions.height,
     fps,
@@ -174,6 +177,16 @@ export function buildNativeExportRequest(
       commentFont: overlay.commentFont,
       commentFontSize: overlay.commentFontSize,
       textGap: overlay.textGap,
+      layout: {
+        baseWidth: TEXT_OVERLAY_BASE_WIDTH,
+        baseHeight: TEXT_OVERLAY_BASE_HEIGHT,
+        compactMaxFontSize: TEXT_OVERLAY_COMPACT_MAX_FONT_SIZE,
+        compactWidth: TEXT_OVERLAY_COMPACT_WIDTH,
+        compactHeight: TEXT_OVERLAY_COMPACT_HEIGHT,
+        shadowOffset: TEXT_OVERLAY_SHADOW_OFFSET,
+        shadowRadius: TEXT_OVERLAY_SHADOW_RADIUS,
+        lineHeightRatio: TEXT_OVERLAY_LINE_HEIGHT_RATIO,
+      },
     },
   };
 }
@@ -217,23 +230,11 @@ export function subscribeProgress(handler: (progress: ExportProgress) => void): 
   });
 }
 
-async function readFormatsFor(recordings: readonly Recording[]): Promise<ExportFormatMap> {
-  const entries = await Promise.all(
-    recordings.map(async (recording) => {
-      const format = await readRecordingClipFormat(recording);
-
-      return [recording.id, format] as const;
-    }),
-  );
-
-  return Object.fromEntries(entries);
-}
-
 const defaultDeps: ExportServiceDeps = {
   readSettings: getTextOverlaySettings,
   loadRecordings: listRecordings,
   resolvePath: resolveRecordingPath,
-  readFormats: readFormatsFor,
+  readFormats: readClipFormatsFor,
   ensureDir: ensureDirectory,
   buildPaths: buildExportPaths,
   startNative: startNativeExport,

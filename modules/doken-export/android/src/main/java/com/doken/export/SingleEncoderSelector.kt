@@ -10,14 +10,16 @@ import com.google.common.collect.ImmutableList
 internal class SingleEncoderSelector(private val encoderName: String) : EncoderSelector {
 
   override fun selectEncoderInfos(mimeType: String): ImmutableList<MediaCodecInfo> {
-    val codecInfos = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
     val selected =
-        codecInfos.firstOrNull { info ->
-          info.isEncoder &&
-              info.name == encoderName &&
-              info.supportedTypes.any { it.equals(mimeType, ignoreCase = true) }
-        }
+        MediaCodecList(MediaCodecList.REGULAR_CODECS)
+            .codecInfos
+            .firstOrNull { info ->
+              info.isEncoder && info.name == encoderName && supportsType(info, mimeType)
+            }
 
     return if (selected == null) ImmutableList.of() else ImmutableList.of(selected)
   }
+
+  private fun supportsType(info: MediaCodecInfo, mimeType: String): Boolean =
+      info.supportedTypes.any { it.equals(mimeType, ignoreCase = true) }
 }

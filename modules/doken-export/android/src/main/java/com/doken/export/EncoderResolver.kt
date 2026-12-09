@@ -5,6 +5,7 @@ internal object EncoderResolver {
   data class Resolved(
       val width: Int,
       val height: Int,
+      val fps: Int,
       val encoderName: String,
       val resolutionFallback: String,
       val encoderFallback: String,
@@ -25,6 +26,7 @@ internal object EncoderResolver {
     return Resolved(
         width = plan.width,
         height = plan.height,
+        fps = fps,
         encoderName = plan.candidate.name,
         resolutionFallback = plan.resolutionFallback,
         encoderFallback = plan.encoderFallback,

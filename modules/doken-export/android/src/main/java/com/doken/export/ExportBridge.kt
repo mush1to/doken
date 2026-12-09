@@ -5,8 +5,6 @@ import java.util.concurrent.ConcurrentHashMap
 internal data class ExportSurface(
     val jobId: String,
     val outputPath: String,
-    val partialPath: String,
-    val intermediatePath: String,
     val width: Int,
     val height: Int,
     val fps: Int,

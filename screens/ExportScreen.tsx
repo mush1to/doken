@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { ClipFormat, SelectionClip, TargetDayOffset } from '../export/exportTypes';
+import type { SelectionClip, TargetDayOffset } from '../export/exportTypes';
 import type { ExportFormatDraft } from '../export/exportChoices';
 import type { LucideIcon } from 'lucide-react-native';
 
@@ -39,7 +39,7 @@ import {
   EXPORT_PENDING_NOTICE,
   formatExportDuration,
 } from '../export/exportCopy';
-import { loadSelectionClipFormats, loadSelectionClips } from '../export/exportData';
+import { loadSelectionSnapshot } from '../export/exportData';
 import { DEFAULT_TARGET_DAY, resolveTargetDayIds, TARGET_DAY_OPTIONS } from '../export/exportDays';
 import {
   createExportScreenState,
@@ -131,17 +131,6 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
   const requestRef = useRef(0);
   const targetDayRef = useRef<TargetDayOffset>(DEFAULT_TARGET_DAY);
 
-  const readFormats = useCallback(
-    async (dayId: string): Promise<Record<string, ClipFormat | null>> => {
-      try {
-        return await loadSelectionClipFormats(dayId);
-      } catch {
-        return {};
-      }
-    },
-    [],
-  );
-
   const load = useCallback(async (targetDay: TargetDayOffset) => {
     const nowMs = readLocalNow();
     const ids = resolveTargetDayIds(nowMs);
@@ -156,13 +145,7 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
     setNotice(null);
 
     try {
-      const clips = await loadSelectionClips(dayId);
-
-      if (requestRef.current !== request) {
-        return;
-      }
-
-      const formats = await readFormats(dayId);
+      const snapshot = await loadSelectionSnapshot(dayId);
 
       if (requestRef.current !== request) {
         return;
@@ -170,8 +153,8 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
 
       setState((current) =>
         withExportClipFormats(
-          withExportClips(withTargetDay(current, targetDay, nowMs), clips),
-          formats,
+          withExportClips(withTargetDay(current, targetDay, nowMs), snapshot.clips),
+          snapshot.formats,
         ),
       );
       setStatus('ready');
@@ -182,7 +165,7 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
 
       setStatus('error');
     }
-  }, [readFormats]);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {

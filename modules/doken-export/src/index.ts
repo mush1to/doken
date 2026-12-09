@@ -9,11 +9,20 @@ import NativeDokenExport from './NativeDokenExport';
 export type {
   ClipFormatResult,
   ExportClipInput,
+  ExportLayoutInput,
   ExportOverlayInput,
   ExportProgressEvent,
   ExportRequestInput,
   ExportResultEvent,
 } from './NativeDokenExport';
+
+export function readClipFormats(paths: readonly string[]): Promise<readonly ClipFormatResult[]> {
+  if (NativeDokenExport == null) {
+    throw new Error('doken-export is not linked.');
+  }
+
+  return NativeDokenExport.readClipFormats([...paths]);
+}
 
 export function startExport(request: ExportRequestInput): Promise<ExportResultEvent> {
   if (NativeDokenExport == null) {
@@ -25,14 +34,6 @@ export function startExport(request: ExportRequestInput): Promise<ExportResultEv
 
 export function cancelExport(jobId: string): void {
   NativeDokenExport?.cancelExport(jobId);
-}
-
-export function readClipFormat(path: string): Promise<ClipFormatResult> {
-  if (NativeDokenExport == null) {
-    throw new Error('doken-export is not linked.');
-  }
-
-  return NativeDokenExport.readClipFormat(path);
 }
 
 export function subscribeExportProgress(

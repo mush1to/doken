@@ -1,7 +1,7 @@
 package com.doken.export
 
 import android.content.Context
-import android.graphics.Typeface
+import android.media.MediaExtractor
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -28,16 +28,18 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal class ExportJob(
     private val context: Context,
     private val plan: Plan,
+    private val target: ExportTarget,
     private val onProgress: (percent: Int, clipIndex: Int) -> Unit,
     private val onFinished: (Outcome) -> Unit,
 ) {
+
+  val jobId: String
+    get() = plan.jobId
 
   data class Clip(val path: String, val timeLabel: String, val comment: String)
 
   data class Plan(
       val jobId: String,
-      val outputPath: String,
-      val partialPath: String,
       val intermediatePath: String,
       val width: Int,
       val height: Int,
@@ -51,11 +53,27 @@ internal class ExportJob(
       val encoderFallback: String,
   )
 
-  data class Outcome(val ok: Boolean, val reason: String)
+  data class Outcome(
+      val ok: Boolean,
+      val reason: String,
+      val outputPath: String,
+      val frameCount: Int,
+      val fps: Int,
+      val width: Int,
+      val height: Int,
+      val resolutionFallback: String,
+      val encoderFallback: String,
+  )
 
   private val mainHandler = Handler(Looper.getMainLooper())
   private val finished = AtomicBoolean(false)
+  private val cancelled = AtomicBoolean(false)
   private val progressHolder = ProgressHolder()
+  private val fonts = FontCatalog(context.assets)
+
+  private var transformer: Transformer? = null
+  private var lastPercent = -1
+
   private val progressTicker = object : Runnable {
     override fun run() {
       if (finished.get()) {
@@ -67,32 +85,22 @@ internal class ExportJob(
     }
   }
 
-  private var transformer: Transformer? = null
-  private var lastPercent = -1
-
   fun start() {
     if (plan.clips.isEmpty()) {
-      finishOnce(Outcome(ok = false, reason = REASON_NO_CLIPS))
+      finishOnce(failure(REASON_NO_CLIPS))
       return
     }
 
     val intermediate = File(plan.intermediatePath)
 
     intermediate.parentFile?.mkdirs()
-
-    if (intermediate.exists() && !intermediate.delete()) {
-      finishOnce(Outcome(ok = false, reason = REASON_INTERMEDIATE_BLOCKED))
-      return
-    }
-
-    val transformer = buildTransformer()
-
-    this.transformer = transformer
+    deleteQuietly(intermediate)
 
     try {
-      transformer.start(buildComposition(), plan.intermediatePath)
-    } catch (exception: Exception) {
-      finishOnce(Outcome(ok = false, reason = REASON_START_FAILED + (exception.message ?: "")))
+      transformer = buildTransformer()
+      transformer?.start(buildComposition(), plan.intermediatePath)
+    } catch (exception: RuntimeException) {
+      finishOnce(failure(REASON_START_FAILED + (exception.message ?: "")))
       return
     }
 
@@ -100,9 +108,10 @@ internal class ExportJob(
   }
 
   fun cancel() {
+    cancelled.set(true)
     mainHandler.post {
-      transformer?.cancel()
-      finishOnce(Outcome(ok = false, reason = REASON_CANCELLED))
+      runCatching { transformer?.cancel() }
+      finishOnce(failure(REASON_CANCELLED))
     }
   }
 
@@ -121,7 +130,7 @@ internal class ExportJob(
         .addListener(
             object : Transformer.Listener {
               override fun onCompleted(composition: Composition, exportResult: ExportResult) {
-                finishOnce(Outcome(ok = true, reason = ""))
+                onEncoded()
               }
 
               override fun onError(
@@ -129,10 +138,14 @@ internal class ExportJob(
                   exportResult: ExportResult,
                   exportException: ExportException,
               ) {
+                if (cancelled.get()) {
+                  finishOnce(failure(REASON_CANCELLED))
+                  return
+                }
+
                 finishOnce(
-                    Outcome(
-                        ok = false,
-                        reason = REASON_EXPORT_ERROR + exportException.errorCode + ":" +
+                    failure(
+                        REASON_EXPORT_ERROR + exportException.errorCodeName + ":" +
                             (exportException.message ?: ""),
                     ),
                 )
@@ -154,24 +167,24 @@ internal class ExportJob(
   private fun buildEditedMediaItem(clip: Clip): EditedMediaItem {
     val overlay =
         TextFrameOverlay(
-            settings =
-                OverlayGeometry.Settings(
-                    timeFontSize = plan.overlay.timeFontSize,
-                    commentFontSize = plan.overlay.commentFontSize,
-                    textGap = plan.overlay.textGap,
-                ),
+            settings = plan.overlay,
             timeLabel = clip.timeLabel,
             comment = clip.comment,
             outputWidth = plan.width,
             outputHeight = plan.height,
-            timeTypeface = resolveTypeface(plan.timeFont),
-            commentTypeface = resolveTypeface(plan.commentFont),
+            timeTypeface = fonts.typeface(plan.timeFont),
+            commentTypeface = fonts.typeface(plan.commentFont),
         )
     val overlays: List<TextureOverlay> = listOf(overlay)
     val mediaItem = MediaItem.Builder().setUri(Uri.fromFile(File(clip.path))).build()
 
     return EditedMediaItem.Builder(mediaItem)
-        .setEffects(Effects(emptyList(), listOf(buildResolutionEffect(), OverlayEffect(overlays))))
+        .setEffects(
+            Effects(
+                emptyList(),
+                listOf(buildResolutionEffect(), OverlayEffect(overlays)),
+            ),
+        )
         .build()
   }
 
@@ -182,17 +195,80 @@ internal class ExportJob(
           Presentation.LAYOUT_SCALE_TO_FIT,
       )
 
-  private fun resolveTypeface(fontKey: String): Typeface =
-      Typeface.createFromAsset(context.assets, FONT_ASSET_DIR + fontKey + FONT_ASSET_EXT)
+  private fun onEncoded() {
+    if (cancelled.get()) {
+      finishOnce(failure(REASON_CANCELLED))
+      return
+    }
+
+    val intermediate = File(plan.intermediatePath)
+
+    if (!intermediate.exists()) {
+      finishOnce(failure(REASON_ENCODE_MISSING))
+      return
+    }
+
+    onProgress(PROGRESS_ENCODED, plan.clips.size - 1)
+
+    val normalized = FrameRateNormalizer.normalize(plan.intermediatePath, target.partPath, plan.fps)
+
+    if (!normalized.ok) {
+      deleteQuietly(intermediate)
+      finishOnce(failure(REASON_NORMALIZE_FAILED + normalized.reason))
+      return
+    }
+
+    val verified = normalized.plan ?: run {
+      deleteQuietly(intermediate)
+      finishOnce(failure(REASON_NORMALIZE_FAILED + PtsNormalizer.INVALID_PLAN))
+      return
+    }
+
+    val verification = CfrVerifier.verify(target.partPath, verified)
+
+    if (!verification.ok) {
+      deleteQuietly(intermediate)
+      finishOnce(failure(REASON_CFR_FAILED + verification.reason))
+      return
+    }
+
+    deleteQuietly(intermediate)
+
+    if (!target.commit()) {
+      finishOnce(failure(REASON_COMMIT_FAILED))
+      return
+    }
+
+    mainHandler.removeCallbacks(progressTicker)
+    onProgress(PROGRESS_COMPLETE, plan.clips.size - 1)
+    finishOnce(
+        Outcome(
+            ok = true,
+            reason = "",
+            outputPath = target.path,
+            frameCount = verification.frameCount,
+            fps = plan.fps,
+            width = plan.width,
+            height = plan.height,
+            resolutionFallback = plan.resolutionFallback,
+            encoderFallback = plan.encoderFallback,
+        ),
+    )
+  }
 
   private fun publishProgress() {
+    if (finished.get()) {
+      return
+    }
+
     val transformer = this.transformer ?: return
 
     if (transformer.getProgress(progressHolder) != Transformer.PROGRESS_STATE_AVAILABLE) {
       return
     }
 
-    val percent = progressHolder.progress.coerceIn(0, 100)
+    val scaled = (progressHolder.progress.toLong() * PROGRESS_ENCODED / 100L).toInt()
+    val percent = scaled.coerceIn(PROGRESS_START, PROGRESS_ENCODED)
 
     if (percent == lastPercent) {
       return
@@ -211,15 +287,39 @@ internal class ExportJob(
     onFinished(outcome)
   }
 
+  private fun failure(reason: String): Outcome =
+      Outcome(
+          ok = false,
+          reason = reason,
+          outputPath = "",
+          frameCount = 0,
+          fps = plan.fps,
+          width = plan.width,
+          height = plan.height,
+          resolutionFallback = plan.resolutionFallback,
+          encoderFallback = plan.encoderFallback,
+      )
+
+  private fun deleteQuietly(file: File) {
+    if (file.exists()) {
+      file.delete()
+    }
+  }
+
   companion object {
     const val REASON_NO_CLIPS = "no-clips"
-    const val REASON_INTERMEDIATE_BLOCKED = "intermediate-delete-failed"
     const val REASON_START_FAILED = "start-failed:"
     const val REASON_EXPORT_ERROR = "export-error:"
     const val REASON_CANCELLED = "cancelled"
+    const val REASON_ENCODE_MISSING = "encode-output-missing"
+    const val REASON_NORMALIZE_FAILED = "frame-rate-normalize-failed:"
+    const val REASON_CFR_FAILED = "cfr-verification-failed:"
+    const val REASON_COMMIT_FAILED = "output-commit-failed"
+
+    const val PROGRESS_START = 0
+    const val PROGRESS_ENCODED = 90
+    const val PROGRESS_COMPLETE = 100
 
     private const val PROGRESS_INTERVAL_MS = 500L
-    private const val FONT_ASSET_DIR = "fonts/"
-    private const val FONT_ASSET_EXT = ".ttf"
   }
 }

@@ -1,6 +1,5 @@
 package com.doken.export
 
-import android.content.Intent
 import android.os.Handler
 import android.os.HandlerThread
 import com.facebook.react.bridge.Arguments
@@ -8,6 +7,8 @@ import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReadableArray
 import com.facebook.react.bridge.ReadableMap
+import com.facebook.react.bridge.ReadableType
+import com.facebook.react.bridge.WritableArray
 import com.facebook.react.bridge.WritableMap
 import com.facebook.react.module.annotations.ReactModule
 
@@ -16,9 +17,11 @@ class DokenExportModule(reactContext: ReactApplicationContext) :
     NativeDokenExportSpec(reactContext), ExportBridge.Listener {
 
   private val workerThread = HandlerThread("doken-export-format-reader").apply { start() }
+
   private val workerHandler = Handler(workerThread.looper)
 
   private var pendingPromise: Promise? = null
+
   private var pendingJobId: String? = null
 
   init {
@@ -44,14 +47,8 @@ class DokenExportModule(reactContext: ReactApplicationContext) :
     pendingJobId = surface.jobId
     ExportBridge.putRequest(surface)
 
-    val intent =
-        Intent(reactApplicationContext, DokenExportService::class.java).apply {
-          action = DokenExportService.ACTION_EXPORT
-          putExtra(DokenExportService.EXTRA_JOB_ID, surface.jobId)
-        }
-
     try {
-      reactApplicationContext.startService(intent)
+      DokenExportService.start(reactApplicationContext, surface.jobId)
     } catch (exception: RuntimeException) {
       ExportBridge.dropRequest(surface.jobId)
       pendingPromise = null
@@ -61,28 +58,37 @@ class DokenExportModule(reactContext: ReactApplicationContext) :
   }
 
   override fun cancelExport(jobId: String) {
-    val intent =
-        Intent(reactApplicationContext, DokenExportService::class.java).apply {
-          action = DokenExportService.ACTION_CANCEL
-          putExtra(DokenExportService.EXTRA_JOB_ID, jobId)
-        }
-
-    runCatching { reactApplicationContext.startService(intent) }
+    DokenExportService.cancel(reactApplicationContext, jobId)
   }
 
-  override fun readClipFormat(path: String, promise: Promise) {
+  override fun readClipFormats(paths: ReadableArray, promise: Promise) {
+    val requested = ArrayList<String>(paths.size())
+
+    for (index in 0 until paths.size()) {
+      if (paths.getType(index) != ReadableType.String) {
+        requested.add("")
+        continue
+      }
+
+      requested.add(paths.getString(index) ?: "")
+    }
+
     workerHandler.post {
       try {
-        val result = ClipFormatReader.read(path)
-        val map =
-            Arguments.createMap().apply {
-              putInt("width", result.width)
-              putInt("height", result.height)
-              putDouble("fps", result.fps)
-              putString("fpsSource", result.fpsSource)
-            }
+        val readings = ClipFormatReader.readMany(requested)
+        val result: WritableArray = Arguments.createArray()
 
-        promise.resolve(map)
+        for (reading in readings) {
+          val map: WritableMap = Arguments.createMap()
+
+          map.putInt("width", reading.width)
+          map.putInt("height", reading.height)
+          map.putDouble("fps", reading.fps)
+          map.putString("fpsSource", reading.fpsSource)
+          result.pushMap(map)
+        }
+
+        promise.resolve(result)
       } catch (exception: Exception) {
         promise.reject(ERROR_FORMAT_READ_FAILED, exception.message, exception)
       }
@@ -141,8 +147,6 @@ class DokenExportModule(reactContext: ReactApplicationContext) :
   private fun parseSurface(request: ReadableMap): ExportSurface? {
     val jobId = readString(request, "jobId") ?: return null
     val outputPath = readString(request, "outputPath") ?: return null
-    val partialPath = readString(request, "partialPath") ?: return null
-    val intermediatePath = readString(request, "intermediatePath") ?: return null
     val width = readInt(request, "width")
     val height = readInt(request, "height")
     val fps = readInt(request, "fps")
@@ -150,17 +154,19 @@ class DokenExportModule(reactContext: ReactApplicationContext) :
     val timeFont = readString(overlayMap, "timeFont") ?: FALLBACK_FONT
     val commentFont = readString(overlayMap, "commentFont") ?: FALLBACK_FONT
     val overlay = parseOverlay(overlayMap) ?: return null
-    val clips = parseClips(request.getArray("clips") ?: return null) ?: return null
+    val clips = parseClips(request.getArray("clips")) ?: return null
 
     if (width <= 0 || height <= 0 || fps <= 0 || clips.isEmpty()) {
+      return null
+    }
+
+    if (outputPath.isEmpty()) {
       return null
     }
 
     return ExportSurface(
         jobId = jobId,
         outputPath = outputPath,
-        partialPath = partialPath,
-        intermediatePath = intermediatePath,
         width = width,
         height = height,
         fps = fps,
@@ -175,6 +181,7 @@ class DokenExportModule(reactContext: ReactApplicationContext) :
     val timeFontSize = readDouble(overlay, "timeFontSize")
     val commentFontSize = readDouble(overlay, "commentFontSize")
     val textGap = readDouble(overlay, "textGap")
+    val layout = parseLayout(overlay.getMap("layout")) ?: return null
 
     if (timeFontSize <= 0.0 || commentFontSize <= 0.0 || textGap < 0.0) {
       return null
@@ -184,11 +191,50 @@ class DokenExportModule(reactContext: ReactApplicationContext) :
         timeFontSize = timeFontSize.toFloat(),
         commentFontSize = commentFontSize.toFloat(),
         textGap = textGap.toFloat(),
+        layout = layout,
+    )
+  }
+
+  private fun parseLayout(layout: ReadableMap?): OverlayGeometry.Layout? {
+    if (layout == null) {
+      return null
+    }
+
+    val baseWidth = readDouble(layout, "baseWidth")
+    val baseHeight = readDouble(layout, "baseHeight")
+    val compactMaxFontSize = readDouble(layout, "compactMaxFontSize")
+    val compactWidth = readDouble(layout, "compactWidth")
+    val compactHeight = readDouble(layout, "compactHeight")
+    val shadowOffset = readDouble(layout, "shadowOffset")
+    val shadowRadius = readDouble(layout, "shadowRadius")
+    val lineHeightRatio = readDouble(layout, "lineHeightRatio")
+
+    if (baseWidth <= 0.0 || baseHeight <= 0.0 || compactMaxFontSize <= 0.0) {
+      return null
+    }
+
+    if (compactWidth <= 0.0 || compactHeight <= 0.0) {
+      return null
+    }
+
+    if (shadowOffset < 0.0 || shadowRadius < 0.0 || lineHeightRatio <= 0.0) {
+      return null
+    }
+
+    return OverlayGeometry.Layout(
+        baseWidth = baseWidth.toFloat(),
+        baseHeight = baseHeight.toFloat(),
+        compactMaxFontSize = compactMaxFontSize.toFloat(),
+        compactWidth = compactWidth.toFloat(),
+        compactHeight = compactHeight.toFloat(),
+        shadowOffset = shadowOffset.toFloat(),
+        shadowRadius = shadowRadius.toFloat(),
+        lineHeightRatio = lineHeightRatio.toFloat(),
     )
   }
 
   private fun parseClips(clips: ReadableArray?): List<ExportJob.Clip>? {
-    if (clips == null) {
+    if (clips == null || clips.size() == 0) {
       return null
     }
 

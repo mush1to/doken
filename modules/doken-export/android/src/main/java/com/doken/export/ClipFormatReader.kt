@@ -9,11 +9,27 @@ internal object ClipFormatReader {
   const val FPS_SOURCE_PTS = "pts"
   const val FPS_SOURCE_NONE = "unavailable"
 
-  private const val PTS_SAMPLE_LIMIT = 120
+  const val PTS_SAMPLE_LIMIT = 120
 
-  data class Result(val width: Int, val height: Int, val fps: Double, val fpsSource: String)
+  data class Result(val width: Int, val height: Int, val fps: Double, val fpsSource: String) {
+    val usable: Boolean
+      get() = width > 0 && height > 0 && fps > 0.0
+  }
+
+  fun readMany(paths: List<String>): List<Result> =
+      paths.map { path ->
+        try {
+          read(path)
+        } catch (error: Exception) {
+          Result(0, 0, 0.0, FPS_SOURCE_NONE)
+        }
+      }
 
   fun read(path: String): Result {
+    if (path.isEmpty()) {
+      return Result(0, 0, 0.0, FPS_SOURCE_NONE)
+    }
+
     var width = 0
     var height = 0
     var captureFps = 0.0
@@ -24,6 +40,8 @@ internal object ClipFormatReader {
       width = readIntMetadata(retriever, MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
       height = readIntMetadata(retriever, MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
       captureFps = readDoubleMetadata(retriever, MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE)
+    } catch (error: RuntimeException) {
+      return Result(0, 0, 0.0, FPS_SOURCE_NONE)
     } finally {
       runCatching { retriever.release() }
     }
@@ -48,12 +66,11 @@ internal object ClipFormatReader {
       return 0.0
     }
 
-    val sorted = times.sorted()
     var deltaSum = 0L
     var counted = 0
 
-    for (index in 1 until sorted.size) {
-      val delta = sorted[index] - sorted[index - 1]
+    for (index in 1 until times.size) {
+      val delta = times[index] - times[index - 1]
 
       if (delta > 0L) {
         deltaSum += delta
@@ -65,7 +82,7 @@ internal object ClipFormatReader {
       return 0.0
     }
 
-    return 1_000_000.0 * counted / deltaSum
+    return counted.toDouble() * 1_000_000.0 / deltaSum.toDouble()
   }
 
   fun readVideoPresentationTimesUs(path: String, limit: Int): List<Long> {
@@ -73,7 +90,7 @@ internal object ClipFormatReader {
 
     try {
       extractor.setDataSource(path)
-      val trackIndex = findVideoTrack(extractor)
+      val trackIndex = TrackLocator.videoTrack(extractor)
 
       if (trackIndex < 0) {
         return emptyList()
@@ -83,7 +100,7 @@ internal object ClipFormatReader {
       val times = ArrayList<Long>()
 
       while (times.size < limit) {
-        val sampleTime = extractor.getSampleTime()
+        val sampleTime = extractor.sampleTime
 
         if (sampleTime < 0L) {
           break
@@ -97,28 +114,17 @@ internal object ClipFormatReader {
       }
 
       return times
+    } catch (error: RuntimeException) {
+      return emptyList()
     } finally {
       runCatching { extractor.release() }
     }
   }
 
-  fun readFrameCount(path: String): Int {
-    val times = readVideoPresentationTimesUs(path, Int.MAX_VALUE)
+  fun readDimensions(path: String): Pair<Int, Int> {
+    val result = read(path)
 
-    return times.size
-  }
-
-  fun findVideoTrack(extractor: MediaExtractor): Int {
-    for (index in 0 until extractor.trackCount) {
-      val format = extractor.getTrackFormat(index)
-      val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
-
-      if (mime.startsWith(MIME_VIDEO_PREFIX)) {
-        return index
-      }
-    }
-
-    return -1
+    return result.width to result.height
   }
 
   private fun readIntMetadata(retriever: MediaMetadataRetriever, key: Int): Int {
@@ -139,5 +145,5 @@ internal object ClipFormatReader {
     return if (parsed.isFinite() && parsed > 0.0) parsed else 0.0
   }
 
-  const val MIME_VIDEO_PREFIX = "video/"
+  fun mimeOf(format: MediaFormat): String = format.getString(MediaFormat.KEY_MIME) ?: ""
 }

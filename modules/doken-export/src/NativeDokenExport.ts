@@ -7,19 +7,29 @@ export type ExportClipInput = {
   comment: string;
 };
 
+export type ExportLayoutInput = {
+  baseWidth: number;
+  baseHeight: number;
+  compactMaxFontSize: number;
+  compactWidth: number;
+  compactHeight: number;
+  shadowOffset: number;
+  shadowRadius: number;
+  lineHeightRatio: number;
+};
+
 export type ExportOverlayInput = {
   timeFont: string;
   timeFontSize: number;
   commentFont: string;
   commentFontSize: number;
   textGap: number;
+  layout: ExportLayoutInput;
 };
 
 export type ExportRequestInput = {
   jobId: string;
   outputPath: string;
-  partialPath: string;
-  intermediatePath: string;
   width: number;
   height: number;
   fps: number;
@@ -57,7 +67,7 @@ export type ExportResultEvent = {
 export interface Spec extends TurboModule {
   startExport(request: ExportRequestInput): Promise<ExportResultEvent>;
   cancelExport(jobId: string): void;
-  readClipFormat(path: string): Promise<ClipFormatResult>;
+  readClipFormats(paths: ReadonlyArray<string>): Promise<ReadonlyArray<ClipFormatResult>>;
   readonly onExportProgress: CodegenTypes.EventEmitter<ExportProgressEvent>;
 }
 

@@ -11,28 +11,26 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
-import java.io.File
 
 class DokenExportService : Service() {
 
   override fun onBind(intent: Intent?): IBinder? = null
 
+  override fun onCreate() {
+    super.onCreate()
+    ensureChannel()
+  }
+
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    val jobId = intent?.getStringExtra(EXTRA_JOB_ID)
+    val requestedJobId = intent?.getStringExtra(EXTRA_JOB_ID)
 
     when (intent?.action) {
-      ACTION_EXPORT -> handleStart(jobId)
-      ACTION_CANCEL -> handleCancel(jobId)
+      ACTION_EXPORT -> handleStart(requestedJobId)
+      ACTION_CANCEL -> handleCancel(requestedJobId)
       else -> stopSelf()
     }
 
     return START_NOT_STICKY
-  }
-
-  override fun onDestroy() {
-    activeJob?.cancel()
-    activeJob = null
-    super.onDestroy()
   }
 
   override fun onTimeout(startId: Int) {
@@ -43,8 +41,16 @@ class DokenExportService : Service() {
     failWithoutSurface(REASON_TIMEOUT)
   }
 
-  private fun handleStart(jobId: String?) {
-    val surface = ExportBridge.takeRequest(jobId)
+  override fun onDestroy() {
+    val job = activeJob
+
+    activeJob = null
+    job?.cancel()
+    super.onDestroy()
+  }
+
+  private fun handleStart(requestedJobId: String?) {
+    val surface = ExportBridge.takeRequest(requestedJobId)
 
     if (surface == null) {
       failWithoutSurface(REASON_REQUEST_MISSING)
@@ -52,27 +58,34 @@ class DokenExportService : Service() {
     }
 
     if (!startForegroundCompat()) {
-      ExportBridge.complete(failureOutcome(surface, REASON_FOREGROUND_DENIED))
-      stopSelf()
+      finish(surface, null, null, failureReason = REASON_FOREGROUND_DENIED)
       return
     }
 
     val resolved = EncoderResolver.resolve(surface.width, surface.height, surface.fps)
 
     if (resolved == null) {
-      failWithSurface(surface, REASON_NO_ENCODER)
+      finish(surface, null, null, failureReason = REASON_NO_ENCODER)
       return
     }
+
+    val target = ExportTarget.reserve(surface.outputPath)
+
+    if (target == null) {
+      finish(surface, null, null, failureReason = REASON_OUTPUT_UNAVAILABLE)
+      return
+    }
+
+    activeTarget = target
+    activeSurface = surface
 
     val plan =
         ExportJob.Plan(
             jobId = surface.jobId,
-            outputPath = surface.outputPath,
-            partialPath = surface.partialPath,
-            intermediatePath = surface.intermediatePath,
+            intermediatePath = ExportTarget.intermediatePathFor(surface.outputPath),
             width = resolved.width,
             height = resolved.height,
-            fps = surface.fps,
+            fps = resolved.fps,
             encoderName = resolved.encoderName,
             clips = surface.clips,
             overlay = surface.overlay,
@@ -88,6 +101,7 @@ class DokenExportService : Service() {
         ExportJob(
             context = applicationContext,
             plan = plan,
+            target = target,
             onProgress = { percent, clipIndex ->
               notifyProgress(percent, clipIndex, plan.clips.size)
               ExportBridge.publishProgress(
@@ -99,89 +113,87 @@ class DokenExportService : Service() {
                   ),
               )
             },
-            onFinished = { outcome -> finishJob(surface, plan, outcome) },
+            onFinished = { outcome -> finish(surface, plan, target, outcome = outcome) },
         )
 
     activeJob = job
     job.start()
   }
 
-  private fun handleCancel(jobId: String?) {
+  private fun handleCancel(requestedJobId: String?) {
     val job = activeJob
 
     if (job != null) {
-      job.cancel()
+      if (requestedJobId == null || requestedJobId == job.jobId) {
+        job.cancel()
+      } else {
+        stopIfIdle()
+      }
+
       return
     }
 
-    val surface = ExportBridge.takeRequest(jobId)
+    val surface = ExportBridge.takeRequest(requestedJobId)
 
     if (surface == null) {
-      failWithoutSurface(REASON_REQUEST_MISSING)
-    } else {
-      ExportBridge.complete(failureOutcome(surface, REASON_CANCELLED))
+      stopIfIdle()
+      return
+    }
+
+    finish(surface, null, null, failureReason = REASON_CANCELLED)
+  }
+
+  private fun stopIfIdle() {
+    if (activeJob == null) {
+      stopForegroundCompat()
       stopSelf()
     }
   }
 
-  private fun finishJob(
+  private fun finish(
       surface: ExportSurface,
-      plan: ExportJob.Plan,
-      outcome: ExportJob.Outcome,
+      plan: ExportJob.Plan?,
+      target: ExportTarget?,
+      outcome: ExportJob.Outcome? = null,
+      failureReason: String? = null,
   ) {
     activeJob = null
+    activeSurface = null
+    activeTarget = null
 
-    if (!outcome.ok) {
+    if (plan != null) {
       deleteQuietly(plan.intermediatePath)
-      failWithSurface(surface, outcome.reason)
+    }
+
+    val ok = outcome?.ok == true && failureReason == null
+
+    if (!ok) {
+      target?.release()
+
+      val reason = failureReason ?: outcome?.reason ?: REASON_FAILED
+
+      ExportBridge.complete(failureOutcome(surface, reason))
+      notifyFailure(reason)
+      stopForegroundCompat()
+      stopSelf()
+
       return
     }
 
-    val normalized = FrameRateNormalizer.normalize(plan.intermediatePath, plan.partialPath, plan.fps)
-
-    if (!normalized.ok) {
-      deleteQuietly(plan.intermediatePath)
-      deleteQuietly(plan.partialPath)
-      failWithSurface(surface, REASON_NORMALIZE_FAILED + normalized.reason)
-      return
-    }
-
-    val inspection = CfrInspector.inspect(plan.partialPath, plan.fps)
-
-    if (!inspection.ok) {
-      deleteQuietly(plan.intermediatePath)
-      deleteQuietly(plan.partialPath)
-      failWithSurface(surface, REASON_CFR_FAILED + inspection.reason)
-      return
-    }
-
-    val partial = File(plan.partialPath)
-    val output = File(plan.outputPath)
-
-    output.parentFile?.mkdirs()
-    deleteQuietly(plan.outputPath)
-
-    if (!partial.renameTo(output)) {
-      deleteQuietly(plan.intermediatePath)
-      deleteQuietly(plan.partialPath)
-      failWithSurface(surface, REASON_RENAME_FAILED)
-      return
-    }
-
-    deleteQuietly(plan.intermediatePath)
+    val success = outcome
 
     ExportBridge.complete(
         ExportOutcome(
             jobId = surface.jobId,
             ok = true,
             reason = "",
-            outputPath = plan.outputPath,
-            width = plan.width,
-            height = plan.height,
-            fps = plan.fps,
-            frameCount = inspection.frameCount,
-            resolutionFallback = plan.resolutionFallback,
-            encoderFallback = plan.encoderFallback,
+            outputPath = success?.outputPath.orEmpty(),
+            width = success?.width ?: surface.width,
+            height = success?.height ?: surface.height,
+            fps = success?.fps ?: surface.fps,
+            frameCount = success?.frameCount ?: 0,
+            resolutionFallback = success?.resolutionFallback.orEmpty(),
+            encoderFallback = success?.encoderFallback.orEmpty(),
         ),
     )
 
@@ -190,30 +202,30 @@ class DokenExportService : Service() {
     stopSelf()
   }
 
-  private fun failWithSurface(surface: ExportSurface, reason: String) {
-    ExportBridge.complete(failureOutcome(surface, reason))
-    notifyFailure(reason)
-    stopForegroundCompat()
-    stopSelf()
-  }
-
   private fun failWithoutSurface(reason: String) {
-    val jobId = ExportBridge.activeJob()
+    val surface = activeSurface
+    val target = activeTarget
+
+    activeJob = null
+    activeSurface = null
+    activeTarget = null
+    target?.release()
 
     ExportBridge.complete(
         ExportOutcome(
-            jobId = jobId ?: "",
+            jobId = ExportBridge.activeJob() ?: surface?.jobId.orEmpty(),
             ok = false,
             reason = reason,
             outputPath = "",
-            width = 0,
-            height = 0,
-            fps = 0,
+            width = surface?.width ?: 0,
+            height = surface?.height ?: 0,
+            fps = surface?.fps ?: 0,
             frameCount = 0,
             resolutionFallback = "",
             encoderFallback = "",
         ),
     )
+
     notifyFailure(reason)
     stopForegroundCompat()
     stopSelf()
@@ -235,6 +247,7 @@ class DokenExportService : Service() {
 
   private fun startForegroundCompat(): Boolean {
     ensureChannel()
+
     val type =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
           ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING
@@ -249,6 +262,7 @@ class DokenExportService : Service() {
       } else {
         startForeground(NOTIFICATION_ID, notification)
       }
+
       true
     } catch (exception: RuntimeException) {
       false
@@ -258,6 +272,7 @@ class DokenExportService : Service() {
   private fun stopForegroundCompat() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
       stopForeground(STOP_FOREGROUND_REMOVE)
+
       return
     }
 
@@ -370,7 +385,7 @@ class DokenExportService : Service() {
       getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
 
   private fun deleteQuietly(path: String) {
-    val file = File(path)
+    val file = java.io.File(path)
 
     if (file.exists()) {
       file.delete()
@@ -384,12 +399,11 @@ class DokenExportService : Service() {
 
     const val REASON_REQUEST_MISSING = "request-missing"
     const val REASON_NO_ENCODER = "no-encoder"
-    const val REASON_CFR_FAILED = "cfr-verification-failed:"
-    const val REASON_NORMALIZE_FAILED = "frame-rate-normalize-failed:"
-    const val REASON_RENAME_FAILED = "rename-failed"
     const val REASON_CANCELLED = "cancelled"
     const val REASON_TIMEOUT = "foreground-timeout"
     const val REASON_FOREGROUND_DENIED = "foreground-denied"
+    const val REASON_OUTPUT_UNAVAILABLE = "output-unavailable"
+    const val REASON_FAILED = "export-failed"
 
     private const val CHANNEL_ID = "doken.export"
     private const val NOTIFICATION_ID = 7101
@@ -399,5 +413,31 @@ class DokenExportService : Service() {
     private const val REASON_BODY_FORMAT = "%s（%s）"
 
     private var activeJob: ExportJob? = null
+    private var activeSurface: ExportSurface? = null
+    private var activeTarget: ExportTarget? = null
+
+    fun start(context: Context, jobId: String) {
+      val intent =
+          Intent(context, DokenExportService::class.java).apply {
+            action = ACTION_EXPORT
+            putExtra(EXTRA_JOB_ID, jobId)
+          }
+
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        context.startForegroundService(intent)
+      } else {
+        context.startService(intent)
+      }
+    }
+
+    fun cancel(context: Context, jobId: String) {
+      val intent =
+          Intent(context, DokenExportService::class.java).apply {
+            action = ACTION_CANCEL
+            putExtra(EXTRA_JOB_ID, jobId)
+          }
+
+      runCatching { context.startService(intent) }
+    }
   }
 }

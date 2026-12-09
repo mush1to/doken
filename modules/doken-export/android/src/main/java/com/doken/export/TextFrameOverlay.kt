@@ -1,6 +1,5 @@
 package com.doken.export
 
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -25,25 +24,14 @@ internal class TextFrameOverlay(
 
   private val metrics = OverlayGeometry.metrics(settings, outputWidth, outputHeight)
 
-  private val timePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-    color = Color.WHITE
-    textAlign = Paint.Align.CENTER
-    typeface = timeTypeface
-    textSize = metrics.timeFontSize
-    setShadowLayer(metrics.shadowRadius, 0f, metrics.shadowOffsetY, SHADOW_COLOR)
-  }
+  private val timePaint = createPaint(timeTypeface, metrics.timeFontSize, metrics)
 
-  private val commentPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-    color = Color.WHITE
-    textAlign = Paint.Align.CENTER
-    typeface = commentTypeface
-    textSize = metrics.commentFontSize
-    setShadowLayer(metrics.shadowRadius, 0f, metrics.shadowOffsetY, SHADOW_COLOR)
-  }
+  private val commentPaint = createPaint(commentTypeface, metrics.commentFontSize, metrics)
 
-  private val frameWidth = metrics.frameWidth.toInt().coerceAtLeast(1)
+  private val wrapWidth = metrics.frameWidth.toInt().coerceAtLeast(1)
 
   private val timeLayout = buildLayout(timeLabel, timePaint, metrics.timeLineHeight)
+
   private val commentLayout =
       if (comment.isEmpty()) null else buildLayout(comment, commentPaint, metrics.commentLineHeight)
 
@@ -54,33 +42,43 @@ internal class TextFrameOverlay(
   override fun onDraw(canvas: Canvas, presentationTimeUs: Long) {
     canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
 
+    val frameLeft = (canvas.width - metrics.frameWidth) / 2f
+    val frameTop = (canvas.height - metrics.frameHeight) / 2f
     val blockHeight = timeLayout.height.toFloat() +
         (if (commentLayout == null) 0f else metrics.commentMarginTop + commentLayout.height)
-    val top = ((canvas.height - blockHeight) / 2f).coerceAtLeast(0f)
+    val top = frameTop + ((metrics.frameHeight - blockHeight) / 2f)
 
     canvas.save()
-    canvas.translate((canvas.width - frameWidth) / 2f, top)
+    canvas.clipRect(frameLeft, frameTop, frameLeft + metrics.frameWidth, frameTop + metrics.frameHeight)
+    canvas.translate(frameLeft, top)
     timeLayout.draw(canvas)
+
     if (commentLayout != null) {
       canvas.translate(0f, timeLayout.height + metrics.commentMarginTop)
       commentLayout.draw(canvas)
     }
+
     canvas.restore()
   }
+
+  private fun createPaint(typeface: Typeface, fontSize: Float, metrics: OverlayGeometry.Metrics) =
+      TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = OverlayGeometry.TEXT_COLOR
+        textAlign = Paint.Align.CENTER
+        this.typeface = typeface
+        textSize = fontSize
+        setShadowLayer(metrics.shadowRadius, 0f, metrics.shadowOffsetY, OverlayGeometry.SHADOW_COLOR)
+      }
 
   private fun buildLayout(text: String, paint: TextPaint, lineHeight: Float): StaticLayout {
     val fontMetrics = paint.fontMetrics
     val naturalLineHeight = fontMetrics.descent - fontMetrics.ascent
-    val extraLineSpacing = lineHeight - naturalLineHeight
+    val extraLineSpacing = Math.max(0f, lineHeight - naturalLineHeight)
 
-    return StaticLayout.Builder.obtain(text, 0, text.length, paint, frameWidth)
+    return StaticLayout.Builder.obtain(text, 0, text.length, paint, wrapWidth)
         .setAlignment(Layout.Alignment.ALIGN_CENTER)
         .setIncludePad(false)
         .setLineSpacing(extraLineSpacing, 1f)
         .build()
-  }
-
-  companion object {
-    private const val SHADOW_COLOR = 0xCC000000.toInt()
   }
 }

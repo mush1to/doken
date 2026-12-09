@@ -1,9 +1,11 @@
 import type { ClipFormat } from './exportTypes';
 import type { ClipFormatResult } from '../modules/doken-export/src/NativeDokenExport';
-import { readClipFormat as readClipFormatNative } from 'doken-export';
+import { readClipFormats as readClipFormatsNative } from 'doken-export';
 
-export async function readNativeClipFormat(path: string): Promise<ClipFormat | null> {
-  const result: ClipFormatResult = await readClipFormatNative(path);
+export function toClipFormat(result: ClipFormatResult | null | undefined): ClipFormat | null {
+  if (result === null || result === undefined) {
+    return null;
+  }
 
   if (result.width <= 0 || result.height <= 0 || result.fps <= 0) {
     return null;
@@ -12,6 +14,26 @@ export async function readNativeClipFormat(path: string): Promise<ClipFormat | n
   return {
     width: result.width,
     height: result.height,
-    fps: Math.round(result.fps * 100) / 100,
+    fps: result.fps,
   };
+}
+
+export function toExportFrameRate(fps: number): number {
+  return Math.max(1, Math.round(fps));
+}
+
+export async function readNativeClipFormats(
+  paths: readonly string[],
+): Promise<readonly (ClipFormat | null)[]> {
+  if (paths.length === 0) {
+    return [];
+  }
+
+  try {
+    const results = await readClipFormatsNative(paths);
+
+    return paths.map((_path, index) => toClipFormat(results[index]));
+  } catch {
+    return paths.map(() => null);
+  }
 }
