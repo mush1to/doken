@@ -1,0 +1,22 @@
+{
+  "name": "doken-export",
+  "version": "0.1.0",
+  "description": "Combines recorded clips into one MP4 with text overlay, CFR verification and foreground service progress on Android",
+  "homepage": "https://github.com/mush1to/doken",
+  "license": "ISC",
+  "author": "mush1to",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "peerDependencies": {
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "DokenExportSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "com.doken.export"
+    }
+  }
+}

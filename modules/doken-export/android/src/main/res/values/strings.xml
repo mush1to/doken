@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="doken_export_notification_channel">書き出し</string>
+  <string name="doken_export_notification_progress_title">書き出し中</string>
+  <string name="doken_export_notification_progress_body">%1$d%%・%2$dクリップ目 / %3$dクリップ</string>
+  <string name="doken_export_notification_complete_title">書き出しが完了しました</string>
+  <string name="doken_export_notification_complete_body">保存した動画はアプリ内の書き出しフォルダにあります</string>
+  <string name="doken_export_notification_failure_title">書き出しに失敗しました</string>
+  <string name="doken_export_notification_failure_body">時間をおいてもう一度お試しください</string>
+</resources>

@@ -21,7 +21,7 @@
 | ファイル | react-native-blob-util 1.2.0 | |
 | DB | Nitro SQLite 10.5.0 | |
 | 設定 | react-native-mmkv 4.3.2 | 設定がバックアップ対象外であることを構造で担保する |
-| 通知 | react-native-notify-kit 10.10.3 | timestamp trigger で正時を予約 |
+| 通知 | react-native-notify-kit 10.10.3 | timestamp trigger で正時を予約。正確なアラーム権限は要求せず、inexact alarm で予約する（配信は最大1分程度遅れ得る） |
 | 権限 | react-native-permissions 5.7.1 | カメラ・マイク・通知の状態取得と要求 |
 | ファイル選択・共有 | @react-native-documents/picker 12.1.0、react-native-share 12.3.1 | |
 | 動画プレビュー | react-native-video 6.20.0 | bare RN の autolinking で導入 |
