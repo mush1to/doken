@@ -6,6 +6,7 @@ import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import CameraScreen from './screens/CameraScreen';
 import DayDetailScreen from './screens/DayDetailScreen';
+import ExportScreen from './screens/ExportScreen';
 import HomeScreen from './screens/HomeScreen';
 import PreviewScreen from './screens/PreviewScreen';
 import SettingsScreen from './screens/SettingsScreen';
@@ -44,6 +45,7 @@ export default function App() {
           <Stack.Screen name="Camera" component={CameraScreen} />
           <Stack.Screen name="Preview" component={PreviewScreen} />
           <Stack.Screen name="DayDetail" component={DayDetailScreen} />
+          <Stack.Screen name="Export" component={ExportScreen} />
           <Stack.Screen name="Settings" component={SettingsScreen} />
         </Stack.Navigator>
       </NavigationContainer>

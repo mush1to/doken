@@ -1,0 +1,539 @@
+import type { ReactNode } from 'react';
+import type { SelectionClip, TargetDayOffset } from '../export/exportTypes';
+import type { ExportFormatDraft } from '../export/exportChoices';
+import type { LucideIcon } from 'lucide-react-native';
+
+import { useCallback, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import CalendarDays from 'lucide-react-native/icons/calendar-days';
+import Download from 'lucide-react-native/icons/download';
+import Film from 'lucide-react-native/icons/film';
+import Gauge from 'lucide-react-native/icons/gauge';
+import Layers from 'lucide-react-native/icons/layers';
+import Ratio from 'lucide-react-native/icons/ratio';
+import ChoiceGroup from '../components/export/ChoiceGroup';
+import ExportClipRow from '../components/export/ExportClipRow';
+import TargetDaySelector from '../components/export/TargetDaySelector';
+import ConfirmModal from '../components/ConfirmModal';
+import HeaderBar from '../components/ui/HeaderBar';
+import PrimaryButton from '../components/ui/PrimaryButton';
+import SecondaryButton from '../components/ui/SecondaryButton';
+import {
+  buildExportRequest,
+  canStartExport,
+} from '../export/exportChoices';
+import {
+  buildExportConfirmMessage,
+  EXPORT_EMPTY_DAY_NOTICE,
+  EXPORT_EMPTY_SELECTION_NOTICE,
+  EXPORT_PENDING_NOTICE,
+  formatExportDuration,
+} from '../export/exportCopy';
+import { loadSelectionClips } from '../export/exportData';
+import { DEFAULT_TARGET_DAY, resolveTargetDayIds, TARGET_DAY_OPTIONS } from '../export/exportDays';
+import {
+  createExportScreenState,
+  readAllSelected,
+  readChoiceState,
+  readExportRequest,
+  readSelectedClips,
+  withExportClips,
+  withFormatChoice,
+  withSelectAll,
+  withSelectNone,
+  withTargetDay,
+  withToggleClip,
+  type ExportScreenState,
+} from '../export/exportScreenState';
+import { describeClipMix, summarizeSelection } from '../export/exportSelection';
+import { neo } from '../theme/colors';
+import { SHADOW_CARD, SHADOW_STICKER } from '../theme/shadows';
+import type { ScreenProps } from '../types/navigation';
+import { formatDayLabel } from '../utils/dayLabel';
+
+type LoadStatus = 'loading' | 'ready' | 'error';
+
+const readLocalNow = () => Date.now();
+
+const SectionCard = ({
+  icon: Icon,
+  title,
+  children,
+}: {
+  icon: LucideIcon;
+  title: string;
+  children: ReactNode;
+}) => (
+  <View style={styles.card}>
+    <View style={styles.cardHeader}>
+      <View style={styles.cardIcon}>
+        <Icon size={20} color={neo.ink} />
+      </View>
+      <Text style={styles.cardTitle}>{title}</Text>
+    </View>
+    <View style={styles.cardBody}>{children}</View>
+  </View>
+);
+
+const Divider = () => <View style={styles.divider} />;
+
+const LoadState = ({ status, onRetry }: { status: LoadStatus; onRetry: () => void }) => {
+  if (status === 'loading') {
+    return (
+      <View style={styles.stateBox} accessibilityLabel="読込中">
+        <ActivityIndicator size="small" color={neo.ink} />
+        <Text style={styles.stateText}>読み込み中</Text>
+      </View>
+    );
+  }
+
+  if (status === 'error') {
+    return (
+      <View style={styles.stateBox} accessibilityLabel="読込失敗">
+        <Text style={styles.stateText}>読み込みに失敗しました</Text>
+        <Text style={styles.stateBody}>時間をおいてもう一度お試しください。</Text>
+        <PrimaryButton label="再試行" onPress={onRetry} style={styles.stateButton} />
+      </View>
+    );
+  }
+
+  return null;
+};
+
+const createInitialExportView = () => {
+  const nowMs = readLocalNow();
+
+  return {
+    state: createExportScreenState(nowMs),
+    dayIds: resolveTargetDayIds(nowMs),
+  };
+};
+
+export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
+  const insets = useSafeAreaInsets();
+  const [status, setStatus] = useState<LoadStatus>('loading');
+  const [initial] = useState(createInitialExportView);
+  const [state, setState] = useState<ExportScreenState>(initial.state);
+  const [dayIds, setDayIds] = useState(initial.dayIds);
+  const [confirmVisible, setConfirmVisible] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const requestRef = useRef(0);
+  const targetDayRef = useRef<TargetDayOffset>(DEFAULT_TARGET_DAY);
+
+  const load = useCallback(async (targetDay: TargetDayOffset) => {
+    const nowMs = readLocalNow();
+    const ids = resolveTargetDayIds(nowMs);
+    const request = requestRef.current + 1;
+    const dayId = ids[targetDay];
+
+    requestRef.current = request;
+    targetDayRef.current = targetDay;
+    setDayIds(ids);
+    setState((current) => withTargetDay(current, targetDay, nowMs));
+    setStatus('loading');
+    setNotice(null);
+
+    try {
+      const clips = await loadSelectionClips(dayId);
+
+      if (requestRef.current !== request) {
+        return;
+      }
+
+      setState((current) => withExportClips(withTargetDay(current, targetDay, nowMs), clips));
+      setStatus('ready');
+    } catch {
+      if (requestRef.current !== request) {
+        return;
+      }
+
+      setStatus('error');
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load(targetDayRef.current);
+    }, [load]),
+  );
+
+  const choiceState = readChoiceState(state);
+  const summary = summarizeSelection(state.clips, state.selectedIds);
+  const selectedMix = describeClipMix(readSelectedClips(state));
+  const allSelected = readAllSelected(state);
+  const request = readExportRequest(state);
+  const canExport = status === 'ready' && canStartExport(request);
+  const targetDayLabel =
+    TARGET_DAY_OPTIONS.find((option) => option.key === state.targetDay)?.label ?? '';
+
+  const handleChangeTargetDay = useCallback(
+    (targetDay: TargetDayOffset) => {
+      if (status === 'loading') {
+        return;
+      }
+
+      void load(targetDay);
+    },
+    [load, status],
+  );
+
+  const handleToggleClip = useCallback((clip: SelectionClip) => {
+    setState((current) => withToggleClip(current, clip.id));
+  }, []);
+
+  const handleFormatChange = useCallback(
+    (field: keyof ExportFormatDraft, key: ExportFormatDraft[keyof ExportFormatDraft]) => {
+      setState((current) => withFormatChoice(current, field, key));
+    },
+    [],
+  );
+
+  const handleConfirmExport = useCallback(() => {
+    setConfirmVisible(false);
+
+    const next = buildExportRequest(state.dayId, state.clips, state.selectedIds, state.format);
+
+    if (!canStartExport(next)) {
+      Alert.alert('書き出せません', EXPORT_EMPTY_SELECTION_NOTICE);
+
+      return;
+    }
+
+    setNotice(EXPORT_PENDING_NOTICE);
+  }, [state.clips, state.dayId, state.format, state.selectedIds]);
+
+  return (
+    <View style={styles.container}>
+      <StatusBar barStyle="dark-content" />
+      <HeaderBar title="書き出し" onBack={() => navigation.goBack()} />
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <SectionCard icon={CalendarDays} title="対象日">
+          <TargetDaySelector
+            value={state.targetDay}
+            dayIds={dayIds}
+            onChange={handleChangeTargetDay}
+          />
+          <Text style={styles.sectionNote}>
+            {targetDayLabel}（{formatDayLabel(state.dayId)}）の録画を撮影時刻の昇順で結合します。
+          </Text>
+        </SectionCard>
+
+        <SectionCard icon={Film} title="クリップ">
+          {status === 'ready' && state.clips.length === 0 ? (
+            <Text style={styles.sectionNote}>{EXPORT_EMPTY_DAY_NOTICE}</Text>
+          ) : null}
+          {status === 'ready' && state.clips.length > 0 ? (
+            <>
+              <View style={styles.bulkRow}>
+                <SecondaryButton
+                  label="全選択"
+                  onPress={() => setState((current) => withSelectAll(current))}
+                  disabled={allSelected}
+                  style={styles.bulkButton}
+                  textStyle={styles.bulkText}
+                />
+                <SecondaryButton
+                  label="全解除"
+                  onPress={() => setState((current) => withSelectNone(current))}
+                  disabled={choiceState.selectionCount === 0}
+                  style={styles.bulkButton}
+                  textStyle={styles.bulkText}
+                />
+              </View>
+              <View style={styles.summary}>
+                <View style={styles.summaryRow}>
+                  <View style={styles.summaryItem}>
+                    <Text style={styles.summaryLabel}>選択</Text>
+                    <Text style={styles.summaryValue}>{summary.selectedCount}件</Text>
+                  </View>
+                  <View style={styles.summaryItem}>
+                    <Text style={styles.summaryLabel}>合計時間</Text>
+                    <Text style={styles.summaryValue}>
+                      {formatExportDuration(summary.totalDurationMs)}
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.summaryBreakdown}>
+                  <Text style={styles.summaryLabel}>解像度の内訳</Text>
+                  <Text style={styles.summaryBreakdownValue}>
+                    {summary.resolutionBreakdownLabel}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.clipList}>
+                {state.clips.map((clip, index) => (
+                  <ExportClipRow
+                    key={clip.id}
+                    clip={clip}
+                    index={index}
+                    total={state.clips.length}
+                    selected={state.selectedIds.includes(clip.id)}
+                    onToggle={() => handleToggleClip(clip)}
+                  />
+                ))}
+              </View>
+            </>
+          ) : null}
+          <LoadState status={status} onRetry={() => void load(state.targetDay)} />
+        </SectionCard>
+
+        <SectionCard icon={Ratio} title="解像度">
+          <ChoiceGroup
+            label="出力の解像度"
+            options={choiceState.resolutionOptions}
+            value={state.format.resolution}
+            onChange={(key) => handleFormatChange('resolution', key)}
+          />
+        </SectionCard>
+
+        <SectionCard icon={Gauge} title="フレームレート">
+          <ChoiceGroup
+            label="出力のフレームレート"
+            options={choiceState.frameRateOptions}
+            value={state.format.frameRate}
+            onChange={(key) => handleFormatChange('frameRate', key)}
+          />
+        </SectionCard>
+
+        <SectionCard icon={Layers} title="選択の内訳">
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>解像度</Text>
+            <Text style={styles.detailValue}>
+              {selectedMix.resolutionLabel}
+              {selectedMix.resolutionMixed ? '（混在）' : ''}
+            </Text>
+          </View>
+          <Divider />
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>フレームレート</Text>
+            <Text style={styles.detailValue}>
+              {selectedMix.frameRateLabel}
+              {selectedMix.frameRateMixed ? '（混在）' : ''}
+            </Text>
+          </View>
+          <Divider />
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>この日のクリップ</Text>
+            <Text style={styles.detailValue}>{state.clips.length}件</Text>
+          </View>
+        </SectionCard>
+
+        {notice === null ? null : (
+          <View style={styles.notice}>
+            <Text style={styles.noticeText}>{notice}</Text>
+          </View>
+        )}
+
+        <View style={styles.footer}>
+          <PrimaryButton
+            label="書き出す"
+            icon={Download}
+            disabled={!canExport}
+            onPress={() => setConfirmVisible(true)}
+          />
+          <Text style={styles.footerNote}>
+            {canExport
+              ? `${summary.selectedCount}件を1本に結合します。`
+              : EXPORT_EMPTY_SELECTION_NOTICE}
+          </Text>
+        </View>
+      </ScrollView>
+      <ConfirmModal
+        visible={confirmVisible}
+        title="書き出しますか？"
+        message={request === null ? '' : buildExportConfirmMessage(request)}
+        confirmLabel="開始する"
+        onCancel={() => setConfirmVisible(false)}
+        onConfirm={handleConfirmExport}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: neo.canvas,
+  },
+  content: {
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    gap: 22,
+  },
+  card: {
+    padding: 16,
+    backgroundColor: neo.surface,
+    borderWidth: 3,
+    borderColor: neo.ink,
+    borderRadius: 4,
+    boxShadow: SHADOW_CARD,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingBottom: 12,
+  },
+  cardIcon: {
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: neo.sun,
+    borderWidth: 2,
+    borderColor: neo.ink,
+    borderRadius: 3,
+    boxShadow: SHADOW_STICKER,
+  },
+  cardTitle: {
+    fontSize: 18,
+    color: neo.ink,
+    fontFamily: 'FORMUDPGothic-Bold',
+  },
+  cardBody: {
+    gap: 0,
+  },
+  divider: {
+    height: 2,
+    backgroundColor: neo.surfaceMuted,
+  },
+  sectionNote: {
+    marginTop: 8,
+    fontSize: 12,
+    lineHeight: 18,
+    color: neo.inkMuted,
+    fontFamily: 'FORMUDPGothic-Regular',
+  },
+  bulkRow: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingTop: 12,
+  },
+  bulkButton: {
+    flex: 1,
+    minHeight: 44,
+    paddingHorizontal: 8,
+  },
+  bulkText: {
+    fontSize: 14,
+  },
+  summary: {
+    gap: 10,
+    marginTop: 12,
+    padding: 12,
+    backgroundColor: neo.surfaceMuted,
+    borderWidth: 2,
+    borderColor: neo.ink,
+    borderRadius: 4,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    gap: 16,
+  },
+  summaryItem: {
+    flex: 1,
+    gap: 2,
+  },
+  summaryLabel: {
+    fontSize: 11,
+    color: neo.inkMuted,
+    fontFamily: 'FORMUDPGothic-Regular',
+  },
+  summaryValue: {
+    fontSize: 20,
+    color: neo.ink,
+    fontFamily: 'FORMUDPGothic-Bold',
+    fontVariant: ['tabular-nums'],
+  },
+  summaryBreakdown: {
+    gap: 2,
+  },
+  summaryBreakdownValue: {
+    fontSize: 13,
+    color: neo.ink,
+    fontFamily: 'FORMUDPGothic-Bold',
+  },
+  clipList: {
+    gap: 10,
+    marginTop: 12,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingVertical: 12,
+  },
+  detailLabel: {
+    flexShrink: 1,
+    fontSize: 14,
+    color: neo.ink,
+    fontFamily: 'FORMUDPGothic-Regular',
+  },
+  detailValue: {
+    flexShrink: 1,
+    fontSize: 14,
+    color: neo.ink,
+    fontFamily: 'FORMUDPGothic-Bold',
+    textAlign: 'right',
+  },
+  notice: {
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    backgroundColor: neo.mint,
+    borderWidth: 3,
+    borderColor: neo.ink,
+    borderRadius: 4,
+    boxShadow: SHADOW_STICKER,
+  },
+  noticeText: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: neo.ink,
+    fontFamily: 'FORMUDPGothic-Bold',
+  },
+  footer: {
+    gap: 10,
+    paddingTop: 4,
+  },
+  footerNote: {
+    fontSize: 12,
+    color: neo.inkMuted,
+    fontFamily: 'FORMUDPGothic-Regular',
+    textAlign: 'center',
+  },
+  stateBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+    paddingVertical: 24,
+  },
+  stateText: {
+    fontSize: 16,
+    color: neo.ink,
+    fontFamily: 'FORMUDPGothic-Bold',
+    textAlign: 'center',
+  },
+  stateBody: {
+    fontSize: 14,
+    color: neo.inkMuted,
+    fontFamily: 'FORMUDPGothic-Regular',
+    textAlign: 'center',
+  },
+  stateButton: {
+    minWidth: 160,
+  },
+});

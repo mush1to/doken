@@ -13,6 +13,7 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Camera from 'lucide-react-native/icons/camera';
+import Download from 'lucide-react-native/icons/download';
 import Film from 'lucide-react-native/icons/film';
 import Plus from 'lucide-react-native/icons/plus';
 import Settings from 'lucide-react-native/icons/settings';
@@ -360,6 +361,12 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
         <View style={styles.headerTopRow}>
           <Text style={styles.headerTitle}>doken</Text>
           <View style={styles.headerActions}>
+            <HeaderAction
+              icon={Download}
+              tint={neo.mint}
+              accessibilityLabel="書き出しを開く"
+              onPress={() => navigation.navigate('Export')}
+            />
             <HeaderAction
               icon={Plus}
               tint={neo.sun}
