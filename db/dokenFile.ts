@@ -7,6 +7,17 @@ import {
   ensureDirectory,
   resolveDocumentPath,
 } from "../storage/files";
+import {
+  RECORDING_CONTAINER_EXTENSIONS,
+  getRecordingFileExtension,
+  hasAllowedRecordingExtension,
+  isSafeRecordingFileName,
+} from "../storage/recordingFile";
+import {
+  inspectContainerDataReferencesFrom,
+  type ChunkReader,
+  type ContainerReferenceVerdict,
+} from "./mp4Container";
 import { getDatabase } from "./database";
 import { runJob } from "./jobLock";
 
@@ -23,6 +34,7 @@ const IMPORT_PREPARE_PROGRESS = 0.1;
 const IMPORT_MERGE_PROGRESS_SPAN = 0.8;
 const IMPORT_MAX_VIDEO_BYTES = 256 * 1024 * 1024;
 const IMPORT_MAX_ARCHIVE_BYTES = 2 * 1024 * 1024 * 1024;
+const IMPORT_MAX_RECORDINGS = 50000;
 
 type Row = Record<string, SQLiteValue>;
 
@@ -61,6 +73,7 @@ export type DokenFileErrorReason =
   | "broken-rows"
   | "broken-videos"
   | "invalid-file-name"
+  | "unsupported-video-format"
   | "insufficient-storage"
   | "archive-too-large";
 
@@ -181,39 +194,10 @@ function reportProgress(
   }
 }
 
-function isSafeRecordingFileName(fileName: string): boolean {
-  if (!fileName.startsWith(`${RECORDINGS_DIR_NAME}/`)) {
-    return false;
-  }
-
-  const segments = fileName.split("/");
-
-  if (segments.length < 2) {
-    return false;
-  }
-
-  return segments.every(
-    (segment) => segment.length > 0 && segment !== "." && segment !== "..",
-  );
-}
-
-function getFileExtension(fileName: string): string {
-  const lastSegment = fileName.slice(fileName.lastIndexOf("/") + 1);
-  const dotIndex = lastSegment.lastIndexOf(".");
-
-  if (dotIndex <= 0) {
-    return "mp4";
-  }
-
-  const extension = lastSegment.slice(dotIndex + 1).toLowerCase();
-
-  return /^[a-z0-9]+$/.test(extension) ? extension : "mp4";
-}
-
 function createRestoredFileName(fileName: string, startedAt: number): string {
   const timestamp = Number.isFinite(startedAt) ? Math.trunc(startedAt) : Date.now();
 
-  return `${RECORDINGS_DIR_NAME}/${timestamp}-${createSuffix()}.${getFileExtension(fileName)}`;
+  return `${RECORDINGS_DIR_NAME}/${timestamp}-${createSuffix()}.${getRecordingFileExtension(fileName)}`;
 }
 
 async function chooseRestoredFileName(
@@ -337,6 +321,97 @@ async function assertArchiveVideoTypes(
       "broken-videos",
       "The .doken file has video data that is not a BLOB.",
     );
+  }
+}
+
+const CONTAINER_HEADER_BYTES = 32;
+
+function toUint8Array(value: SQLiteValue | undefined): Uint8Array | null {
+  if (value instanceof ArrayBuffer) {
+    return new Uint8Array(value);
+  }
+
+  if (ArrayBuffer.isView(value)) {
+    const view = value as ArrayBufferView;
+
+    return new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+  }
+
+  return null;
+}
+
+async function readArchiveVideoChunk(
+  connection: NitroSQLiteConnection,
+  alias: string,
+  recordingId: string,
+  offset: number,
+  length: number,
+): Promise<Uint8Array | null> {
+  const result = await connection.executeAsync(
+    `SELECT substr(data, ?, ?) AS chunk, length(data) AS total
+       FROM ${alias}.videos WHERE recording_id = ?`,
+    [offset + 1, length, recordingId],
+  );
+  const row = result.results[0];
+
+  if (row === undefined) {
+    return null;
+  }
+
+  return toUint8Array(row.chunk);
+}
+
+function describeContainerVerdict(verdict: ContainerReferenceVerdict): string {
+  return verdict === "external-reference"
+    ? "a data reference outside the recording"
+    : "a container whose data references could not be read";
+}
+
+async function assertArchiveContainerReferences(
+  connection: NitroSQLiteConnection,
+  alias: string,
+): Promise<void> {
+  const countResult = await connection.executeAsync(
+    `SELECT COUNT(*) AS count FROM ${alias}.recordings`,
+  );
+  const recordingCount = readNumber(countResult.results[0], "count");
+
+  if (recordingCount > IMPORT_MAX_RECORDINGS) {
+    throw new DokenFileError(
+      "unsupported-video-format",
+      `The .doken file has more recordings than the import limit (${recordingCount} > ${IMPORT_MAX_RECORDINGS}).`,
+    );
+  }
+
+  const rows = await connection.executeAsync(
+    `SELECT recordings.id AS id, recordings.file_name AS file_name, length(videos.data) AS size
+       FROM ${alias}.recordings AS recordings
+       JOIN ${alias}.videos AS videos ON videos.recording_id = recordings.id
+       ORDER BY recordings.started_at, recordings.id`,
+  );
+
+  for (const row of rows.results) {
+    const recordingId = readString(row, "id");
+    const fileName = readString(row, "file_name");
+    const size = readNumber(row, "size");
+
+    if (size < CONTAINER_HEADER_BYTES) {
+      throw new DokenFileError(
+        "unsupported-video-format",
+        `The .doken file has a recording too small to inspect: ${fileName}`,
+      );
+    }
+
+    const read: ChunkReader = (offset, length) =>
+      readArchiveVideoChunk(connection, alias, recordingId, offset, length);
+    const verdict = await inspectContainerDataReferencesFrom(read, size);
+
+    if (verdict !== "self-contained") {
+      throw new DokenFileError(
+        "unsupported-video-format",
+        `The .doken file has a recording with ${describeContainerVerdict(verdict)}: ${fileName}`,
+      );
+    }
   }
 }
 
@@ -510,7 +585,16 @@ async function validateArchiveStructure(
         `The .doken file has an invalid recording file name: ${fileName}`,
       );
     }
+
+    if (!hasAllowedRecordingExtension(fileName)) {
+      throw new DokenFileError(
+        "unsupported-video-format",
+        `The .doken file has a recording in an unsupported format: ${fileName} (allowed: ${RECORDING_CONTAINER_EXTENSIONS.join(", ")})`,
+      );
+    }
   }
+
+  await assertArchiveContainerReferences(connection, alias);
 }
 
 async function validateDokenArchive(

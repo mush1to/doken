@@ -124,11 +124,33 @@ export async function recordingSourceExists(sourceUri: string): Promise<boolean>
   return documentFileExists(sourceUri);
 }
 
+export type RecordingRemovalStage = 'rows' | 'files';
+
+export class RecordingRemovalError extends Error {
+  readonly stage: RecordingRemovalStage;
+
+  constructor(stage: RecordingRemovalStage, message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = 'RecordingRemovalError';
+    this.stage = stage;
+  }
+}
+
 export async function removeRecording(
   dayId: string,
   recordingId: string,
 ): Promise<void> {
-  const fileName = await deleteRecording(dayId, recordingId);
+  let fileName: string | null;
+
+  try {
+    fileName = await deleteRecording(dayId, recordingId);
+  } catch (error) {
+    throw new RecordingRemovalError(
+      'rows',
+      `The recording ${recordingId} could not be deleted: ${describeError(error)}`,
+      { cause: error },
+    );
+  }
 
   if (fileName === null) {
     return;
@@ -137,7 +159,8 @@ export async function removeRecording(
   try {
     await removeFileIfPresent(resolveDocumentPath(fileName));
   } catch (error) {
-    throw new Error(
+    throw new RecordingRemovalError(
+      'files',
       `The recording row was deleted, but the file ${fileName} could not be removed: ${describeError(error)}`,
       { cause: error },
     );
