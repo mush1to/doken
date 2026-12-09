@@ -1,6 +1,7 @@
-import type { ExportRequest } from './exportTypes';
+import type { ExportRunRequest } from './exportTypes';
 import type { ExportOutcome, ExportProgress } from './exportService';
 import type { ExportJournal } from './exportJournal';
+import { EXPORT_JOURNAL_VERSION } from './exportJournal';
 import type { ExportRunState } from './exportRunState';
 import type { ExportSaveState } from './exportRunState';
 import {
@@ -16,9 +17,14 @@ import {
   startSave,
 } from './exportRunState';
 import { readExportStartFailure } from './exportFailureCopy';
+import { buildExportJobId } from './exportService';
 
 export type ExportRunnerDeps = {
-  start: (request: ExportRequest) => Promise<ExportOutcome>;
+  start: (
+    request: ExportRunRequest,
+    jobId: string,
+    onNativeSubmit: () => void,
+  ) => Promise<ExportOutcome>;
   cancel: (jobId: string) => void;
   subscribe: (handler: (progress: ExportProgress) => void) => { remove: () => void };
   journal: ExportJournal;
@@ -30,7 +36,7 @@ export type ExportRunner = {
   read: () => ExportRunState;
   subscribe: (listener: (state: ExportRunState) => void) => () => void;
   restore: () => ExportRunState;
-  begin: (request: ExportRequest) => void;
+  begin: (request: ExportRunRequest) => void;
   cancel: () => void;
   retry: () => void;
   reset: () => void;
@@ -44,7 +50,7 @@ type MutableRunner = {
   state: ExportRunState;
   progressSubscription: ProgressSubscription | null;
   pendingCancel: boolean;
-  adoptedJobId: string | null;
+  nativeSubmitted: boolean;
 };
 
 export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
@@ -53,7 +59,7 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
     state: idleRun(),
     progressSubscription: null,
     pendingCancel: false,
-    adoptedJobId: null,
+    nativeSubmitted: false,
   };
 
   const emit = () => {
@@ -81,7 +87,7 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
   const persist = (state: ExportRunState) => {
     if (state.phase === 'running' || state.phase === 'cancelling') {
       deps.journal.write({
-        version: 1,
+        version: EXPORT_JOURNAL_VERSION,
         jobId: state.jobId,
         request: state.request,
         startedAt: state.startedAt,
@@ -99,45 +105,20 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
     persist(next);
   };
 
-  const adoptJobId = (jobId: string) => {
-    inner.adoptedJobId = jobId;
-
-    const current = inner.state;
-
-    if ((current.phase === 'running' || current.phase === 'cancelling') && current.jobId !== jobId) {
-      apply({ ...current, jobId });
-    }
-  };
-
   const finish = (outcome: ExportOutcome) => {
-    if (outcome.jobId.length > 0) {
-      inner.adoptedJobId = outcome.jobId;
-    }
-
     inner.pendingCancel = false;
+    inner.nativeSubmitted = false;
     detachProgress();
     apply(finishRun(inner.state, outcome, deps.now()));
     deps.cleanup();
   };
 
   const handleProgress = (progress: ExportProgress) => {
-    const current = inner.state;
-
-    if (!isRunActive(current)) {
+    if (!isRunActive(inner.state)) {
       return;
     }
 
-    if (progress.jobId.length > 0 && inner.adoptedJobId === null) {
-      adoptJobId(progress.jobId);
-    }
-
-    const jobId = inner.adoptedJobId;
-
-    if (jobId === null || (progress.jobId.length > 0 && progress.jobId !== jobId)) {
-      return;
-    }
-
-    const next = applyRunProgress(inner.state, jobId, {
+    const next = applyRunProgress(inner.state, progress.jobId, {
       percent: progress.percent,
       clipIndex: progress.clipIndex,
       clipCount: progress.clipCount,
@@ -146,26 +127,32 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
     if (next !== inner.state) {
       apply(next);
     }
-
-    if (inner.pendingCancel && inner.adoptedJobId !== null) {
-      inner.pendingCancel = false;
-      deps.cancel(inner.adoptedJobId);
-    }
   };
 
-  const start = (request: ExportRequest) => {
+  const start = (request: ExportRunRequest, jobId: string) => {
     detachProgress();
     inner.pendingCancel = false;
-    inner.adoptedJobId = null;
+    inner.nativeSubmitted = false;
     inner.progressSubscription = deps.subscribe(handleProgress);
-    apply(beginRun(request, '', deps.now()));
+    apply(beginRun(request, jobId, deps.now()));
+
+    const onNativeSubmit = () => {
+      inner.nativeSubmitted = true;
+
+      if (inner.pendingCancel) {
+        inner.pendingCancel = false;
+        deps.cancel(jobId);
+      }
+    };
 
     let pending: Promise<ExportOutcome>;
 
     try {
-      pending = deps.start(request);
+      pending = deps.start(request, jobId, onNativeSubmit);
     } catch (error) {
       detachProgress();
+      inner.pendingCancel = false;
+      inner.nativeSubmitted = false;
       apply(failRun(inner.state, readExportStartFailure(error), deps.now()));
 
       return;
@@ -177,6 +164,8 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
       },
       (error: unknown) => {
         detachProgress();
+        inner.pendingCancel = false;
+        inner.nativeSubmitted = false;
         apply(failRun(inner.state, readExportStartFailure(error), deps.now()));
       },
     );
@@ -228,20 +217,27 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
     },
 
     begin(request) {
-      start(request);
+      if (isRunActive(inner.state)) {
+        return;
+      }
+
+      const nowMs = deps.now();
+      const jobId = buildExportJobId(request.selection.dayId, request.selection.clipIds, nowMs);
+
+      start(request, jobId);
     },
 
     cancel() {
       const current = inner.state;
 
       if (current.phase === 'cancelling') {
-        if (inner.adoptedJobId === null) {
+        if (!inner.nativeSubmitted) {
           inner.pendingCancel = true;
 
           return;
         }
 
-        deps.cancel(inner.adoptedJobId);
+        deps.cancel(current.jobId);
 
         return;
       }
@@ -252,13 +248,13 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
 
       setState(markRunCancelling(current));
 
-      if (inner.adoptedJobId === null) {
+      if (!inner.nativeSubmitted) {
         inner.pendingCancel = true;
 
         return;
       }
 
-      deps.cancel(inner.adoptedJobId);
+      deps.cancel(current.jobId);
     },
 
     retry() {
@@ -268,13 +264,23 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
         return;
       }
 
-      start(request);
+      if (isRunActive(inner.state)) {
+        return;
+      }
+
+      const nowMs = deps.now();
+
+      start(request, buildExportJobId(request.selection.dayId, request.selection.clipIds, nowMs));
     },
 
     reset() {
+      if (isRunActive(inner.state)) {
+        return;
+      }
+
       detachProgress();
       inner.pendingCancel = false;
-      inner.adoptedJobId = null;
+      inner.nativeSubmitted = false;
       deps.journal.clear();
       setState(idleRun());
       deps.cleanup();

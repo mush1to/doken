@@ -1,4 +1,4 @@
-import type { ExportRequest } from './exportTypes';
+import type { ExportRequest, ExportRunRequest } from './exportTypes';
 import type { ClipFormat } from './exportTypes';
 import type { Recording } from '../db/daysRepository';
 import type { TextOverlaySettings } from '../types/settings';
@@ -19,7 +19,6 @@ import {
   TEXT_OVERLAY_SHADOW_RADIUS,
 } from '../camera/textOverlayLayout';
 import { formatClipClock } from '../dayDetail/dayDetailClips';
-import { getTextOverlaySettings } from '../storage/settings';
 import { ensureDirectory, resolveDocumentPath } from '../storage/files';
 import { listRecordings } from '../db/daysRepository';
 import { readClipFormatsFor, resolveRecordingPath } from './exportData';
@@ -67,14 +66,12 @@ export type ExportPaths = {
 export type ExportFormatMap = Readonly<Record<string, ClipFormat | null>>;
 
 export type ExportServiceDeps = {
-  readSettings: () => TextOverlaySettings;
   loadRecordings: (dayId: string) => Promise<readonly Recording[]>;
   resolvePath: (fileName: string) => string | null;
   readFormats: (recordings: readonly Recording[]) => Promise<ExportFormatMap>;
   ensureDir: (path: string) => Promise<void>;
   buildPaths: (dayId: string, startedAt: number) => ExportPaths;
   startNative: (request: ExportRequestInput) => Promise<ExportResultEvent>;
-  now: () => number;
 };
 
 export function buildExportFileName(dayId: string, startedAt: number): string {
@@ -232,21 +229,26 @@ export function subscribeProgress(handler: (progress: ExportProgress) => void): 
 }
 
 const defaultDeps: ExportServiceDeps = {
-  readSettings: getTextOverlaySettings,
   loadRecordings: listRecordings,
   resolvePath: resolveRecordingPath,
   readFormats: readClipFormatsFor,
   ensureDir: ensureDirectory,
   buildPaths: buildExportPaths,
   startNative: startNativeExport,
-  now: () => Date.now(),
+};
+
+export type ExportStartOptions = {
+  jobId: string;
+  onNativeSubmit: () => void;
 };
 
 export async function startExport(
-  request: ExportRequest,
+  runRequest: ExportRunRequest,
+  options: ExportStartOptions,
   deps: ExportServiceDeps = defaultDeps,
 ): Promise<ExportOutcome> {
-  const jobId = buildExportJobId(request.dayId, request.clipIds, deps.now());
+  const { selection: request, overlay } = runRequest;
+  const { jobId } = options;
 
   if (request.clipIds.length === 0) {
     return { ok: false, jobId, reason: 'no-clips' };
@@ -273,7 +275,6 @@ export async function startExport(
   }
 
   const paths = deps.buildPaths(request.dayId, first.recording.startedAt);
-  const overlay = deps.readSettings();
 
   await deps.ensureDir(resolveDocumentPath(EXPORTS_DIR_NAME));
 
@@ -287,6 +288,8 @@ export async function startExport(
     overlay,
     paths,
   );
+  options.onNativeSubmit();
+
   const event = await deps.startNative(nativeRequest);
 
   return toExportOutcome(event, jobId);

@@ -1,4 +1,4 @@
-import type { ExportRequest } from './exportTypes';
+import type { ExportRequest, ExportRunRequest } from './exportTypes';
 import type { ExportOutcome } from './exportService';
 import type { ExportFailureDescription } from './exportFailureCopy';
 import { isExportCancelledReason, readExportFailure } from './exportFailureCopy';
@@ -30,7 +30,7 @@ export type ExportRunFailure = ExportFailureDescription;
 
 type RunBase = {
   jobId: string;
-  request: ExportRequest;
+  request: ExportRunRequest;
   startedAt: number;
   progress: ExportRunProgress;
 };
@@ -42,7 +42,7 @@ export type ExportRunState =
   | {
       phase: 'succeeded';
       jobId: string;
-      request: ExportRequest;
+      request: ExportRunRequest;
       startedAt: number;
       finishedAt: number;
       result: ExportRunSuccess;
@@ -51,7 +51,7 @@ export type ExportRunState =
   | {
       phase: 'failed';
       jobId: string;
-      request: ExportRequest;
+      request: ExportRunRequest;
       startedAt: number;
       finishedAt: number;
       failure: ExportRunFailure;
@@ -59,7 +59,7 @@ export type ExportRunState =
   | {
       phase: 'cancelled';
       jobId: string;
-      request: ExportRequest;
+      request: ExportRunRequest;
       startedAt: number;
       finishedAt: number;
     }
@@ -74,7 +74,7 @@ export function initialExportProgress(request: ExportRequest): ExportRunProgress
 }
 
 export function beginRun(
-  request: ExportRequest,
+  request: ExportRunRequest,
   jobId: string,
   nowMs: number,
 ): ExportRunState {
@@ -83,7 +83,7 @@ export function beginRun(
     jobId,
     request,
     startedAt: nowMs,
-    progress: initialExportProgress(request),
+    progress: initialExportProgress(request.selection),
   };
 }
 
@@ -117,7 +117,7 @@ export function applyRunProgress(
     return state;
   }
 
-  const next = normalizeProgress(progress, state.request.clipCount);
+  const next = normalizeProgress(progress, state.request.selection.clipCount);
   const merged: ExportRunProgress = {
     percent: Math.max(state.progress.percent, next.percent),
     clipIndex: Math.max(state.progress.clipIndex, next.clipIndex),
@@ -217,7 +217,7 @@ export function failRun(
 
 export function interruptRun(
   jobId: string,
-  request: ExportRequest,
+  request: ExportRunRequest,
   startedAt: number,
   progress: ExportRunProgress,
 ): ExportRunState {
@@ -234,7 +234,7 @@ export function interruptRun(
   };
 }
 
-export function retryRequest(state: ExportRunState): ExportRequest | null {
+export function retryRequest(state: ExportRunState): ExportRunRequest | null {
   if (state.phase === 'failed' || state.phase === 'cancelled' || state.phase === 'interrupted') {
     return state.request;
   }

@@ -1,12 +1,14 @@
 import type {
   ClipFormat,
   ExportRequest,
+  ExportRunRequest,
   FrameRateChoice,
   ResolutionChoice,
   SelectionClip,
   TargetDayOffset,
 } from './exportTypes';
 import { DEFAULT_FRAME_RATE, DEFAULT_RESOLUTION } from './exportTypes';
+import type { TextOverlaySettings } from '../types/settings';
 import type { ExportChoiceState, ExportFormatDraft } from './exportChoices';
 import {
   buildExportRequest,
@@ -149,4 +151,17 @@ export function readAllSelected(state: ExportScreenState): boolean {
 
 export function readExportRequest(state: ExportScreenState): ExportRequest | null {
   return buildExportRequest(state.dayId, state.clips, state.selectedIds, state.format);
+}
+
+export function readRunRequest(
+  state: ExportScreenState,
+  overlay: TextOverlaySettings,
+): ExportRunRequest | null {
+  const selection = readExportRequest(state);
+
+  if (selection === null) {
+    return null;
+  }
+
+  return { selection, overlay };
 }

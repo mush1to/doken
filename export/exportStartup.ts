@@ -10,9 +10,14 @@ let prepared: Promise<ExportStartupResult> | undefined;
 
 async function runStartup(): Promise<ExportStartupResult> {
   const restored = getExportRunner().restore();
+
+  if (restored.phase !== 'idle') {
+    return { interrupted: restored.phase === 'interrupted', removed: [] };
+  }
+
   const leftovers = await cleanupExportLeftovers().catch(() => ({ removed: [], failures: [] }));
 
-  return { interrupted: restored.phase === 'interrupted', removed: leftovers.removed };
+  return { interrupted: false, removed: leftovers.removed };
 }
 
 export function prepareExportOnLaunch(): Promise<ExportStartupResult> {

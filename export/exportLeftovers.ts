@@ -6,6 +6,12 @@ export const EXPORT_CLAIM_SUFFIX = '.claim';
 
 export const EXPORT_INTERMEDIATE_SUFFIX = '.encoded.mp4';
 
+export const EXPORT_LEFTOVER_SUFFIXES: readonly string[] = [
+  EXPORT_PART_SUFFIX,
+  EXPORT_CLAIM_SUFFIX,
+  EXPORT_INTERMEDIATE_SUFFIX,
+];
+
 export type ExportLeftoverDeps = {
   exportsDir: string;
   exists: (path: string) => Promise<boolean>;
@@ -18,17 +24,13 @@ export type ExportLeftoverResult = {
   failures: string[];
 };
 
-function isExportLeftoverName(name: string): boolean {
+export function isExportLeftoverName(name: string): boolean {
   const lower = name.toLowerCase();
 
-  if (lower.endsWith(EXPORT_PART_SUFFIX) || lower.endsWith(EXPORT_CLAIM_SUFFIX)) {
-    return true;
-  }
-
-  return lower.endsWith(EXPORT_INTERMEDIATE_SUFFIX);
+  return EXPORT_LEFTOVER_SUFFIXES.some((suffix) => lower.endsWith(suffix));
 }
 
-function selectExportLeftovers(names: readonly string[]): string[] {
+export function selectExportLeftovers(names: readonly string[]): string[] {
   return names.filter((name) => isExportLeftoverName(name));
 }
 

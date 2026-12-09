@@ -1,3 +1,5 @@
+import type { TextOverlaySettings } from '../types/settings';
+
 export type ClipFormat = {
   width: number;
   height: number;
@@ -31,6 +33,11 @@ export type ExportRequest = {
     choice: FrameRateChoice;
     fps: number;
   };
+};
+
+export type ExportRunRequest = {
+  selection: ExportRequest;
+  overlay: TextOverlaySettings;
 };
 
 export const FIXED_RESOLUTIONS: Readonly<

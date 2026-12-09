@@ -1,12 +1,15 @@
-import type { ExportRequest } from './exportTypes';
+import type { ExportRequest, ExportRunRequest } from './exportTypes';
 import type { ExportRunProgress } from './exportRunState';
+import type { TextOverlaySettings } from '../types/settings';
+import { DEFAULT_TEXT_OVERLAY_SETTINGS } from '../storage/settings';
+import { normalizeTextOverlaySettings } from '../settings/settingsDraft';
 
-export const EXPORT_JOURNAL_VERSION = 1;
+export const EXPORT_JOURNAL_VERSION = 2;
 
 export type ExportJournalRecord = {
   version: number;
   jobId: string;
-  request: ExportRequest;
+  request: ExportRunRequest;
   startedAt: number;
   progress: ExportRunProgress;
 };
@@ -53,7 +56,7 @@ function parseClipIds(value: unknown): string[] | null {
   return ids;
 }
 
-function parseRequest(value: unknown): ExportRequest | null {
+function parseSelection(value: unknown): ExportRequest | null {
   if (!isRecord(value)) {
     return null;
   }
@@ -96,6 +99,37 @@ function parseRequest(value: unknown): ExportRequest | null {
       fps,
     },
   };
+}
+
+function parseOverlay(value: unknown): TextOverlaySettings {
+  if (!isRecord(value)) {
+    return { ...DEFAULT_TEXT_OVERLAY_SETTINGS };
+  }
+
+  return normalizeTextOverlaySettings(
+    {
+      timeFont: typeof value.timeFont === 'string' ? value.timeFont : undefined,
+      timeFontSize: readFiniteNumber(value.timeFontSize) ?? undefined,
+      commentFont: typeof value.commentFont === 'string' ? value.commentFont : undefined,
+      commentFontSize: readFiniteNumber(value.commentFontSize) ?? undefined,
+      textGap: readFiniteNumber(value.textGap) ?? undefined,
+    },
+    DEFAULT_TEXT_OVERLAY_SETTINGS,
+  );
+}
+
+function parseRequest(value: unknown): ExportRunRequest | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const selection = parseSelection(value.selection);
+
+  if (selection === null) {
+    return null;
+  }
+
+  return { selection, overlay: parseOverlay(value.overlay) };
 }
 
 function parseProgress(value: unknown, clipCount: number): ExportRunProgress {
@@ -143,7 +177,7 @@ export function parseExportJournal(raw: string | undefined): ExportJournalRecord
     jobId,
     request,
     startedAt,
-    progress: parseProgress(parsed.progress, request.clipCount),
+    progress: parseProgress(parsed.progress, request.selection.clipCount),
   };
 }
 

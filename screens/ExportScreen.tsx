@@ -30,10 +30,7 @@ import ConfirmModal from '../components/ConfirmModal';
 import HeaderBar from '../components/ui/HeaderBar';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import SecondaryButton from '../components/ui/SecondaryButton';
-import {
-  buildExportRequest,
-  canStartExport,
-} from '../export/exportChoices';
+import { canStartExport } from '../export/exportChoices';
 import {
   buildExportConfirmMessage,
   EXPORT_EMPTY_DAY_NOTICE,
@@ -47,6 +44,7 @@ import {
   readAllSelected,
   readChoiceState,
   readExportRequest,
+  readRunRequest,
   readSelectedClips,
   withExportClipFormats,
   withExportClips,
@@ -66,6 +64,7 @@ import { describeClipMix, summarizeSelection } from '../export/exportSelection';
 import { useExportAppState } from '../export/useExportAppState';
 import { cleanupWhenIdle } from '../export/exportStartup';
 import { getExportRunner, useExportRun } from '../export/useExportRun';
+import { getTextOverlaySettings } from '../storage/settings';
 import { neo } from '../theme/colors';
 import { SHADOW_CARD, SHADOW_STICKER } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
@@ -234,9 +233,9 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
   const handleConfirmExport = useCallback(() => {
     setConfirmVisible(false);
 
-    const next = buildExportRequest(state.dayId, state.clips, state.selectedIds, state.format);
+    const next = readRunRequest(state, getTextOverlaySettings());
 
-    if (next === null || !canStartExport(next)) {
+    if (next === null || !canStartExport(next.selection)) {
       Alert.alert('書き出せません', EXPORT_EMPTY_SELECTION_NOTICE);
 
       return;
@@ -264,7 +263,7 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
     }
 
     const active = getExportRunner();
-    const fileName = buildExportSaveFileName(run.request.dayId);
+    const fileName = buildExportSaveFileName(run.request.selection.dayId);
 
     active.startSave();
 
