@@ -181,6 +181,16 @@ export function withTextOverlayNumber(
   };
 }
 
+export function withNotificationSettings(
+  settings: AppSettings,
+  notifications: NotificationSettings,
+): AppSettings {
+  return {
+    ...settings,
+    notifications: { ...notifications },
+  };
+}
+
 export function withHourlyEnabled(settings: AppSettings, enabled: boolean): AppSettings {
   return {
     ...settings,

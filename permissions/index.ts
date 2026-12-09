@@ -3,6 +3,7 @@ import {
   PERMISSIONS,
   check,
   checkNotifications,
+  openSettings,
   request,
   requestNotifications,
   type Permission,
@@ -69,4 +70,8 @@ export async function requestNotificationPermission(): Promise<PermissionStatus>
   const { status } = await requestNotifications();
 
   return status;
+}
+
+export function openNotificationSettings(): Promise<void> {
+  return openSettings("notifications");
 }

@@ -9,6 +9,7 @@ import DayDetailScreen from './screens/DayDetailScreen';
 import HomeScreen from './screens/HomeScreen';
 import PreviewScreen from './screens/PreviewScreen';
 import SettingsScreen from './screens/SettingsScreen';
+import { useNotificationScheduler } from './hooks/useNotificationScheduler';
 import { neo } from './theme/colors';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -26,6 +27,8 @@ const navigationTheme = {
 };
 
 export default function App() {
+  useNotificationScheduler();
+
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="dark-content" />

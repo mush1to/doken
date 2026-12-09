@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import type { AppSettings, TextOverlayFont } from '../types/settings';
+import type { AppSettings, NotificationSettings, TextOverlayFont } from '../types/settings';
 import type { SettingsStepperField, StepDirection } from '../settings/settingsDraft';
 import type { NavigationAction } from '@react-navigation/native';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   ScrollView,
@@ -12,7 +12,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { usePreventRemove } from '@react-navigation/native';
+import { useFocusEffect, usePreventRemove } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Bell from 'lucide-react-native/icons/bell';
 import Save from 'lucide-react-native/icons/save';
@@ -25,12 +25,25 @@ import SettingsPreview from '../components/settings/SettingsPreview';
 import ToggleRow from '../components/settings/ToggleRow';
 import HeaderBar from '../components/ui/HeaderBar';
 import PrimaryButton from '../components/ui/PrimaryButton';
+import SecondaryButton from '../components/ui/SecondaryButton';
+import { useNotificationPermission } from '../hooks/useNotificationPermission';
+import { requestHourlyNotificationSync } from '../notifications/hourlyNotifications';
+import { subscribeNotificationSettingsChange } from '../notifications/settingsSignal';
 import {
+  notificationPermissionActionLabel,
+  notificationPermissionMessage,
+  notificationSaveMessage,
+  notificationToggleAccessibilityLabel,
+  resolveNotificationPermissionDisplay,
+} from '../settings/notificationCopy';
+import {
+  areAppSettingsEqual,
   canSaveAppSettings,
   formatQuietHour,
   stepAppSettingsField,
   TEXT_OVERLAY_NUMBER_LIMITS,
   withHourlyEnabled,
+  withNotificationSettings,
   withQuietHoursEnabled,
   withTextOverlayFont,
 } from '../settings/settingsDraft';
@@ -72,8 +85,61 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
   const [saveConfirmVisible, setSaveConfirmVisible] = useState(false);
   const [discardConfirmVisible, setDiscardConfirmVisible] = useState(false);
   const [pendingAction, setPendingAction] = useState<NavigationAction | null>(null);
+  const {
+    status: notificationStatus,
+    refresh: refreshNotificationPermission,
+    request: requestNotificationAccess,
+  } = useNotificationPermission();
+  const notificationDisplay = resolveNotificationPermissionDisplay(notificationStatus);
+  const notificationMessage = notificationPermissionMessage(notificationDisplay);
+  const notificationActionLabel = notificationPermissionActionLabel(notificationDisplay);
 
   const canSave = canSaveAppSettings(saved, draft);
+  const savedRef = useRef(saved);
+  const draftRef = useRef(draft);
+
+  savedRef.current = saved;
+  draftRef.current = draft;
+
+  const applySavedSettings = useCallback((next: AppSettings) => {
+    if (areAppSettingsEqual(savedRef.current, next)) {
+      return;
+    }
+
+    const wasDirty = canSaveAppSettings(savedRef.current, draftRef.current);
+
+    savedRef.current = next;
+    setSaved(next);
+
+    if (wasDirty) {
+      return;
+    }
+
+    draftRef.current = next;
+    setDraft(next);
+  }, []);
+
+  const applyNotificationSettings = useCallback((notifications: NotificationSettings) => {
+    const nextSaved = withNotificationSettings(savedRef.current, notifications);
+    const nextDraft = withNotificationSettings(draftRef.current, notifications);
+
+    savedRef.current = nextSaved;
+    draftRef.current = nextDraft;
+    setSaved(nextSaved);
+    setDraft(nextDraft);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      applySavedSettings(getAppSettings());
+      void refreshNotificationPermission();
+    }, [applySavedSettings, refreshNotificationPermission]),
+  );
+
+  useEffect(
+    () => subscribeNotificationSettingsChange(applyNotificationSettings),
+    [applyNotificationSettings],
+  );
 
   usePreventRemove(canSave, ({ data }) => {
     setPendingAction(data.action);
@@ -128,11 +194,23 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
 
     try {
       setAppSettings(next);
+      savedRef.current = next;
+      draftRef.current = next;
       setSaved(next);
+      setDraft(next);
+      void requestHourlyNotificationSync().catch(() => {
+        Alert.alert('通知を予約できませんでした', '時間をおいてもう一度お試しください。');
+      });
     } catch {
       Alert.alert('設定を保存できませんでした', '時間をおいてもう一度お試しください。');
     }
   }, [draft]);
+
+  const handleRequestNotificationAccess = useCallback(() => {
+    requestNotificationAccess().catch(() => {
+      Alert.alert('通知を許可できませんでした', '時間をおいてもう一度お試しください。');
+    });
+  }, [requestNotificationAccess]);
 
   const handleCancelDiscard = useCallback(() => {
     setPendingAction(null);
@@ -140,11 +218,15 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
   }, []);
 
   const handleConfirmDiscard = useCallback(() => {
-    setDraft(saved);
+    draftRef.current = savedRef.current;
+    setDraft(savedRef.current);
     setDiscardConfirmVisible(false);
-  }, [saved]);
+  }, []);
 
-  const quietDisabled = !draft.notifications.quietHoursEnabled;
+  const notificationDenied = notificationDisplay !== 'granted';
+  const hourlyValue = draft.notifications.hourlyEnabled;
+  const quietHoursValue = draft.notifications.quietHoursEnabled;
+  const quietDisabled = !quietHoursValue || notificationDenied;
   const textOverlay = draft.textOverlay;
   const quietStart = draft.notifications.quietHoursStartHour;
   const quietEnd = draft.notifications.quietHoursEndHour;
@@ -215,17 +297,46 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
         </SectionCard>
 
         <SectionCard icon={Bell} title="通知">
+          {notificationMessage === null ? null : (
+            <View style={styles.permissionNotice}>
+              <Text style={styles.permissionText}>{notificationMessage}</Text>
+              {notificationActionLabel === null ? null : (
+                <SecondaryButton
+                  label={notificationActionLabel}
+                  onPress={handleRequestNotificationAccess}
+                />
+              )}
+            </View>
+          )}
           <ToggleRow
             label="毎時通知"
-            description="1時間ごとに撮影を促す通知を受け取ります。"
-            value={draft.notifications.hourlyEnabled}
+            accessibilityLabel={notificationToggleAccessibilityLabel(
+              '毎時通知',
+              notificationDenied,
+            )}
+            description={
+              notificationDenied
+                ? '通知を許可すると、毎時00分に撮影を促す通知を予約します。'
+                : '1時間ごとに撮影を促す通知を受け取ります。'
+            }
+            value={hourlyValue}
+            disabled={notificationDenied}
             onChange={handleToggleHourly}
           />
           <Divider />
           <ToggleRow
             label="おやすみ時間"
-            description="設定した時間帯は通知を配信しません。"
-            value={draft.notifications.quietHoursEnabled}
+            accessibilityLabel={notificationToggleAccessibilityLabel(
+              'おやすみ時間',
+              notificationDenied,
+            )}
+            description={
+              notificationDenied
+                ? '通知を許可すると利用できます。設定した時間帯は通知を配信しません。'
+                : '設定した時間帯は通知を配信しません。'
+            }
+            value={quietHoursValue}
+            disabled={notificationDenied}
             onChange={handleToggleQuietHours}
           />
           <NumberStepper
@@ -248,9 +359,7 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
             onDecrease={() => handleStepField('quietHoursEndHour', -1)}
             onIncrease={() => handleStepField('quietHoursEndHour', 1)}
           />
-          <Text style={styles.sectionNote}>
-            通知の配信予約と権限の要求はこの画面では行いません。設定値のみを保存します。
-          </Text>
+          <Text style={styles.sectionNote}>おやすみ時間の開始と終了は、その時刻も停止に含みます。</Text>
         </SectionCard>
 
         <View style={styles.footer}>
@@ -263,7 +372,7 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
       <ConfirmModal
         visible={saveConfirmVisible}
         title="設定を保存しますか？"
-        message="文字設定は次の撮影から反映されます。通知の配信予約はまだ行われません。"
+        message={notificationSaveMessage(notificationDisplay)}
         confirmLabel="保存"
         onCancel={() => setSaveConfirmVisible(false)}
         onConfirm={handleConfirmSave}
@@ -363,6 +472,21 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: neo.inkMuted,
     fontFamily: 'FORMUDPGothic-Regular',
+  },
+  permissionNotice: {
+    gap: 10,
+    marginTop: 12,
+    padding: 12,
+    backgroundColor: neo.surfaceMuted,
+    borderWidth: 2,
+    borderColor: neo.ink,
+    borderRadius: 4,
+  },
+  permissionText: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: neo.ink,
+    fontFamily: 'FORMUDPGothic-Bold',
   },
   footer: {
     gap: 10,
