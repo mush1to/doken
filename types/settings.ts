@@ -14,3 +14,15 @@ export type TextOverlaySettings = {
   commentFontSize: number;
   textGap: number;
 };
+
+export type NotificationSettings = {
+  hourlyEnabled: boolean;
+  quietHoursEnabled: boolean;
+  quietHoursStartHour: number;
+  quietHoursEndHour: number;
+};
+
+export type AppSettings = {
+  textOverlay: TextOverlaySettings;
+  notifications: NotificationSettings;
+};

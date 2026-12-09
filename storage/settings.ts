@@ -1,9 +1,19 @@
 import { createMMKV, type MMKV } from 'react-native-mmkv';
 import {
+  normalizeNotificationSettings,
+  normalizeTextOverlaySettings,
+  type NotificationSettingsInput,
+  type TextOverlaySettingsInput,
+} from '../settings/settingsDraft';
+import {
   TEXT_OVERLAY_FONT_KEYS,
+  type AppSettings,
+  type NotificationSettings,
   type TextOverlayFont,
   type TextOverlaySettings,
 } from '../types/settings';
+
+export { isTextOverlayFont } from '../settings/settingsDraft';
 
 const SETTINGS_STORAGE_ID = 'doken.settings';
 
@@ -13,6 +23,13 @@ const TEXT_OVERLAY_SETTING_KEYS = {
   commentFont: 'textOverlay.commentFont',
   commentFontSize: 'textOverlay.commentFontSize',
   textGap: 'textOverlay.textGap',
+} as const;
+
+const NOTIFICATION_SETTING_KEYS = {
+  hourlyEnabled: 'notification.hourlyEnabled',
+  quietHoursEnabled: 'notification.quietHoursEnabled',
+  quietHoursStartHour: 'notification.quietHoursStartHour',
+  quietHoursEndHour: 'notification.quietHoursEndHour',
 } as const;
 
 let settingsStorage: MMKV | undefined;
@@ -67,50 +84,85 @@ export const DEFAULT_TEXT_OVERLAY_SETTINGS: TextOverlaySettings = {
   textGap: 0,
 };
 
-export function isTextOverlayFont(value: string | undefined): value is TextOverlayFont {
-  return TEXT_OVERLAY_FONT_KEYS.some((key) => key === value);
-}
+export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
+  hourlyEnabled: false,
+  quietHoursEnabled: false,
+  quietHoursStartHour: 22,
+  quietHoursEndHour: 7,
+};
 
-function readFontSizeSetting(key: string, fallback: number): number {
-  const value = getNumberSetting(key);
-
-  return value !== undefined && Number.isFinite(value) && value > 0 ? value : fallback;
-}
-
-function readGapSetting(key: string, fallback: number): number {
-  const value = getNumberSetting(key);
-
-  return value !== undefined && Number.isFinite(value) && value >= 0 ? value : fallback;
-}
-
-export function getTextOverlaySettings(): TextOverlaySettings {
-  const timeFont = getStringSetting(TEXT_OVERLAY_SETTING_KEYS.timeFont);
-  const commentFont = getStringSetting(TEXT_OVERLAY_SETTING_KEYS.commentFont);
-
+function readTextOverlaySettingsInput(): TextOverlaySettingsInput {
   return {
-    timeFont: isTextOverlayFont(timeFont) ? timeFont : DEFAULT_TEXT_OVERLAY_SETTINGS.timeFont,
-    timeFontSize: readFontSizeSetting(
-      TEXT_OVERLAY_SETTING_KEYS.timeFontSize,
-      DEFAULT_TEXT_OVERLAY_SETTINGS.timeFontSize,
-    ),
-    commentFont: isTextOverlayFont(commentFont)
-      ? commentFont
-      : DEFAULT_TEXT_OVERLAY_SETTINGS.commentFont,
-    commentFontSize: readFontSizeSetting(
-      TEXT_OVERLAY_SETTING_KEYS.commentFontSize,
-      DEFAULT_TEXT_OVERLAY_SETTINGS.commentFontSize,
-    ),
-    textGap: readGapSetting(
-      TEXT_OVERLAY_SETTING_KEYS.textGap,
-      DEFAULT_TEXT_OVERLAY_SETTINGS.textGap,
-    ),
+    timeFont: getStringSetting(TEXT_OVERLAY_SETTING_KEYS.timeFont),
+    timeFontSize: getNumberSetting(TEXT_OVERLAY_SETTING_KEYS.timeFontSize),
+    commentFont: getStringSetting(TEXT_OVERLAY_SETTING_KEYS.commentFont),
+    commentFontSize: getNumberSetting(TEXT_OVERLAY_SETTING_KEYS.commentFontSize),
+    textGap: getNumberSetting(TEXT_OVERLAY_SETTING_KEYS.textGap),
   };
 }
 
-export function setTextOverlaySettings(settings: TextOverlaySettings): void {
+function readNotificationSettingsInput(): NotificationSettingsInput {
+  return {
+    hourlyEnabled: getBooleanSetting(NOTIFICATION_SETTING_KEYS.hourlyEnabled),
+    quietHoursEnabled: getBooleanSetting(NOTIFICATION_SETTING_KEYS.quietHoursEnabled),
+    quietHoursStartHour: getNumberSetting(NOTIFICATION_SETTING_KEYS.quietHoursStartHour),
+    quietHoursEndHour: getNumberSetting(NOTIFICATION_SETTING_KEYS.quietHoursEndHour),
+  };
+}
+
+function writeTextOverlaySettings(settings: TextOverlaySettings): void {
   setStringSetting(TEXT_OVERLAY_SETTING_KEYS.timeFont, settings.timeFont);
   setNumberSetting(TEXT_OVERLAY_SETTING_KEYS.timeFontSize, settings.timeFontSize);
   setStringSetting(TEXT_OVERLAY_SETTING_KEYS.commentFont, settings.commentFont);
   setNumberSetting(TEXT_OVERLAY_SETTING_KEYS.commentFontSize, settings.commentFontSize);
   setNumberSetting(TEXT_OVERLAY_SETTING_KEYS.textGap, settings.textGap);
+}
+
+function writeNotificationSettings(settings: NotificationSettings): void {
+  setBooleanSetting(NOTIFICATION_SETTING_KEYS.hourlyEnabled, settings.hourlyEnabled);
+  setBooleanSetting(NOTIFICATION_SETTING_KEYS.quietHoursEnabled, settings.quietHoursEnabled);
+  setNumberSetting(NOTIFICATION_SETTING_KEYS.quietHoursStartHour, settings.quietHoursStartHour);
+  setNumberSetting(NOTIFICATION_SETTING_KEYS.quietHoursEndHour, settings.quietHoursEndHour);
+}
+
+export function getTextOverlaySettings(): TextOverlaySettings {
+  return normalizeTextOverlaySettings(
+    readTextOverlaySettingsInput(),
+    DEFAULT_TEXT_OVERLAY_SETTINGS,
+  );
+}
+
+export function getNotificationSettings(): NotificationSettings {
+  return normalizeNotificationSettings(
+    readNotificationSettingsInput(),
+    DEFAULT_NOTIFICATION_SETTINGS,
+  );
+}
+
+export function getAppSettings(): AppSettings {
+  return {
+    textOverlay: getTextOverlaySettings(),
+    notifications: getNotificationSettings(),
+  };
+}
+
+export function setTextOverlaySettings(settings: TextOverlaySettings): void {
+  writeTextOverlaySettings(
+    normalizeTextOverlaySettings(settings, DEFAULT_TEXT_OVERLAY_SETTINGS),
+  );
+}
+
+export function setNotificationSettings(settings: NotificationSettings): void {
+  writeNotificationSettings(
+    normalizeNotificationSettings(settings, DEFAULT_NOTIFICATION_SETTINGS),
+  );
+}
+
+export function setAppSettings(settings: AppSettings): void {
+  writeTextOverlaySettings(
+    normalizeTextOverlaySettings(settings.textOverlay, DEFAULT_TEXT_OVERLAY_SETTINGS),
+  );
+  writeNotificationSettings(
+    normalizeNotificationSettings(settings.notifications, DEFAULT_NOTIFICATION_SETTINGS),
+  );
 }
