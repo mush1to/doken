@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import type { SelectionClip, TargetDayOffset } from '../export/exportTypes';
 import type { ExportFormatDraft } from '../export/exportChoices';
+import type { ExportModalAction } from '../export/exportProgressCopy';
 import type { LucideIcon } from 'lucide-react-native';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -23,6 +24,7 @@ import Layers from 'lucide-react-native/icons/layers';
 import Ratio from 'lucide-react-native/icons/ratio';
 import ChoiceGroup from '../components/export/ChoiceGroup';
 import ExportClipRow from '../components/export/ExportClipRow';
+import ExportProgressModal from '../components/export/ExportProgressModal';
 import TargetDaySelector from '../components/export/TargetDaySelector';
 import ConfirmModal from '../components/ConfirmModal';
 import HeaderBar from '../components/ui/HeaderBar';
@@ -36,7 +38,6 @@ import {
   buildExportConfirmMessage,
   EXPORT_EMPTY_DAY_NOTICE,
   EXPORT_EMPTY_SELECTION_NOTICE,
-  EXPORT_PENDING_NOTICE,
   formatExportDuration,
 } from '../export/exportCopy';
 import { loadSelectionSnapshot } from '../export/exportData';
@@ -56,7 +57,15 @@ import {
   withToggleClip,
   type ExportScreenState,
 } from '../export/exportScreenState';
+import { isRunActive } from '../export/exportRunState';
+import { resolveExportModalView } from '../export/exportProgressCopy';
+import { EXPORT_SAVE_UNLINKED_NOTICE } from '../export/exportSave';
+import { readSaveFileFn } from '../export/exportSaveNative';
+import { buildExportSaveFileName, runExportSave } from '../export/exportSave';
 import { describeClipMix, summarizeSelection } from '../export/exportSelection';
+import { useExportAppState } from '../export/useExportAppState';
+import { cleanupWhenIdle } from '../export/exportStartup';
+import { getExportRunner, useExportRun } from '../export/useExportRun';
 import { neo } from '../theme/colors';
 import { SHADOW_CARD, SHADOW_STICKER } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
@@ -121,15 +130,21 @@ const createInitialExportView = () => {
 };
 
 export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
+  useExportAppState();
+
   const insets = useSafeAreaInsets();
   const [status, setStatus] = useState<LoadStatus>('loading');
   const [initial] = useState(createInitialExportView);
   const [state, setState] = useState<ExportScreenState>(initial.state);
   const [dayIds, setDayIds] = useState(initial.dayIds);
   const [confirmVisible, setConfirmVisible] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [cancelConfirmVisible, setCancelConfirmVisible] = useState(false);
+  const [clockMs, setClockMs] = useState(readLocalNow);
   const requestRef = useRef(0);
   const targetDayRef = useRef<TargetDayOffset>(DEFAULT_TARGET_DAY);
+  const run = useExportRun();
+  const runActive = isRunActive(run);
+  const modalView = resolveExportModalView(run, clockMs);
 
   const load = useCallback(async (targetDay: TargetDayOffset) => {
     const nowMs = readLocalNow();
@@ -142,7 +157,6 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
     setDayIds(ids);
     setState((current) => withTargetDay(current, targetDay, nowMs));
     setStatus('loading');
-    setNotice(null);
 
     try {
       const snapshot = await loadSelectionSnapshot(dayId);
@@ -170,8 +184,21 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
   useFocusEffect(
     useCallback(() => {
       void load(targetDayRef.current);
+      void cleanupWhenIdle();
     }, [load]),
   );
+
+  useEffect(() => {
+    if (!runActive) {
+      return;
+    }
+
+    setClockMs(readLocalNow());
+
+    const handle = setInterval(() => setClockMs(readLocalNow()), 500);
+
+    return () => clearInterval(handle);
+  }, [runActive]);
 
   const choiceState = readChoiceState(state);
   const summary = summarizeSelection(state.clips, state.selectedIds);
@@ -209,14 +236,72 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
 
     const next = buildExportRequest(state.dayId, state.clips, state.selectedIds, state.format);
 
-    if (!canStartExport(next)) {
+    if (next === null || !canStartExport(next)) {
       Alert.alert('書き出せません', EXPORT_EMPTY_SELECTION_NOTICE);
 
       return;
     }
 
-    setNotice(EXPORT_PENDING_NOTICE);
+    setClockMs(readLocalNow());
+    getExportRunner().begin(next);
   }, [state.clips, state.dayId, state.format, state.selectedIds]);
+
+  const handleCloseRun = useCallback(() => {
+    getExportRunner().reset();
+  }, []);
+
+  const handleSaveRun = useCallback(() => {
+    if (run.phase !== 'succeeded') {
+      return;
+    }
+
+    const save = readSaveFileFn();
+
+    if (save === null) {
+      Alert.alert('保存できません', EXPORT_SAVE_UNLINKED_NOTICE);
+
+      return;
+    }
+
+    const active = getExportRunner();
+    const fileName = buildExportSaveFileName(run.request.dayId);
+
+    active.startSave();
+
+    void runExportSave(save, run.result.outputPath, fileName).then((outcome) => {
+      active.endSave(
+        outcome.kind === 'saved'
+          ? { phase: 'saved', fileName: outcome.fileName }
+          : { phase: outcome.kind, message: outcome.message },
+      );
+    });
+  }, [run]);
+
+  const handleModalAction = useCallback(
+    (action: ExportModalAction) => {
+      if (action === 'cancel') {
+        setCancelConfirmVisible(true);
+
+        return;
+      }
+
+      if (action === 'retry') {
+        setClockMs(readLocalNow());
+        getExportRunner().retry();
+
+        return;
+      }
+
+      if (action === 'save') {
+        handleSaveRun();
+
+        return;
+      }
+
+      handleCloseRun();
+    },
+    [handleCloseRun, handleSaveRun],
+  );
 
   return (
     <View style={styles.container}>
@@ -337,23 +422,19 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
           </View>
         </SectionCard>
 
-        {notice === null ? null : (
-          <View style={styles.notice}>
-            <Text style={styles.noticeText}>{notice}</Text>
-          </View>
-        )}
-
         <View style={styles.footer}>
           <PrimaryButton
             label="書き出す"
             icon={Download}
-            disabled={!canExport}
+            disabled={!canExport || runActive}
             onPress={() => setConfirmVisible(true)}
           />
           <Text style={styles.footerNote}>
-            {canExport
-              ? `${summary.selectedCount}件を1本に結合します。`
-              : EXPORT_EMPTY_SELECTION_NOTICE}
+            {runActive
+              ? '書き出しの進捗はモーダルで確認できます。'
+              : canExport
+                ? `${summary.selectedCount}件を1本に結合します。`
+                : EXPORT_EMPTY_SELECTION_NOTICE}
           </Text>
         </View>
       </ScrollView>
@@ -364,6 +445,20 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
         confirmLabel="開始する"
         onCancel={() => setConfirmVisible(false)}
         onConfirm={handleConfirmExport}
+      />
+      <ExportProgressModal view={modalView} onAction={handleModalAction} />
+      <ConfirmModal
+        visible={cancelConfirmVisible}
+        title="書き出しを中止しますか？"
+        message="ここまでの変換は破棄されます。完成した動画と録画クリップは残ります。"
+        cancelLabel="続ける"
+        confirmLabel="中止する"
+        confirmTone="danger"
+        onCancel={() => setCancelConfirmVisible(false)}
+        onConfirm={() => {
+          setCancelConfirmVisible(false);
+          getExportRunner().cancel();
+        }}
       />
     </View>
   );
@@ -495,21 +590,6 @@ const styles = StyleSheet.create({
     color: neo.ink,
     fontFamily: 'FORMUDPGothic-Bold',
     textAlign: 'right',
-  },
-  notice: {
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    backgroundColor: neo.mint,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
-    boxShadow: SHADOW_STICKER,
-  },
-  noticeText: {
-    fontSize: 13,
-    lineHeight: 20,
-    color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
   },
   footer: {
     gap: 10,

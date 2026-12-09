@@ -1,9 +1,6 @@
 import type { ExportRequest } from './exportTypes';
 import { splitDurationMs } from '../utils/duration';
 
-export const EXPORT_PENDING_NOTICE =
-  '選んだ内容を受け取りました。結合とエンコードは次の実装で接続します。';
-
 export const EXPORT_EMPTY_SELECTION_NOTICE = 'クリップを1件以上選ぶと書き出せます';
 
 export const EXPORT_EMPTY_DAY_NOTICE = 'この日の録画はありません';

@@ -10,6 +10,7 @@ import ExportScreen from './screens/ExportScreen';
 import HomeScreen from './screens/HomeScreen';
 import PreviewScreen from './screens/PreviewScreen';
 import SettingsScreen from './screens/SettingsScreen';
+import { useExportStartup } from './export/useExportStartup';
 import { useNotificationScheduler } from './hooks/useNotificationScheduler';
 import { neo } from './theme/colors';
 
@@ -29,6 +30,7 @@ const navigationTheme = {
 
 export default function App() {
   useNotificationScheduler();
+  useExportStartup();
 
   return (
     <SafeAreaProvider>

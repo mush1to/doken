@@ -1,0 +1,22 @@
+{
+  "name": "doken-save",
+  "version": "0.1.0",
+  "description": "Copies an exported video to a location the user picks with the Android system file picker",
+  "homepage": "https://github.com/mush1to/doken",
+  "license": "ISC",
+  "author": "mush1to",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "peerDependencies": {
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "DokenSaveSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "com.doken.save"
+    }
+  }
+}
