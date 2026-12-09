@@ -3,14 +3,9 @@ import type { SelectionClip } from '../../export/exportTypes';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Check from 'lucide-react-native/icons/check';
 import { formatClipClock, formatClipLength } from '../../dayDetail/dayDetailClips';
+import { formatClipFormat } from '../../export/exportCopy';
 import { neo } from '../../theme/colors';
 import { SHADOW_PRESSED, SHADOW_STICKER } from '../../theme/shadows';
-
-function formatFormat(clip: SelectionClip): string {
-  return clip.format === null
-    ? '解像度・fps 不明'
-    : `${clip.format.width}×${clip.format.height} / ${clip.format.fps}fps`;
-}
 
 type Props = {
   clip: SelectionClip;
@@ -41,7 +36,7 @@ export default function ExportClipRow({ clip, index, total, selected, onToggle }
           <Text style={styles.timeText}>{formatClipClock(clip.startedAt)}</Text>
           <Text style={styles.lengthText}>{formatClipLength(clip.durationMs)}</Text>
         </View>
-        <Text style={styles.formatText}>{formatFormat(clip)}</Text>
+        <Text style={styles.formatText}>{formatClipFormat(clip.format)}</Text>
       </View>
       <Text style={styles.orderText}>
         {index + 1}/{total}

@@ -82,7 +82,7 @@ internal object CfrVerifier {
     return if (index >= clipCount) clipCount - 1 else if (index < 0) 0 else index
   }
 
-  private const val MIN_FRAMES = 3
+  private const val MIN_FRAMES = 1
   private const val MIN_TOLERANCE_US = 1_000L
   private const val MAX_TOLERANCE_US = 8_000L
 }

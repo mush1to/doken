@@ -1,4 +1,5 @@
 import type { ClipFormat, SelectionClip } from './exportTypes';
+import { formatFrameRate } from './exportCopy';
 
 export type ClipMix = {
   resolutionMixed: boolean;
@@ -36,10 +37,6 @@ export function isValidClipFormat(format: ClipFormat | null): format is ClipForm
     isPositiveFinite(format.height) &&
     isPositiveFinite(format.fps)
   );
-}
-
-function formatFrameRate(fps: number): string {
-  return `${Math.round(fps * 100) / 100}fps`;
 }
 
 export function compareClips(left: SelectionClip, right: SelectionClip): number {

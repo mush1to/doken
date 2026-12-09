@@ -139,13 +139,15 @@ internal object PtsNormalizer {
       val droppedVideoSamples: Int,
   )
 
+  data class EmitOutcome(val written: Int, val error: RuntimeException?)
+
   fun <F> normalize(
       source: SampleSource<F>,
       sink: SampleSink<F>,
       plan: CfrContract.Plan,
   ): Result {
     if (plan.fps <= 0 || plan.frameCount <= 0) {
-      return failure(INVALID_PLAN)
+      return fail(INVALID_PLAN, plan, null, "")
     }
 
     val outputTracks = HashMap<Int, Int>()
@@ -154,7 +156,7 @@ internal object PtsNormalizer {
       val kind = try {
         trackKind(source, index)
       } catch (error: RuntimeException) {
-        return failure(SOURCE_FORMAT_FAILED)
+        return fail(SOURCE_FORMAT_FAILED, plan, error, "track=" + index)
       }
 
       if (kind == TrackKind.OTHER) {
@@ -164,20 +166,20 @@ internal object PtsNormalizer {
       val format = try {
         source.formatAt(index)
       } catch (error: RuntimeException) {
-        return failure(SOURCE_FORMAT_FAILED)
+        return fail(SOURCE_FORMAT_FAILED, plan, error, "track=" + index)
       }
 
       val destination = try {
         sink.addTrack(format)
       } catch (error: RuntimeException) {
-        return failure(SINK_TRACK_FAILED)
+        return fail(SINK_TRACK_FAILED, plan, error, "track=" + index)
       }
 
       outputTracks[index] = destination
     }
 
     if (outputTracks.isEmpty()) {
-      return failure(NO_MEDIA_TRACKS)
+      return fail(NO_MEDIA_TRACKS, plan, null, "tracks=" + source.trackCount)
     }
 
     for (index in 0 until source.trackCount) {
@@ -187,7 +189,7 @@ internal object PtsNormalizer {
     try {
       sink.start()
     } catch (error: RuntimeException) {
-      return failure(SINK_START_FAILED)
+      return fail(SINK_START_FAILED, plan, error, "tracks=" + outputTracks.size)
     }
 
     val buffer = ByteBuffer.allocate(BUFFER_BYTES)
@@ -200,6 +202,8 @@ internal object PtsNormalizer {
     var audioEndUs = 0L
     var sourceVideoSamples = 0
     var failureReason: String? = null
+    var writeError: RuntimeException? = null
+    var writeNote = ""
 
     while (true) {
       buffer.clear()
@@ -225,6 +229,8 @@ internal object PtsNormalizer {
         trackKind(source, sample.trackIndex)
       } catch (error: RuntimeException) {
         failureReason = SOURCE_FORMAT_FAILED
+        writeError = error
+        writeNote = "track=" + sample.trackIndex
         break
       }
 
@@ -237,6 +243,11 @@ internal object PtsNormalizer {
           sink.write(destination, buffer, sample)
         } catch (error: RuntimeException) {
           failureReason = SINK_WRITE_FAILED + ":audio"
+          writeError = error
+          writeNote =
+              "audio=" + audioSamples + ":emitted=" + emitted +
+                  ":pts=" + sample.presentationTimeUs + ":size=" + sample.size +
+                  ":flags=" + sample.flags + ":track=" + destination
           break
         }
 
@@ -256,6 +267,9 @@ internal object PtsNormalizer {
 
       if (bytes == null) {
         failureReason = SAMPLE_UNREADABLE
+        writeNote =
+            "size=" + sample.size + ":capacity=" + buffer.capacity() +
+                ":pts=" + sample.presentationTimeUs
         break
       }
 
@@ -264,12 +278,17 @@ internal object PtsNormalizer {
       if (previous != null) {
         val written = emit(previous, heldFlags, plan, emitted, sample.presentationTimeUs, sink, videoDestination)
 
-        if (written < 0) {
+        if (written.error != null) {
           failureReason = SINK_WRITE_FAILED + ":video"
+          writeError = written.error
+          writeNote =
+              "emitted=" + emitted + ":sourceVideo=" + sourceVideoSamples +
+                  ":nextUs=" + sample.presentationTimeUs + ":size=" + previous.size +
+                  ":flags=" + heldFlags + ":track=" + videoDestination
           break
         }
 
-        emitted += written
+        emitted += written.written
       }
 
       held = bytes
@@ -285,16 +304,22 @@ internal object PtsNormalizer {
         val written =
             emit(last, heldFlags, plan, emitted, Long.MAX_VALUE, sink, videoDestination)
 
-        if (written < 0) {
+        if (written.error != null) {
           failureReason = SINK_WRITE_FAILED + ":tail"
+          writeError = written.error
+          writeNote =
+              "emitted=" + emitted + ":size=" + last.size + ":flags=" + heldFlags +
+                  ":track=" + videoDestination
         } else {
-          emitted += written
+          emitted += written.written
         }
       }
     }
 
     if (failureReason == null && emitted < plan.frameCount) {
       failureReason = TAIL_NOT_EMITTED + ":" + emitted + ":" + plan.frameCount
+      writeNote =
+          "emitted=" + emitted + ":sourceVideo=" + sourceVideoSamples + ":audio=" + audioSamples
     }
 
     if (failureReason == null) {
@@ -302,13 +327,15 @@ internal object PtsNormalizer {
         sink.stop()
       } catch (error: RuntimeException) {
         failureReason = SINK_STOP_FAILED
+        writeError = error
+        writeNote = "emitted=" + emitted + ":audio=" + audioSamples
       }
     } else {
       runCatching { sink.stop() }
     }
 
     if (failureReason != null) {
-      return failure(failureReason)
+      return fail(failureReason, plan, writeError, writeNote)
     }
 
     return Result(
@@ -333,7 +360,7 @@ internal object PtsNormalizer {
       untilUs: Long,
       sink: SampleSink<F>,
       trackIndex: Int,
-  ): Int {
+  ): EmitOutcome {
     var written = 0
     var index = from
 
@@ -349,14 +376,14 @@ internal object PtsNormalizer {
       try {
         sink.write(trackIndex, ByteBuffer.wrap(bytes), sample)
       } catch (error: RuntimeException) {
-        return -1
+        return EmitOutcome(written, error)
       }
 
       written += 1
       index += 1
     }
 
-    return written
+    return EmitOutcome(written, null)
   }
 
   private enum class TrackKind { VIDEO, AUDIO, OTHER }
@@ -380,6 +407,24 @@ internal object PtsNormalizer {
     buffer.get(bytes)
 
     return bytes
+  }
+
+  private fun fail(
+      reason: String,
+      plan: CfrContract.Plan,
+      error: RuntimeException?,
+      note: String,
+  ): Result {
+    val detailed = if (note.isEmpty()) reason else reason + ":" + note
+
+    ExportDiagnostics.warn(
+        "pts-normalize branch=$reason fps=${plan.fps} frames=${plan.frameCount}" +
+            " intervalUs=${plan.intervalUs} startUs=${plan.startUs}" +
+            " error=${error?.javaClass?.simpleName ?: ""}" +
+            " message=${error?.message ?: ""} note=$note",
+    )
+
+    return failure(detailed)
   }
 
   private fun failure(reason: String): Result =

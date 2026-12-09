@@ -50,6 +50,7 @@ const FAILURE_PREFIXES: readonly { prefix: string; kind: ExportFailureKind }[] =
   { prefix: 'output-commit-failed', kind: 'output-unavailable' },
   { prefix: 'output-unavailable', kind: 'output-unavailable' },
   { prefix: 'encode-output-missing', kind: 'encode-missing' },
+  { prefix: 'encode-output-empty', kind: 'encode-missing' },
   { prefix: 'export-error', kind: 'encode-failed' },
   { prefix: 'finish-failed', kind: 'encode-failed' },
   { prefix: 'start-failed', kind: 'encode-failed' },
@@ -83,7 +84,7 @@ export function classifyExportFailure(reason: string): ExportFailureKind {
 export function readExportFailure(reason: string): ExportFailureDescription {
   const kind = classifyExportFailure(reason);
 
-  return { kind, message: FAILURE_MESSAGES[kind] };
+  return { kind, message: FAILURE_MESSAGES[kind], reason };
 }
 
 export function isExportBusyReason(reason: string): boolean {
@@ -107,20 +108,21 @@ export function readNativeErrorCode(error: unknown): string {
 export type ExportFailureDescription = {
   kind: ExportFailureKind;
   message: string;
+  reason: string;
 };
 
 export function readExportStartFailure(error: unknown): ExportFailureDescription {
   const code = readNativeErrorCode(error);
+  const message = error instanceof Error ? error.message : '';
+  const reason = message.length > 0 ? message : code;
 
   if (isExportBusyReason(code)) {
-    return { kind: 'busy', message: EXPORT_BUSY_NOTICE };
+    return { kind: 'busy', message: EXPORT_BUSY_NOTICE, reason };
   }
-
-  const message = error instanceof Error ? error.message : '';
 
   if (message.includes('not linked')) {
-    return { kind: 'unknown', message: EXPORT_UNLINKED_NOTICE };
+    return { kind: 'unknown', message: EXPORT_UNLINKED_NOTICE, reason };
   }
 
-  return { kind: 'unknown', message: EXPORT_FAILURE_FALLBACK };
+  return { kind: 'unknown', message: EXPORT_FAILURE_FALLBACK, reason };
 }

@@ -115,12 +115,22 @@ internal class ExportJob(
       return
     }
 
+    ExportDiagnostics.warn(
+        "encode-start job=${plan.jobId} intermediate=${plan.intermediatePath}" +
+            " fps=${plan.fps} size=${plan.width}x${plan.height}" +
+            " clips=${plan.clips.size} encoder=${plan.encoderName}" +
+            " clipPaths=${plan.clips.joinToString(separator = ",") { it.path }}",
+    )
+
     try {
       val built = buildTransformer()
 
       transformer = built
       built.start(buildComposition(), plan.intermediatePath)
     } catch (error: Throwable) {
+      ExportDiagnostics.warn(
+          "encode-start-failed error=${error.javaClass.simpleName} message=${error.message}",
+      )
       finishOnce(failure(REASON_START_FAILED + (error.message ?: "")))
       return
     }
@@ -210,6 +220,21 @@ internal class ExportJob(
       )
 
   private fun onEncoded() {
+    val intermediateBytes = ExportDiagnostics.bytesOf(plan.intermediatePath)
+
+    ExportDiagnostics.warn(
+        "encode-completed job=${plan.jobId} intermediate=${plan.intermediatePath}" +
+            " bytes=$intermediateBytes" +
+            " modifiedAt=${ExportDiagnostics.modifiedAtOf(plan.intermediatePath)}" +
+            " fps=${plan.fps} size=${plan.width}x${plan.height}",
+    )
+
+    if (intermediateBytes <= 0L) {
+      finishOnce(failure(REASON_ENCODE_EMPTY))
+
+      return
+    }
+
     val outcome =
         ExportFinisher.finish(
             input =
@@ -278,7 +303,7 @@ internal class ExportJob(
   private fun failure(reason: String): Outcome =
       Outcome(
           ok = false,
-          reason = reason,
+          reason = failureReason(reason),
           outputPath = "",
           frameCount = 0,
           fps = plan.fps,
@@ -287,6 +312,14 @@ internal class ExportJob(
           resolutionFallback = plan.resolutionFallback,
           encoderFallback = plan.encoderFallback,
       )
+
+  private fun failureReason(reason: String): String =
+      if (ExportDiagnostics.ENABLED) {
+        reason + ":" + ExportFinisher.INTERMEDIATE_MARKER +
+            ExportDiagnostics.bytesOf(plan.intermediatePath)
+      } else {
+        reason
+      }
 
   private fun deleteQuietly(file: File) {
     if (file.exists()) {
@@ -297,6 +330,7 @@ internal class ExportJob(
   companion object {
     const val REASON_NO_CLIPS = "no-clips"
     const val REASON_START_FAILED = "start-failed:"
+    const val REASON_ENCODE_EMPTY = "encode-output-empty"
     const val REASON_EXPORT_ERROR = "export-error:"
     const val REASON_CANCELLED = "cancelled"
     const val REASON_ENCODE_MISSING = "encode-output-missing"

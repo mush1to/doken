@@ -42,6 +42,12 @@ internal class TrackScanner private constructor(
     val video = collect(videoTrackIndex)
     val audio = collect(audioTrackIndex)
 
+    ExportDiagnostics.warn(
+        "track-scan videoTrack=$videoTrackIndex audioTrack=$audioTrackIndex" +
+            " videoSamples=${video.size} audioSamples=${audio.size}" +
+            " firstUs=${video.firstOrNull() ?: -1} lastUs=${video.lastOrNull() ?: -1}",
+    )
+
     return TrackScan.Result(
         videoTrackIndex = videoTrackIndex,
         audioTrackIndex = audioTrackIndex,
@@ -56,6 +62,7 @@ internal class TrackScanner private constructor(
     }
 
     extractor.selectTrack(trackIndex)
+    extractor.seekTo(0L, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
 
     val times = ArrayList<Long>()
 
@@ -66,12 +73,16 @@ internal class TrackScanner private constructor(
         break
       }
 
-      times.add(sampleTime)
+      if (extractor.sampleTrackIndex == trackIndex) {
+        times.add(sampleTime)
+      }
 
       if (!extractor.advance()) {
         break
       }
     }
+
+    extractor.unselectTrack(trackIndex)
 
     return times
   }
@@ -87,6 +98,12 @@ internal class TrackScanner private constructor(
       val extractor = MediaExtractor()
 
       extractor.setDataSource(path)
+
+      val mimes = (0 until extractor.trackCount).map { index ->
+        extractor.getTrackFormat(index).getString(MediaFormat.KEY_MIME) ?: "null"
+      }
+
+      ExportDiagnostics.warn("track-scan-open path=$path tracks=${extractor.trackCount} mimes=$mimes")
 
       return TrackScanner(
           extractor = extractor,
@@ -177,8 +194,13 @@ internal class MuxerSampleSink(path: String) : SampleSink<MediaFormat> {
   private val muxer = MediaMuxer(path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
   private var started = false
 
-  override fun addTrack(format: MediaFormat): Int =
-      muxer.addTrack(CopyFormats.withCodecConfig(format))
+  override fun addTrack(format: MediaFormat): Int {
+    val copy = CopyFormats.withCodecConfig(format)
+
+    ExportDiagnostics.warn("muxer addTrack format=$copy")
+
+    return muxer.addTrack(copy)
+  }
 
   override fun start() {
     muxer.start()
@@ -191,11 +213,26 @@ internal class MuxerSampleSink(path: String) : SampleSink<MediaFormat> {
     }
 
     val info = MediaCodec.BufferInfo()
+    val flags = sample.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME
 
     buffer.position(0)
     buffer.limit(sample.size)
-    info.set(0, sample.size, sample.presentationTimeUs, sample.flags)
-    muxer.writeSampleData(trackIndex, buffer, info)
+    info.set(0, sample.size, sample.presentationTimeUs, flags)
+
+    try {
+      muxer.writeSampleData(trackIndex, buffer, info)
+    } catch (error: IllegalArgumentException) {
+      ExportDiagnostics.warn(
+          "muxer write-retry track=$trackIndex flags=$flags sourceFlags=${sample.flags}" +
+              " pts=${sample.presentationTimeUs} size=${sample.size}" +
+              " error=${error.javaClass.simpleName} message=${error.message}",
+      )
+
+      buffer.position(0)
+      buffer.limit(sample.size)
+      info.set(0, sample.size, sample.presentationTimeUs, 0)
+      muxer.writeSampleData(trackIndex, buffer, info)
+    }
   }
 
   override fun stop() {

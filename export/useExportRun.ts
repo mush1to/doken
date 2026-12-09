@@ -2,7 +2,7 @@ import type { ExportRunState } from './exportRunState';
 
 import { useEffect, useState } from 'react';
 import { cleanupExportLeftovers } from './exportCleanup';
-import { getExportJournal } from './exportJournalStorage';
+import { getExportJournal, saveLastFailureReason } from './exportJournalStorage';
 import { createExportRunner, type ExportRunner } from './exportRunner';
 import { exportRuntime } from './exportRuntime';
 
@@ -14,6 +14,7 @@ export function getExportRunner(): ExportRunner {
     cancel: exportRuntime.cancel,
     subscribe: exportRuntime.subscribe,
     journal: getExportJournal(),
+    recordFailure: saveLastFailureReason,
     cleanup: () => {
       void cleanupExportLeftovers().catch(() => undefined);
     },

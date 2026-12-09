@@ -162,7 +162,15 @@ class DokenExportService : Service() {
     activeTarget = null
 
     if (plan != null) {
-      deleteQuietly(plan.intermediatePath)
+      ExportDiagnostics.warn(
+          "service-finish job=${plan.jobId} intermediate=${plan.intermediatePath}" +
+              " bytes=${ExportDiagnostics.bytesOf(plan.intermediatePath)}" +
+              " keepIntermediate=${ExportDiagnostics.KEEP_INTERMEDIATE}",
+      )
+
+      if (!ExportDiagnostics.KEEP_INTERMEDIATE) {
+        deleteQuietly(plan.intermediatePath)
+      }
     }
 
     val ok = outcome?.ok == true && failureReason == null
@@ -171,6 +179,8 @@ class DokenExportService : Service() {
       target?.release()
 
       val reason = failureReason ?: outcome?.reason ?: REASON_FAILED
+
+      ExportDiagnostics.warn("service-failure job=${surface.jobId} reason=$reason")
 
       ExportBridge.complete(failureOutcome(surface, reason))
       notifyFailure(reason)

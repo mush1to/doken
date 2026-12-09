@@ -1,9 +1,21 @@
-import type { ExportRequest } from './exportTypes';
+import type { ClipFormat, ExportRequest } from './exportTypes';
 import { splitDurationMs } from '../utils/duration';
 
 export const EXPORT_EMPTY_SELECTION_NOTICE = 'クリップを1件以上選ぶと書き出せます';
 
 export const EXPORT_EMPTY_DAY_NOTICE = 'この日の録画はありません';
+
+export function formatFrameRate(fps: number): string {
+  return `${Math.round(fps * 100) / 100}fps`;
+}
+
+export function formatClipFormat(format: ClipFormat | null): string {
+  if (format === null) {
+    return '解像度・fps 不明';
+  }
+
+  return `${format.width}×${format.height} / ${formatFrameRate(format.fps)}`;
+}
 
 export function formatExportDuration(durationMs: number): string {
   const duration = splitDurationMs(durationMs);
@@ -30,7 +42,9 @@ export function describeFrameRateChoice(request: ExportRequest): string {
     return request.frameRate.choice;
   }
 
-  return request.frameRate.fps > 0 ? `オリジナル（${request.frameRate.fps}fps）` : 'オリジナル';
+  return request.frameRate.fps > 0
+    ? `オリジナル（${formatFrameRate(request.frameRate.fps)}）`
+    : 'オリジナル';
 }
 
 export function buildExportConfirmMessage(request: ExportRequest): string {
