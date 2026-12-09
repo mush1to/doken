@@ -5,6 +5,7 @@ export type ExportClipInput = {
   path: string;
   timeLabel: string;
   comment: string;
+  isMuted: boolean;
 };
 
 export type ExportLayoutInput = {

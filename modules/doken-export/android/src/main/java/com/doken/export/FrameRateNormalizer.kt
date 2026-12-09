@@ -25,7 +25,7 @@ internal object FrameRateNormalizer {
 
     val scan = try {
       TrackScanner.scanOf(sourcePath)
-    } catch (error: RuntimeException) {
+    } catch (error: Exception) {
       return failure(SCAN_FAILED + ":" + error.javaClass.simpleName, null, null)
     }
 
@@ -37,13 +37,13 @@ internal object FrameRateNormalizer {
 
     val source = try {
       ExtractorSampleSource.open(sourcePath, scan)
-    } catch (error: RuntimeException) {
+    } catch (error: Exception) {
       return failure(SCAN_FAILED + ":" + error.javaClass.simpleName, plan, scan)
     }
 
     val sink = try {
       MuxerSampleSink(destinationPath)
-    } catch (error: RuntimeException) {
+    } catch (error: Exception) {
       source.release()
 
       return failure(SINK_OPEN_FAILED + ":" + error.javaClass.simpleName, plan, scan)
@@ -51,7 +51,7 @@ internal object FrameRateNormalizer {
 
     val normalized = try {
       PtsNormalizer.normalize(source, sink, plan)
-    } catch (error: RuntimeException) {
+    } catch (error: Exception) {
       PtsNormalizer.Result(false, NORMALIZE_FAILED + ":" + error.javaClass.simpleName, 0, 0, 0L, 0L, 0L, 0L, 0, 0)
     } finally {
       sink.release()

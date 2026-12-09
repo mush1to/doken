@@ -152,6 +152,7 @@ export function buildExportClips(sources: readonly ExportClipSource[]): ExportCl
     path: source.path,
     timeLabel: formatClipClock(source.recording.startedAt),
     comment: source.recording.comment,
+    isMuted: source.recording.isMuted,
   }));
 }
 

@@ -1,10 +1,7 @@
 package com.doken.export
 
 import android.content.Context
-import android.media.MediaExtractor
 import android.net.Uri
-import android.os.Handler
-import android.os.Looper
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -36,7 +33,12 @@ internal class ExportJob(
   val jobId: String
     get() = plan.jobId
 
-  data class Clip(val path: String, val timeLabel: String, val comment: String)
+  data class Clip(
+      val path: String,
+      val timeLabel: String,
+      val comment: String,
+      val isMuted: Boolean,
+  )
 
   data class Plan(
       val jobId: String,
@@ -65,13 +67,14 @@ internal class ExportJob(
       val encoderFallback: String,
   )
 
-  private val mainHandler = Handler(Looper.getMainLooper())
+  private val dispatcher = ExportDispatcher.onMainThread()
   private val finished = AtomicBoolean(false)
   private val cancelled = AtomicBoolean(false)
   private val progressHolder = ProgressHolder()
   private val fonts = FontCatalog(context.assets)
 
-  private var transformer: Transformer? = null
+  @Volatile private var transformer: Transformer? = null
+
   private var lastPercent = -1
 
   private val progressTicker = object : Runnable {
@@ -81,7 +84,7 @@ internal class ExportJob(
       }
 
       publishProgress()
-      mainHandler.postDelayed(this, PROGRESS_INTERVAL_MS)
+      dispatcher.runDelayed(this, PROGRESS_INTERVAL_MS)
     }
   }
 
@@ -96,23 +99,33 @@ internal class ExportJob(
     intermediate.parentFile?.mkdirs()
     deleteQuietly(intermediate)
 
-    try {
-      transformer = buildTransformer()
-      transformer?.start(buildComposition(), plan.intermediatePath)
-    } catch (exception: RuntimeException) {
-      finishOnce(failure(REASON_START_FAILED + (exception.message ?: "")))
-      return
-    }
-
-    mainHandler.postDelayed(progressTicker, PROGRESS_INTERVAL_MS)
+    dispatcher.run { beginEncoding() }
   }
 
   fun cancel() {
     cancelled.set(true)
-    mainHandler.post {
+    dispatcher.run {
       runCatching { transformer?.cancel() }
       finishOnce(failure(REASON_CANCELLED))
     }
+  }
+
+  private fun beginEncoding() {
+    if (finished.get()) {
+      return
+    }
+
+    try {
+      val built = buildTransformer()
+
+      transformer = built
+      built.start(buildComposition(), plan.intermediatePath)
+    } catch (error: Throwable) {
+      finishOnce(failure(REASON_START_FAILED + (error.message ?: "")))
+      return
+    }
+
+    dispatcher.runDelayed(progressTicker, PROGRESS_INTERVAL_MS)
   }
 
   private fun buildTransformer(): Transformer {
@@ -127,6 +140,7 @@ internal class ExportJob(
         .setVideoMimeType(MimeTypes.VIDEO_H264)
         .setAudioMimeType(MimeTypes.AUDIO_AAC)
         .setEncoderFactory(encoderFactory)
+        .setLooper(dispatcher.looper)
         .addListener(
             object : Transformer.Listener {
               override fun onCompleted(composition: Composition, exportResult: ExportResult) {
@@ -181,7 +195,7 @@ internal class ExportJob(
     return EditedMediaItem.Builder(mediaItem)
         .setEffects(
             Effects(
-                emptyList(),
+                SilentAudioProcessor.forClip(clip.isMuted),
                 listOf(buildResolutionEffect(), OverlayEffect(overlays)),
             ),
         )
@@ -196,64 +210,27 @@ internal class ExportJob(
       )
 
   private fun onEncoded() {
-    if (cancelled.get()) {
-      finishOnce(failure(REASON_CANCELLED))
-      return
-    }
+    val outcome =
+        ExportFinisher.finish(
+            input =
+                ExportFinisher.Input(
+                    intermediatePath = plan.intermediatePath,
+                    fps = plan.fps,
+                    width = plan.width,
+                    height = plan.height,
+                    resolutionFallback = plan.resolutionFallback,
+                    encoderFallback = plan.encoderFallback,
+                ),
+            target = target,
+            hooks =
+                ExportFinisher.Hooks(
+                    onEncodedProgress = { postProgress(PROGRESS_ENCODED, plan.clips.size - 1) },
+                    onCompleteProgress = { postProgress(PROGRESS_COMPLETE, plan.clips.size - 1) },
+                    isCancelled = { cancelled.get() },
+                ),
+        )
 
-    val intermediate = File(plan.intermediatePath)
-
-    if (!intermediate.exists()) {
-      finishOnce(failure(REASON_ENCODE_MISSING))
-      return
-    }
-
-    onProgress(PROGRESS_ENCODED, plan.clips.size - 1)
-
-    val normalized = FrameRateNormalizer.normalize(plan.intermediatePath, target.partPath, plan.fps)
-
-    if (!normalized.ok) {
-      deleteQuietly(intermediate)
-      finishOnce(failure(REASON_NORMALIZE_FAILED + normalized.reason))
-      return
-    }
-
-    val verified = normalized.plan ?: run {
-      deleteQuietly(intermediate)
-      finishOnce(failure(REASON_NORMALIZE_FAILED + PtsNormalizer.INVALID_PLAN))
-      return
-    }
-
-    val verification = CfrVerifier.verify(target.partPath, verified)
-
-    if (!verification.ok) {
-      deleteQuietly(intermediate)
-      finishOnce(failure(REASON_CFR_FAILED + verification.reason))
-      return
-    }
-
-    deleteQuietly(intermediate)
-
-    if (!target.commit()) {
-      finishOnce(failure(REASON_COMMIT_FAILED))
-      return
-    }
-
-    mainHandler.removeCallbacks(progressTicker)
-    onProgress(PROGRESS_COMPLETE, plan.clips.size - 1)
-    finishOnce(
-        Outcome(
-            ok = true,
-            reason = "",
-            outputPath = target.path,
-            frameCount = verification.frameCount,
-            fps = plan.fps,
-            width = plan.width,
-            height = plan.height,
-            resolutionFallback = plan.resolutionFallback,
-            encoderFallback = plan.encoderFallback,
-        ),
-    )
+    finishOnce(outcome)
   }
 
   private fun publishProgress() {
@@ -275,7 +252,13 @@ internal class ExportJob(
     }
 
     lastPercent = percent
-    onProgress(percent, CfrVerifier.clipIndexFor(percent, plan.clips.size))
+    postProgress(percent, CfrVerifier.clipIndexFor(percent, plan.clips.size))
+  }
+
+  private fun postProgress(percent: Int, clipIndex: Int) {
+    if (!dispatcher.postToMain { onProgress(percent, clipIndex) }) {
+      onProgress(percent, clipIndex)
+    }
   }
 
   private fun finishOnce(outcome: Outcome) {
@@ -283,8 +266,13 @@ internal class ExportJob(
       return
     }
 
-    mainHandler.removeCallbacks(progressTicker)
-    onFinished(outcome)
+    dispatcher.stop(progressTicker)
+
+    if (!dispatcher.postToMain { onFinished(outcome) }) {
+      onFinished(outcome)
+    }
+
+    dispatcher.shutdown()
   }
 
   private fun failure(reason: String): Outcome =
@@ -315,6 +303,7 @@ internal class ExportJob(
     const val REASON_NORMALIZE_FAILED = "frame-rate-normalize-failed:"
     const val REASON_CFR_FAILED = "cfr-verification-failed:"
     const val REASON_COMMIT_FAILED = "output-commit-failed"
+    const val REASON_FINISH_FAILED = "finish-failed:"
 
     const val PROGRESS_START = 0
     const val PROGRESS_ENCODED = 90

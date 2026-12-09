@@ -154,7 +154,7 @@ class DokenExportModule(reactContext: ReactApplicationContext) :
     val timeFont = readString(overlayMap, "timeFont") ?: FALLBACK_FONT
     val commentFont = readString(overlayMap, "commentFont") ?: FALLBACK_FONT
     val overlay = parseOverlay(overlayMap) ?: return null
-    val clips = parseClips(request.getArray("clips")) ?: return null
+    val clips = ExportClipParser.parse(request.getArray("clips")) ?: return null
 
     if (width <= 0 || height <= 0 || fps <= 0 || clips.isEmpty()) {
       return null
@@ -231,25 +231,6 @@ class DokenExportModule(reactContext: ReactApplicationContext) :
         shadowRadius = shadowRadius.toFloat(),
         lineHeightRatio = lineHeightRatio.toFloat(),
     )
-  }
-
-  private fun parseClips(clips: ReadableArray?): List<ExportJob.Clip>? {
-    if (clips == null || clips.size() == 0) {
-      return null
-    }
-
-    val parsed = ArrayList<ExportJob.Clip>(clips.size())
-
-    for (index in 0 until clips.size()) {
-      val clip = clips.getMap(index) ?: return null
-      val path = readString(clip, "path") ?: return null
-      val timeLabel = readString(clip, "timeLabel") ?: return null
-      val comment = readString(clip, "comment") ?: ""
-
-      parsed.add(ExportJob.Clip(path = path, timeLabel = timeLabel, comment = comment))
-    }
-
-    return parsed
   }
 
   private fun readString(map: ReadableMap, key: String): String? {

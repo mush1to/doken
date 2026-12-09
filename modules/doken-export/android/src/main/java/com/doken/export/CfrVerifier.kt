@@ -25,7 +25,7 @@ internal object CfrVerifier {
 
     val scan = try {
       TrackScanner.scanOf(path)
-    } catch (error: RuntimeException) {
+    } catch (error: Exception) {
       return Result(false, UNREADABLE_OUTPUT, 0, 0L, 0L)
     }
 

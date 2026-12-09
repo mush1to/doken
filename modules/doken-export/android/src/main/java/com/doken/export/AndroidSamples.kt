@@ -272,7 +272,7 @@ internal object CopyFormats {
             destination.setByteBuffer(key, rewindCopy(source.getByteBuffer(key)))
         else -> destination.setInteger(key, source.getInteger(key))
       }
-    } catch (error: RuntimeException) {
+    } catch (error: Exception) {
       Unit
     }
   }

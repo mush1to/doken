@@ -40,7 +40,7 @@ internal object ClipFormatReader {
       width = readIntMetadata(retriever, MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
       height = readIntMetadata(retriever, MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
       captureFps = readDoubleMetadata(retriever, MediaMetadataRetriever.METADATA_KEY_CAPTURE_FRAMERATE)
-    } catch (error: RuntimeException) {
+    } catch (error: Exception) {
       return Result(0, 0, 0.0, FPS_SOURCE_NONE)
     } finally {
       runCatching { retriever.release() }
@@ -114,7 +114,7 @@ internal object ClipFormatReader {
       }
 
       return times
-    } catch (error: RuntimeException) {
+    } catch (error: Exception) {
       return emptyList()
     } finally {
       runCatching { extractor.release() }
