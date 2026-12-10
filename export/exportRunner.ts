@@ -112,7 +112,9 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
   };
 
   const finish = (outcome: ExportOutcome) => {
-    clearRun();
+    inner.pendingCancel = false;
+    inner.nativeSubmitted = false;
+    detachProgress();
 
     apply(finishRun(inner.state, outcome, deps.now()));
     deps.cleanup();
