@@ -1,34 +1,17 @@
+import type {
+  AppSettings,
+  NotificationSettings,
+  TextOverlayFont,
+} from '../types/settings';
 import {
+  TEXT_OVERLAY_NUMBER_LIMITS,
   clampTextOverlayNumber,
   normalizeQuietHour,
-  TEXT_OVERLAY_NUMBER_LIMITS,
-  type AppSettings,
-  type NotificationSettings,
-  type TextOverlayFont,
+  type QuietHourField,
   type TextOverlayNumberField,
-} from '../types/settings';
-
-export type {
-  NotificationSettingsInput,
-  TextOverlayNumberField,
-  TextOverlaySettingsInput,
-} from '../types/settings';
-export {
-  NOTIFICATION_HOUR_COUNT,
-  TEXT_OVERLAY_NUMBER_LIMITS,
-  clampTextOverlayNumber,
-  isQuietHourInRange,
-  isTextOverlayFont,
-  isTextOverlayNumberInRange,
-  normalizeNotificationSettings,
-  normalizeQuietHour,
-  normalizeTextOverlaySettings,
-  resolveQuietHour,
-  resolveTextOverlayNumber,
-} from '../types/settings';
+} from './settingsRules';
 
 export type TextOverlayFontTarget = 'time' | 'comment';
-export type QuietHourField = 'quietHoursStartHour' | 'quietHoursEndHour';
 export type SettingsStepperField = TextOverlayNumberField | QuietHourField;
 export type StepDirection = 1 | -1;
 

@@ -4,19 +4,16 @@ import {
   DEFAULT_TEXT_OVERLAY_SETTINGS,
   normalizeNotificationSettings,
   normalizeTextOverlaySettings,
-  type AppSettings,
-  type NotificationSettings,
   type NotificationSettingsInput,
-  type TextOverlaySettings,
   type TextOverlaySettingsInput,
+} from '../settings/settingsRules';
+import type {
+  AppSettings,
+  NotificationSettings,
+  TextOverlaySettings,
 } from '../types/settings';
 
-export {
-  DEFAULT_NOTIFICATION_SETTINGS,
-  DEFAULT_TEXT_OVERLAY_SETTINGS,
-  isTextOverlayFont,
-  TEXT_OVERLAY_FONT_OPTIONS,
-} from '../types/settings';
+export { isTextOverlayFont } from '../settings/settingsRules';
 
 const SETTINGS_STORAGE_ID = 'doken.settings';
 

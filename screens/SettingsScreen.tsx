@@ -49,12 +49,12 @@ import {
   notificationToggleAccessibilityLabel,
   resolveNotificationPermissionDisplay,
 } from '../settings/notificationCopy';
+import { TEXT_OVERLAY_NUMBER_LIMITS } from '../settings/settingsRules';
 import {
   areAppSettingsEqual,
   canSaveAppSettings,
   formatQuietHour,
   stepAppSettingsField,
-  TEXT_OVERLAY_NUMBER_LIMITS,
   withHourlyEnabled,
   withNotificationSettings,
   withQuietHoursEnabled,

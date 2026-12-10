@@ -4,7 +4,7 @@ import type { TextOverlaySettings } from '../types/settings';
 import {
   DEFAULT_TEXT_OVERLAY_SETTINGS,
   normalizeTextOverlaySettings,
-} from '../types/settings';
+} from '../settings/settingsRules';
 
 export const EXPORT_JOURNAL_VERSION = 2;
 
