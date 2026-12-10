@@ -1,4 +1,4 @@
-import { normalizeQuietHour } from '../settings/settingsDraft';
+import { normalizeQuietHour } from '../types/settings';
 import type { NotificationSettings } from '../types/settings';
 
 export function isQuietHour(hour: number, settings: NotificationSettings): boolean {

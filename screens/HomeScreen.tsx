@@ -26,6 +26,7 @@ import { getLocalDayId, getLocalHour } from '../db/dates';
 import { ensureDay } from '../db/daysRepository';
 import type { HomeDay } from '../home/homeDays';
 import { formatTotalDuration, loadHomeDays } from '../home/homeDays';
+import { useLoadStatus, type LoadStatus } from '../hooks/useLoadStatus';
 import {
   CAPTURE_BLOCKED_BODY,
   CAPTURE_BLOCKED_TITLE,
@@ -46,12 +47,10 @@ import { formatDayLabel } from '../utils/dayLabel';
 import { FORM_UDP_GOTHIC_BOLD } from '../theme/fonts';
 import { RETRY_LATER_NOTICE } from '../utils/notices';
 
-type LoadStatus = 'loading' | 'ready' | 'error';
-
 const HOURS = Array.from({ length: 24 }, (_, index) => index);
 const HOUR_ROWS = [0, 6, 12, 18].map((start) => HOURS.slice(start, start + 6));
 
-const readLocalNow = () => new Date();
+const readLocalDate = () => new Date();
 
 const toLocalClock = (now: Date) => ({
   todayId: getLocalDayId(now),
@@ -217,43 +216,42 @@ const LoadState = ({
 
 export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const insets = useSafeAreaInsets();
-  const [status, setStatus] = useState<LoadStatus>('loading');
+  const { status, claimRequest, isCurrentRequest, markLoading, markReady, markError } =
+    useLoadStatus();
   const [days, setDays] = useState<HomeDay[]>([]);
   const [recordedHours, setRecordedHours] = useState<number[]>([]);
-  const [clock, setClock] = useState(() => toLocalClock(readLocalNow()));
+  const [clock, setClock] = useState(() => toLocalClock(readLocalDate()));
   const [addDayVisible, setAddDayVisible] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<HomeDay | null>(null);
   const [deleting, setDeleting] = useState(false);
   const openingCameraRef = useRef(false);
-  const requestRef = useRef(0);
   const { todayId, currentHour } = clock;
   const hasRecordings = days.some((day) => (day.summary?.recordingCount ?? 0) > 0);
 
   const refresh = useCallback(async () => {
-    const request = requestRef.current + 1;
-    const nextClock = toLocalClock(readLocalNow());
-    requestRef.current = request;
-    setStatus('loading');
+    const nextClock = toLocalClock(readLocalDate());
+    const request = claimRequest();
+    markLoading();
 
     try {
       const data = await loadHomeDays(nextClock.todayId);
 
-      if (requestRef.current !== request) {
+      if (!isCurrentRequest(request)) {
         return;
       }
 
       setClock(nextClock);
       setDays(data.days);
       setRecordedHours(data.recordedHours);
-      setStatus('ready');
+      markReady();
     } catch {
-      if (requestRef.current !== request) {
+      if (!isCurrentRequest(request)) {
         return;
       }
 
-      setStatus('error');
+      markError();
     }
-  }, []);
+  }, [claimRequest, isCurrentRequest, markLoading, markReady, markError]);
 
   useFocusEffect(
     useCallback(() => {
@@ -265,9 +263,9 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
     setAddDayVisible(false);
 
     try {
-      await ensureDay(getLocalDayId(readLocalNow()));
+      await ensureDay(getLocalDayId(readLocalDate()));
     } catch {
-      setStatus('error');
+      markError();
       return;
     }
 
@@ -347,7 +345,7 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
         requestPermissions: requestCapturePermissionStatuses,
         ensureDay,
         navigateToCamera: () => navigation.navigate('Camera'),
-        now: () => readLocalNow(),
+        now: () => readLocalDate(),
       });
 
       if (outcome !== 'entered' && outcome !== 'dayFailed') {

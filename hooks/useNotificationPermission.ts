@@ -1,8 +1,8 @@
-import { AppState } from 'react-native';
 import type { PermissionStatus } from 'react-native-permissions';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { requestHourlyNotificationPermission } from '../notifications/hourlyNotifications';
 import { getNotificationPermissionStatus, openNotificationSettings } from '../permissions';
+import { useRefreshOnActive } from './useRefreshOnActive';
 
 export type NotificationPermissionState = {
   status: PermissionStatus | null;
@@ -21,19 +21,7 @@ export function useNotificationPermission(): NotificationPermissionState {
     }
   }, []);
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') {
-        void refresh();
-      }
-    });
-
-    return () => subscription.remove();
-  }, [refresh]);
+  useRefreshOnActive(refresh);
 
   const request = useCallback(async (): Promise<PermissionStatus> => {
     if (status === 'blocked') {

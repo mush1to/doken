@@ -1,8 +1,10 @@
 import type { ExportRequest, ExportRunRequest } from './exportTypes';
 import type { ExportRunProgress } from './exportRunState';
 import type { TextOverlaySettings } from '../types/settings';
-import { DEFAULT_TEXT_OVERLAY_SETTINGS } from '../storage/settings';
-import { normalizeTextOverlaySettings } from '../settings/settingsDraft';
+import {
+  DEFAULT_TEXT_OVERLAY_SETTINGS,
+  normalizeTextOverlaySettings,
+} from '../types/settings';
 
 export const EXPORT_JOURNAL_VERSION = 2;
 

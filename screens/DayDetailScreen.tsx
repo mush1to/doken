@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -25,6 +25,7 @@ import IconButton from '../components/ui/IconButton';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import SecondaryButton from '../components/ui/SecondaryButton';
 import { loadDayDetail, formatClipClock, formatClipLength } from '../dayDetail/dayDetailClips';
+import { useLoadStatus, type LoadStatus } from '../hooks/useLoadStatus';
 import type { Recording } from '../db/daysRepository';
 import { updateRecordingComment, updateRecordingMuted } from '../db/daysRepository';
 import { DeleteWhileJobRunningError } from '../db/jobLock';
@@ -37,8 +38,6 @@ import { formatDayLabel } from '../utils/dayLabel';
 import { EXPORT_EMPTY_DAY_NOTICE } from '../export/exportCopy';
 import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../theme/fonts';
 import { RETRY_LATER_NOTICE } from '../utils/notices';
-
-type LoadStatus = 'loading' | 'ready' | 'error';
 
 const ClipCard = ({
   clip,
@@ -167,40 +166,39 @@ const isJobRunningFailure = (error: unknown): boolean =>
 export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayDetail'>) {
   const { dayId } = route.params;
   const insets = useSafeAreaInsets();
-  const [status, setStatus] = useState<LoadStatus>('loading');
+  const { status, claimRequest, isCurrentRequest, markLoading, markReady, markError } =
+    useLoadStatus();
   const [dayExists, setDayExists] = useState(true);
   const [clips, setClips] = useState<Recording[]>([]);
   const [commentTarget, setCommentTarget] = useState<Recording | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Recording | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [playerId, setPlayerId] = useState<string | null>(null);
-  const requestRef = useRef(0);
   const textOverlaySettings = getTextOverlaySettings();
   const playing = playerId === null ? null : clips.find((clip) => clip.id === playerId) ?? null;
 
   const refresh = useCallback(async () => {
-    const request = requestRef.current + 1;
-    requestRef.current = request;
-    setStatus('loading');
+    const request = claimRequest();
+    markLoading();
 
     try {
       const data = await loadDayDetail(dayId);
 
-      if (requestRef.current !== request) {
+      if (!isCurrentRequest(request)) {
         return;
       }
 
       setDayExists(data.dayExists);
       setClips(data.clips);
-      setStatus('ready');
+      markReady();
     } catch {
-      if (requestRef.current !== request) {
+      if (!isCurrentRequest(request)) {
         return;
       }
 
-      setStatus('error');
+      markError();
     }
-  }, [dayId]);
+  }, [dayId, claimRequest, isCurrentRequest, markLoading, markReady, markError]);
 
   useFocusEffect(
     useCallback(() => {

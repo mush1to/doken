@@ -179,29 +179,35 @@ function createRestoredFileName(fileName: string, startedAt: number): string {
   return `${RECORDINGS_DIR_NAME}/${timestamp}-${createSuffix()}.${getRecordingFileExtension(fileName)}`;
 }
 
+async function claimFreeFileName(
+  candidate: string,
+  reservedFileNames: Set<string>,
+): Promise<boolean> {
+  if (
+    reservedFileNames.has(candidate) ||
+    (await documentFileExists(resolveDocumentPath(candidate)))
+  ) {
+    return false;
+  }
+
+  reservedFileNames.add(candidate);
+
+  return true;
+}
+
 async function chooseRestoredFileName(
   fileName: string,
   startedAt: number,
   reservedFileNames: Set<string>,
 ): Promise<string> {
-  if (
-    !reservedFileNames.has(fileName) &&
-    !(await documentFileExists(resolveDocumentPath(fileName)))
-  ) {
-    reservedFileNames.add(fileName);
-
+  if (await claimFreeFileName(fileName, reservedFileNames)) {
     return fileName;
   }
 
   for (;;) {
     const candidate = createRestoredFileName(fileName, startedAt);
 
-    if (
-      !reservedFileNames.has(candidate) &&
-      !(await documentFileExists(resolveDocumentPath(candidate)))
-    ) {
-      reservedFileNames.add(candidate);
-
+    if (await claimFreeFileName(candidate, reservedFileNames)) {
       return candidate;
     }
   }

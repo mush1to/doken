@@ -27,6 +27,7 @@ import CommentModal from '../components/CommentModal';
 import TextOverlay from '../components/camera/TextOverlay';
 import ZoomBadge from '../components/camera/ZoomBadge';
 import HeaderBar from '../components/ui/HeaderBar';
+import { MessageCard } from '../components/ui/MessageCard';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import { useCameraScreenMode } from '../hooks/useCameraScreenMode';
 import { useCameraZoom } from '../hooks/useCameraZoom';
@@ -47,6 +48,7 @@ import {
   CAPTURE_UNAVAILABLE_BODY,
   CAPTURE_UNAVAILABLE_TITLE,
 } from '../permissions/guidance';
+import { resolveCaptureAccess } from '../camera/cameraEntry';
 
 const CAMERA_POSITIONS = ['back', 'front'] as const;
 
@@ -82,24 +84,6 @@ const SquareButton = ({
   </Pressable>
 );
 
-const CaptureMessage = ({
-  title,
-  body,
-  children,
-}: {
-  title: string;
-  body: string;
-  children?: ReactNode;
-}) => (
-  <View style={styles.messageContainer}>
-    <View style={styles.messageCard}>
-      <Text style={styles.messageTitle}>{title}</Text>
-      <Text style={styles.messageBody}>{body}</Text>
-      {children ? <View style={styles.messageActions}>{children}</View> : null}
-    </View>
-  </View>
-);
-
 export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   useCameraScreenMode();
 
@@ -133,14 +117,10 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   });
   const cameraOutputs = useMemo(() => [videoOutput], [videoOutput]);
 
-  const cameraPermission = permissions?.camera;
-  const microphonePermission = permissions?.microphone;
-  const permissionsGranted =
-    cameraPermission === 'granted' && microphonePermission === 'granted';
-  const permissionsBlocked =
-    cameraPermission === 'blocked' || microphonePermission === 'blocked';
-  const permissionsUnavailable =
-    cameraPermission === 'unavailable' || microphonePermission === 'unavailable';
+  const captureAccess = permissions === null ? null : resolveCaptureAccess(permissions);
+  const permissionsGranted = captureAccess === 'granted';
+  const permissionsBlocked = captureAccess === 'blocked';
+  const permissionsUnavailable = captureAccess === 'unavailable';
   const cameraActive = isFocused && appIsActive && permissionsGranted;
   const canRecord = cameraActive && isSessionReady;
   const canZoom = isSessionReady;
@@ -288,7 +268,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
-        <CaptureMessage title="準備中" body="カメラとマイクの権限を確認しています。" />
+        <MessageCard title="準備中" body="カメラとマイクの権限を確認しています。" styles={styles} />
       </View>
     );
   }
@@ -298,12 +278,13 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
-        <CaptureMessage
+        <MessageCard
           title={CAPTURE_BLOCKED_TITLE}
           body={CAPTURE_BLOCKED_BODY}
+          styles={styles}
         >
           <PrimaryButton label="設定を開く" onPress={() => void Linking.openSettings()} />
-        </CaptureMessage>
+        </MessageCard>
       </View>
     );
   }
@@ -313,9 +294,10 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
-        <CaptureMessage
+        <MessageCard
           title={CAPTURE_UNAVAILABLE_TITLE}
           body={CAPTURE_UNAVAILABLE_BODY}
+          styles={styles}
         />
       </View>
     );
@@ -326,12 +308,13 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
-        <CaptureMessage
+        <MessageCard
           title={CAPTURE_PERMISSION_TITLE}
           body={CAPTURE_PERMISSION_CAMERA_BODY}
+          styles={styles}
         >
           <PrimaryButton label="許可する" loading={requesting} onPress={() => void request()} />
-        </CaptureMessage>
+        </MessageCard>
       </View>
     );
   }
@@ -341,13 +324,14 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
-        <CaptureMessage
+        <MessageCard
           title={deviceWaitExpired ? 'カメラが見つかりません' : '準備中'}
           body={
             deviceWaitExpired
               ? '使用できるカメラが見つかりませんでした。端末のカメラを確認してください。'
               : 'カメラを準備しています。'
           }
+          styles={styles}
         >
           {position === 'front' ? (
             <PrimaryButton
@@ -358,7 +342,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
               }}
             />
           ) : null}
-        </CaptureMessage>
+        </MessageCard>
       </View>
     );
   }

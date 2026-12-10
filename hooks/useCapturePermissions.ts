@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { useCallback, useState } from 'react';
 import {
   getCapturePermissionStatuses,
   requestCapturePermissionStatuses,
   type CapturePermissionStatuses,
 } from '../permissions';
+import { useRefreshOnActive } from './useRefreshOnActive';
 
 export type CapturePermissionState = CapturePermissionStatuses;
 
@@ -24,19 +24,7 @@ export function useCapturePermissions() {
     }
   }, []);
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') {
-        void refresh();
-      }
-    });
-
-    return () => subscription.remove();
-  }, [refresh]);
+  useRefreshOnActive(refresh);
 
   const request = useCallback(async () => {
     setRequesting(true);

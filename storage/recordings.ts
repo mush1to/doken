@@ -115,15 +115,28 @@ export async function recordingSourceExists(sourceUri: string): Promise<boolean>
   return documentFileExists(sourceUri);
 }
 
-export type RecordingRemovalStage = 'rows' | 'files';
+export type RemovalStage = 'rows' | 'files';
 
-export class RecordingRemovalError extends Error {
-  readonly stage: RecordingRemovalStage;
+export class RemovalError extends Error {
+  readonly stage: RemovalStage;
 
-  constructor(stage: RecordingRemovalStage, message: string, options?: ErrorOptions) {
+  constructor(
+    name: string,
+    stage: RemovalStage,
+    message: string,
+    options?: ErrorOptions,
+  ) {
     super(message, options);
-    this.name = 'RecordingRemovalError';
+    this.name = name;
     this.stage = stage;
+  }
+}
+
+export type RecordingRemovalStage = RemovalStage;
+
+export class RecordingRemovalError extends RemovalError {
+  constructor(stage: RecordingRemovalStage, message: string, options?: ErrorOptions) {
+    super('RecordingRemovalError', stage, message, options);
   }
 }
 
@@ -158,15 +171,11 @@ export async function removeRecording(
   }
 }
 
-export type DayRemovalStage = "rows" | "files";
+export type DayRemovalStage = RemovalStage;
 
-export class DayRemovalError extends Error {
-  readonly stage: DayRemovalStage;
-
+export class DayRemovalError extends RemovalError {
   constructor(stage: DayRemovalStage, message: string, options?: ErrorOptions) {
-    super(message, options);
-    this.name = "DayRemovalError";
-    this.stage = stage;
+    super("DayRemovalError", stage, message, options);
   }
 }
 

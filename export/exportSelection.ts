@@ -57,17 +57,9 @@ export function dedupeClipsById(clips: readonly SelectionClip[]): SelectionClip[
 }
 
 export function sortClipsByStartedAt(clips: readonly SelectionClip[]): SelectionClip[] {
-  const sorted: SelectionClip[] = [];
+  const sorted = [...clips];
 
-  for (const clip of clips) {
-    let index = sorted.length;
-
-    while (index > 0 && compareClips(sorted[index - 1], clip) > 0) {
-      index -= 1;
-    }
-
-    sorted.splice(index, 0, clip);
-  }
+  sorted.sort(compareClips);
 
   return sorted;
 }
@@ -165,17 +157,9 @@ export function describeClipMix(clips: readonly SelectionClip[]): ClipMix {
   }
 
   const resolutions = [...resolutionCounts.values()];
-  const frameRates: { fps: number; count: number }[] = [];
+  const frameRates = [...frameRateCounts].map(([fps, count]) => ({ fps, count }));
 
-  for (const [fps, count] of frameRateCounts) {
-    let index = frameRates.length;
-
-    while (index > 0 && frameRates[index - 1].fps > fps) {
-      index -= 1;
-    }
-
-    frameRates.splice(index, 0, { fps, count });
-  }
+  frameRates.sort((left, right) => left.fps - right.fps);
 
   return {
     resolutionMixed: resolutions.length > 1 || unknownFormatCount > 0,

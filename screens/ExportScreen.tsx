@@ -1,8 +1,6 @@
-import type { ReactNode } from 'react';
 import type { SelectionClip, TargetDayOffset } from '../export/exportTypes';
 import type { ExportFormatDraft } from '../export/exportChoices';
 import type { ExportModalAction } from '../export/exportProgressCopy';
-import type { LucideIcon } from 'lucide-react-native';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -28,6 +26,7 @@ import ExportProgressModal from '../components/export/ExportProgressModal';
 import TargetDaySelector from '../components/export/TargetDaySelector';
 import ConfirmModal from '../components/ConfirmModal';
 import HeaderBar from '../components/ui/HeaderBar';
+import { Divider, SectionCard } from '../components/ui/SectionCard';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import SecondaryButton from '../components/ui/SecondaryButton';
 import { canStartExport } from '../export/exportChoices';
@@ -62,42 +61,18 @@ import { readSaveFileFn } from '../export/exportSaveNative';
 import { buildExportSaveFileName, runExportSave } from '../export/exportSave';
 import { describeClipMix, summarizeSelection } from '../export/exportSelection';
 import { useExportAppState } from '../export/useExportAppState';
+import { useLoadStatus, type LoadStatus } from '../hooks/useLoadStatus';
 import { cleanupWhenIdle } from '../export/exportStartup';
 import { getExportRunner } from '../export/exportRunnerInstance';
 import { useExportRun } from '../export/useExportRun';
 import { getTextOverlaySettings } from '../storage/settings';
 import { neo } from '../theme/colors';
-import { SHADOW_CARD, SHADOW_STICKER } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
 import { formatDayLabel } from '../utils/dayLabel';
 import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../theme/fonts';
 import { RETRY_LATER_NOTICE } from '../utils/notices';
 
-type LoadStatus = 'loading' | 'ready' | 'error';
-
-const readLocalNow = () => Date.now();
-
-const SectionCard = ({
-  icon: Icon,
-  title,
-  children,
-}: {
-  icon: LucideIcon;
-  title: string;
-  children: ReactNode;
-}) => (
-  <View style={styles.card}>
-    <View style={styles.cardHeader}>
-      <View style={styles.cardIcon}>
-        <Icon size={20} color={neo.ink} />
-      </View>
-      <Text style={styles.cardTitle}>{title}</Text>
-    </View>
-    <View style={styles.cardBody}>{children}</View>
-  </View>
-);
-
-const Divider = () => <View style={styles.divider} />;
+const readLocalNowMs = () => Date.now();
 
 const LoadState = ({ status, onRetry }: { status: LoadStatus; onRetry: () => void }) => {
   if (status === 'loading') {
@@ -123,7 +98,7 @@ const LoadState = ({ status, onRetry }: { status: LoadStatus; onRetry: () => voi
 };
 
 const createInitialExportView = () => {
-  const nowMs = readLocalNow();
+  const nowMs = readLocalNowMs();
 
   return {
     state: createExportScreenState(nowMs),
@@ -135,35 +110,34 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
   useExportAppState();
 
   const insets = useSafeAreaInsets();
-  const [status, setStatus] = useState<LoadStatus>('loading');
+  const { status, claimRequest, isCurrentRequest, markLoading, markReady, markError } =
+    useLoadStatus();
   const [initial] = useState(createInitialExportView);
   const [state, setState] = useState<ExportScreenState>(initial.state);
   const [dayIds, setDayIds] = useState(initial.dayIds);
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [cancelConfirmVisible, setCancelConfirmVisible] = useState(false);
-  const [clockMs, setClockMs] = useState(readLocalNow);
-  const requestRef = useRef(0);
+  const [clockMs, setClockMs] = useState(readLocalNowMs);
   const targetDayRef = useRef<TargetDayOffset>(DEFAULT_TARGET_DAY);
   const run = useExportRun();
   const runActive = isRunActive(run);
   const modalView = resolveExportModalView(run, clockMs);
 
   const load = useCallback(async (targetDay: TargetDayOffset) => {
-    const nowMs = readLocalNow();
+    const nowMs = readLocalNowMs();
     const ids = resolveTargetDayIds(nowMs);
-    const request = requestRef.current + 1;
+    const request = claimRequest();
     const dayId = ids[targetDay];
 
-    requestRef.current = request;
     targetDayRef.current = targetDay;
     setDayIds(ids);
     setState((current) => withTargetDay(current, targetDay, nowMs));
-    setStatus('loading');
+    markLoading();
 
     try {
       const snapshot = await loadSelectionSnapshot(dayId);
 
-      if (requestRef.current !== request) {
+      if (!isCurrentRequest(request)) {
         return;
       }
 
@@ -173,15 +147,15 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
           snapshot.formats,
         ),
       );
-      setStatus('ready');
+      markReady();
     } catch {
-      if (requestRef.current !== request) {
+      if (!isCurrentRequest(request)) {
         return;
       }
 
-      setStatus('error');
+      markError();
     }
-  }, []);
+  }, [claimRequest, isCurrentRequest, markLoading, markReady, markError]);
 
   useFocusEffect(
     useCallback(() => {
@@ -195,9 +169,9 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
       return;
     }
 
-    setClockMs(readLocalNow());
+    setClockMs(readLocalNowMs());
 
-    const handle = setInterval(() => setClockMs(readLocalNow()), 500);
+    const handle = setInterval(() => setClockMs(readLocalNowMs()), 500);
 
     return () => clearInterval(handle);
   }, [runActive]);
@@ -244,7 +218,7 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
       return;
     }
 
-    setClockMs(readLocalNow());
+    setClockMs(readLocalNowMs());
     getExportRunner().begin(next);
   }, [state.clips, state.dayId, state.format, state.selectedIds]);
 
@@ -284,7 +258,7 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
       }
 
       if (action === 'retry') {
-        setClockMs(readLocalNow());
+        setClockMs(readLocalNowMs());
         getExportRunner().retry();
 
         return;
@@ -471,43 +445,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 20,
     gap: 22,
-  },
-  card: {
-    padding: 16,
-    backgroundColor: neo.surface,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
-    boxShadow: SHADOW_CARD,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingBottom: 12,
-  },
-  cardIcon: {
-    width: 34,
-    height: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: neo.sun,
-    borderWidth: 2,
-    borderColor: neo.ink,
-    borderRadius: 3,
-    boxShadow: SHADOW_STICKER,
-  },
-  cardTitle: {
-    fontSize: 18,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
-  },
-  cardBody: {
-    gap: 0,
-  },
-  divider: {
-    height: 2,
-    backgroundColor: neo.surfaceMuted,
   },
   sectionNote: {
     marginTop: 8,

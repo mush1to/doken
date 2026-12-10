@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import type { AppSettings, NotificationSettings, TextOverlayFont } from '../types/settings';
 import type { SettingsStepperField, StepDirection } from '../settings/settingsDraft';
 import type { NavigationAction } from '@react-navigation/native';
@@ -20,7 +19,6 @@ import Download from 'lucide-react-native/icons/download';
 import Save from 'lucide-react-native/icons/save';
 import Type from 'lucide-react-native/icons/type';
 import Upload from 'lucide-react-native/icons/upload';
-import type { LucideIcon } from 'lucide-react-native';
 import ConfirmModal from '../components/ConfirmModal';
 import DataActionRow from '../components/settings/DataActionRow';
 import FontSelector from '../components/settings/FontSelector';
@@ -28,28 +26,20 @@ import NumberStepper from '../components/settings/NumberStepper';
 import SettingsPreview from '../components/settings/SettingsPreview';
 import ToggleRow from '../components/settings/ToggleRow';
 import HeaderBar from '../components/ui/HeaderBar';
+import { Divider, SectionCard } from '../components/ui/SectionCard';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import SecondaryButton from '../components/ui/SecondaryButton';
-import { exportDoken, importDoken } from '../db/dokenFile';
 import { useNotificationPermission } from '../hooks/useNotificationPermission';
 import { requestHourlyNotificationSync } from '../notifications/hourlyNotifications';
 import { subscribeNotificationSettingsChange } from '../notifications/settingsSignal';
 import {
-  createDokenExportCachePath,
-  pickDokenImportFile,
   readDokenSaveFn,
-  removeDokenShareCopy,
-  removeDokenTempFile,
+  runDokenExportFlow,
+  runDokenImportFlow,
 } from '../settings/dokenData';
 import {
-  buildDokenFileName,
   DOKEN_SAVE_UNLINKED_NOTICE,
-  describeDokenDataError,
   describeDokenDataStatus,
-  describeDokenImportResult,
-  readDokenSaveError,
-  readDokenSaveNotice,
-  toDokenPercent,
   type DokenDataMode,
 } from '../settings/dokenDataCopy';
 import {
@@ -72,7 +62,7 @@ import {
 } from '../settings/settingsDraft';
 import { getAppSettings, setAppSettings } from '../storage/settings';
 import { neo } from '../theme/colors';
-import { SHADOW_CARD, SHADOW_STICKER } from '../theme/shadows';
+import { SHADOW_STICKER } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
 import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../theme/fonts';
 import { RETRY_LATER_NOTICE } from '../utils/notices';
@@ -80,28 +70,6 @@ import { RETRY_LATER_NOTICE } from '../utils/notices';
 const TIME_FONT_SIZE_LIMIT = TEXT_OVERLAY_NUMBER_LIMITS.timeFontSize;
 const COMMENT_FONT_SIZE_LIMIT = TEXT_OVERLAY_NUMBER_LIMITS.commentFontSize;
 const TEXT_GAP_LIMIT = TEXT_OVERLAY_NUMBER_LIMITS.textGap;
-
-const SectionCard = ({
-  icon: Icon,
-  title,
-  children,
-}: {
-  icon: LucideIcon;
-  title: string;
-  children: ReactNode;
-}) => (
-  <View style={styles.card}>
-    <View style={styles.cardHeader}>
-      <View style={styles.cardIcon}>
-        <Icon size={20} color={neo.ink} />
-      </View>
-      <Text style={styles.cardTitle}>{title}</Text>
-    </View>
-    <View style={styles.cardBody}>{children}</View>
-  </View>
-);
-
-const Divider = () => <View style={styles.divider} />;
 
 export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) {
   const insets = useSafeAreaInsets();
@@ -255,43 +223,14 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
 
     dataRunningRef.current = true;
 
-    const fileName = buildDokenFileName(new Date());
-    const destinationPath = createDokenExportCachePath();
-    let shareUri = '';
-
-    setDataMode('exporting');
-    setDataPercent(0);
-
-    try {
-      const result = await exportDoken({
-        destinationPath,
-        onProgress: (progress) => setDataPercent(toDokenPercent(progress)),
-      });
-
-      setDataMode('saving');
-
-      try {
-        const saveResult = await save(destinationPath, fileName);
-        shareUri = saveResult.uri;
-
-        const notice = readDokenSaveNotice(saveResult, fileName, result);
-
-        Alert.alert(notice.title, notice.message);
-      } catch (error) {
-        Alert.alert('保存できませんでした', readDokenSaveError(error));
-      }
-    } catch (error) {
-      Alert.alert('書き出しに失敗しました', describeDokenDataError(error));
-    } finally {
-      try {
-        await removeDokenShareCopy(shareUri);
-        await removeDokenTempFile(destinationPath);
-      } finally {
+    await runDokenExportFlow(save, {
+      onMode: setDataMode,
+      onPercent: setDataPercent,
+      onAlert: (title, message) => Alert.alert(title, message),
+      release: () => {
         dataRunningRef.current = false;
-        setDataMode('idle');
-        setDataPercent(0);
-      }
-    }
+      },
+    });
   }, []);
 
   const runDokenImport = useCallback(async () => {
@@ -301,40 +240,14 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
 
     dataRunningRef.current = true;
 
-    setDataMode('picking');
-    setDataPercent(0);
-
-    let sourcePath: string | null = null;
-
-    try {
-      const pickedPath = await pickDokenImportFile();
-
-      if (pickedPath === null) {
-        return;
-      }
-
-      sourcePath = pickedPath;
-      setDataMode('importing');
-
-      const result = await importDoken({
-        sourcePath,
-        onProgress: (progress) => setDataPercent(toDokenPercent(progress)),
-      });
-
-      Alert.alert('取り込みました', describeDokenImportResult(result));
-    } catch (error) {
-      Alert.alert('取り込みに失敗しました', describeDokenDataError(error));
-    } finally {
-      try {
-        if (sourcePath !== null) {
-          await removeDokenTempFile(sourcePath);
-        }
-      } finally {
+    await runDokenImportFlow({
+      onMode: setDataMode,
+      onPercent: setDataPercent,
+      onAlert: (title, message) => Alert.alert(title, message),
+      release: () => {
         dataRunningRef.current = false;
-        setDataMode('idle');
-        setDataPercent(0);
-      }
-    }
+      },
+    });
   }, []);
 
   const handleExportDoken = useCallback(() => {
@@ -614,43 +527,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: neo.ink,
     fontFamily: FORM_UDP_GOTHIC_BOLD,
-  },
-  card: {
-    padding: 16,
-    backgroundColor: neo.surface,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
-    boxShadow: SHADOW_CARD,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingBottom: 12,
-  },
-  cardIcon: {
-    width: 34,
-    height: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: neo.sun,
-    borderWidth: 2,
-    borderColor: neo.ink,
-    borderRadius: 3,
-    boxShadow: SHADOW_STICKER,
-  },
-  cardTitle: {
-    fontSize: 18,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
-  },
-  cardBody: {
-    gap: 0,
-  },
-  divider: {
-    height: 2,
-    backgroundColor: neo.surfaceMuted,
   },
   sectionNote: {
     marginTop: 12,

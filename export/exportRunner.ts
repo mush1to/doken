@@ -84,6 +84,12 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
     inner.progressSubscription = null;
   };
 
+  const clearRun = () => {
+    detachProgress();
+    inner.pendingCancel = false;
+    inner.nativeSubmitted = false;
+  };
+
   const persist = (state: ExportRunState) => {
     if (state.phase === 'running' || state.phase === 'cancelling') {
       deps.journal.write({
@@ -106,9 +112,7 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
   };
 
   const finish = (outcome: ExportOutcome) => {
-    inner.pendingCancel = false;
-    inner.nativeSubmitted = false;
-    detachProgress();
+    clearRun();
 
     apply(finishRun(inner.state, outcome, deps.now()));
     deps.cleanup();
@@ -127,9 +131,7 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
   };
 
   const start = (request: ExportRunRequest, jobId: string) => {
-    detachProgress();
-    inner.pendingCancel = false;
-    inner.nativeSubmitted = false;
+    clearRun();
     inner.progressSubscription = deps.subscribe(handleProgress);
     apply(beginRun(request, jobId, deps.now()));
 
@@ -147,9 +149,7 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
     try {
       pending = deps.start(request, jobId, onNativeSubmit);
     } catch (error) {
-      detachProgress();
-      inner.pendingCancel = false;
-      inner.nativeSubmitted = false;
+      clearRun();
       apply(failRun(inner.state, readExportStartFailure(error), deps.now()));
 
       return;
@@ -160,12 +160,16 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
         finish(outcome);
       },
       (error: unknown) => {
-        detachProgress();
-        inner.pendingCancel = false;
-        inner.nativeSubmitted = false;
+        clearRun();
         apply(failRun(inner.state, readExportStartFailure(error), deps.now()));
       },
     );
+  };
+
+  const beginWith = (request: ExportRunRequest) => {
+    const nowMs = deps.now();
+
+    start(request, buildExportJobId(request.selection.dayId, request.selection.clipIds, nowMs));
   };
 
   return {
@@ -218,10 +222,7 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
         return;
       }
 
-      const nowMs = deps.now();
-      const jobId = buildExportJobId(request.selection.dayId, request.selection.clipIds, nowMs);
-
-      start(request, jobId);
+      beginWith(request);
     },
 
     cancel() {
@@ -265,9 +266,7 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
         return;
       }
 
-      const nowMs = deps.now();
-
-      start(request, buildExportJobId(request.selection.dayId, request.selection.clipIds, nowMs));
+      beginWith(request);
     },
 
     reset() {
@@ -275,9 +274,7 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
         return;
       }
 
-      detachProgress();
-      inner.pendingCancel = false;
-      inner.nativeSubmitted = false;
+      clearRun();
       deps.journal.clear();
       setState(idleRun());
       deps.cleanup();

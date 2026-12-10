@@ -1,7 +1,7 @@
 import type { TextOverlayFont } from '../../types/settings';
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { TEXT_OVERLAY_FONT_OPTIONS } from '../../storage/settings';
+import { TEXT_OVERLAY_FONT_OPTIONS } from '../../types/settings';
 import { neo } from '../../theme/colors';
 import { SHADOW_PRESSED, SHADOW_STICKER } from '../../theme/shadows';
 import { FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';

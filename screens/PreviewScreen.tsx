@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -14,6 +13,7 @@ import { useIsFocused, usePreventRemove } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Video from 'react-native-video';
 import HeaderBar from '../components/ui/HeaderBar';
+import { MessageCard } from '../components/ui/MessageCard';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import SecondaryButton from '../components/ui/SecondaryButton';
 import { describePreviewClip } from '../preview/previewMetadata';
@@ -31,24 +31,6 @@ import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../theme/fonts';
 
 type SourceState = 'checking' | 'present' | 'missing';
 type PlaybackState = 'loading' | 'ready' | 'error';
-
-const PreviewMessage = ({
-  title,
-  body,
-  children,
-}: {
-  title: string;
-  body: string;
-  children?: ReactNode;
-}) => (
-  <View style={styles.messageContainer}>
-    <View style={styles.messageCard}>
-      <Text style={styles.messageTitle}>{title}</Text>
-      <Text style={styles.messageBody}>{body}</Text>
-      {children ? <View style={styles.messageActions}>{children}</View> : null}
-    </View>
-  </View>
-);
 
 export default function PreviewScreen({ navigation, route }: ScreenProps<'Preview'>) {
   const params = route.params;
@@ -144,12 +126,13 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="プレビュー" onBack={() => navigation.goBack()} />
-        <PreviewMessage
+        <MessageCard
           title="動画が見つかりません"
           body="録画した動画ファイルが見つかりませんでした。撮影画面に戻って撮り直してください。"
+          styles={styles}
         >
           <PrimaryButton label="撮影画面に戻る" onPress={() => navigation.goBack()} />
-        </PreviewMessage>
+        </MessageCard>
       </View>
     );
   }

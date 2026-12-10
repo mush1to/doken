@@ -1,19 +1,22 @@
 import { createMMKV, type MMKV } from 'react-native-mmkv';
 import {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  DEFAULT_TEXT_OVERLAY_SETTINGS,
   normalizeNotificationSettings,
   normalizeTextOverlaySettings,
-  type NotificationSettingsInput,
-  type TextOverlaySettingsInput,
-} from '../settings/settingsDraft';
-import {
-  TEXT_OVERLAY_FONT_KEYS,
   type AppSettings,
   type NotificationSettings,
-  type TextOverlayFont,
+  type NotificationSettingsInput,
   type TextOverlaySettings,
+  type TextOverlaySettingsInput,
 } from '../types/settings';
 
-export { isTextOverlayFont } from '../settings/settingsDraft';
+export {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  DEFAULT_TEXT_OVERLAY_SETTINGS,
+  isTextOverlayFont,
+  TEXT_OVERLAY_FONT_OPTIONS,
+} from '../types/settings';
 
 const SETTINGS_STORAGE_ID = 'doken.settings';
 
@@ -63,33 +66,6 @@ export function getNumberSetting(key: string): number | undefined {
 export function setNumberSetting(key: string, value: number): void {
   getSettingsStorage().set(key, value);
 }
-
-const TEXT_OVERLAY_FONT_LABELS: Record<TextOverlayFont, string> = {
-  'rounded-mgenplus-1p-heavy': 'rounded mgenplus heavy',
-  'rounded-mgenplus-1p-regular': 'rounded mgenplus regular',
-  'FORMUDPGothic-Bold': 'FORM UDPGothic Bold',
-  'FORMUDPGothic-Regular': 'FORM UDPGothic Regular',
-};
-
-export const TEXT_OVERLAY_FONT_OPTIONS: readonly {
-  key: TextOverlayFont;
-  label: string;
-}[] = TEXT_OVERLAY_FONT_KEYS.map((key) => ({ key, label: TEXT_OVERLAY_FONT_LABELS[key] }));
-
-export const DEFAULT_TEXT_OVERLAY_SETTINGS: TextOverlaySettings = {
-  timeFont: 'rounded-mgenplus-1p-heavy',
-  timeFontSize: 48,
-  commentFont: 'FORMUDPGothic-Regular',
-  commentFontSize: 24,
-  textGap: 0,
-};
-
-export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
-  hourlyEnabled: false,
-  quietHoursEnabled: false,
-  quietHoursStartHour: 22,
-  quietHoursEndHour: 7,
-};
 
 function readTextOverlaySettingsInput(): TextOverlaySettingsInput {
   return {

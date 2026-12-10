@@ -1,4 +1,4 @@
-import { NOTIFICATION_HOUR_COUNT } from '../settings/settingsDraft';
+import { NOTIFICATION_HOUR_COUNT } from '../types/settings';
 import { getLocalDateKey } from '../db/dates';
 import type { NotificationSettings } from '../types/settings';
 import { isQuietHour } from './quietHours';
