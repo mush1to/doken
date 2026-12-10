@@ -10,5 +10,11 @@ module.exports = {
     'doken-save': {
       root: path.resolve(__dirname, 'modules/doken-save'),
     },
+    'doken-export-ios': {
+      root: path.resolve(__dirname, 'modules/doken-export-ios'),
+      platforms: {
+        android: null,
+      },
+    },
   },
 };

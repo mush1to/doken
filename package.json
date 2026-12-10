@@ -25,6 +25,7 @@
     "@react-navigation/native": "7.5.3",
     "@react-navigation/native-stack": "7.21.1",
     "doken-export": "file:./modules/doken-export",
+    "doken-export-ios": "file:./modules/doken-export-ios",
     "doken-screen-mode": "file:./modules/doken-screen-mode",
     "lucide-react-native": "1.88.0",
     "react": "19.3.0",
