@@ -20,6 +20,7 @@ import {
   createPreviewParams,
   createRecordingFormatPlan,
   formatRecordingTimer,
+  RECORDING_MAX_DURATION_LABEL,
 } from '../camera/recordingFormat';
 import { ZOOM_PRESETS } from '../camera/zoom';
 import CommentModal from '../components/CommentModal';
@@ -36,15 +37,20 @@ import { neo } from '../theme/colors';
 import { SHADOW_BUTTON, SHADOW_CARD, SHADOW_PRESSED, SHADOW_STICKER } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
 import type { TextOverlaySettings } from '../types/settings';
+import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../theme/fonts';
+import { formatHourMinute } from '../utils/format';
+import {
+  CAPTURE_BLOCKED_BODY,
+  CAPTURE_BLOCKED_TITLE,
+  CAPTURE_PERMISSION_CAMERA_BODY,
+  CAPTURE_PERMISSION_TITLE,
+  CAPTURE_UNAVAILABLE_BODY,
+  CAPTURE_UNAVAILABLE_TITLE,
+} from '../permissions/guidance';
 
 const CAMERA_POSITIONS = ['back', 'front'] as const;
 
-const formatClock = (date: Date) => {
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-
-  return `${hours}:${minutes}`;
-};
+const formatClock = formatHourMinute;
 
 const SquareButton = ({
   accessibilityLabel,
@@ -293,8 +299,8 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
         <CaptureMessage
-          title="カメラとマイクを許可してください"
-          body="端末の設定で doken のカメラとマイクへのアクセスを許可してください。"
+          title={CAPTURE_BLOCKED_TITLE}
+          body={CAPTURE_BLOCKED_BODY}
         >
           <PrimaryButton label="設定を開く" onPress={() => void Linking.openSettings()} />
         </CaptureMessage>
@@ -308,8 +314,8 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
         <CaptureMessage
-          title="この端末では撮影できません"
-          body="カメラまたはマイクを利用できないため、撮影画面を開けません。"
+          title={CAPTURE_UNAVAILABLE_TITLE}
+          body={CAPTURE_UNAVAILABLE_BODY}
         />
       </View>
     );
@@ -321,8 +327,8 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
         <CaptureMessage
-          title="カメラとマイクの許可が必要です"
-          body="撮影にはカメラとマイクの使用許可が必要です。5秒のクリップを撮るために両方を許可してください。"
+          title={CAPTURE_PERMISSION_TITLE}
+          body={CAPTURE_PERMISSION_CAMERA_BODY}
         >
           <PrimaryButton label="許可する" loading={requesting} onPress={() => void request()} />
         </CaptureMessage>
@@ -478,7 +484,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
             >
               <View style={styles.recordGlyph} />
             </Pressable>
-            <Text style={styles.captureHint}>最大5秒</Text>
+            <Text style={styles.captureHint}>{RECORDING_MAX_DURATION_LABEL}</Text>
           </View>
         )}
       </View>
@@ -516,14 +522,14 @@ const styles = StyleSheet.create({
   messageTitle: {
     fontSize: 20,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     marginBottom: 12,
   },
   messageBody: {
     fontSize: 15,
     lineHeight: 24,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
   messageActions: {
     marginTop: 20,
@@ -577,7 +583,7 @@ const styles = StyleSheet.create({
   zoomText: {
     fontSize: 15,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   bottomArea: {
     position: 'absolute',
@@ -597,7 +603,7 @@ const styles = StyleSheet.create({
     boxShadow: SHADOW_STICKER,
     fontSize: 14,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     overflow: 'hidden',
   },
   recordingPanel: {
@@ -627,7 +633,7 @@ const styles = StyleSheet.create({
   timerText: {
     fontSize: 18,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     fontVariant: ['tabular-nums'],
   },
   recordButton: {
@@ -684,7 +690,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     fontSize: 13,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     overflow: 'hidden',
   },
 });

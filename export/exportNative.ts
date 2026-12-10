@@ -1,4 +1,5 @@
 import type { ClipFormat } from './exportTypes';
+import { isUsableClipFormat } from './exportTypes';
 import type { ClipFormatResult } from '../modules/doken-export/src/NativeDokenExport';
 import { readClipFormats as readClipFormatsNative } from 'doken-export';
 
@@ -7,7 +8,7 @@ export function toClipFormat(result: ClipFormatResult | null | undefined): ClipF
     return null;
   }
 
-  if (result.width <= 0 || result.height <= 0 || result.fps <= 0) {
+  if (!isUsableClipFormat(result, 'non-positive')) {
     return null;
   }
 

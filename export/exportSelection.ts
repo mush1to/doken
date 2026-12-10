@@ -1,4 +1,5 @@
 import type { ClipFormat, SelectionClip } from './exportTypes';
+import { isUsableClipFormat } from './exportTypes';
 import { formatFrameRate } from './exportCopy';
 
 export type ClipMix = {
@@ -23,20 +24,8 @@ const UNKNOWN_RESOLUTION_LABEL = '解像度不明';
 const UNKNOWN_FRAME_RATE_LABEL = 'fps不明';
 const EMPTY_BREAKDOWN_LABEL = '—';
 
-function isPositiveFinite(value: number): boolean {
-  return Number.isFinite(value) && value > 0;
-}
-
 export function isValidClipFormat(format: ClipFormat | null): format is ClipFormat {
-  if (format === null) {
-    return false;
-  }
-
-  return (
-    isPositiveFinite(format.width) &&
-    isPositiveFinite(format.height) &&
-    isPositiveFinite(format.fps)
-  );
+  return isUsableClipFormat(format, 'finite');
 }
 
 export function compareClips(left: SelectionClip, right: SelectionClip): number {
@@ -45,6 +34,10 @@ export function compareClips(left: SelectionClip, right: SelectionClip): number 
   }
 
   return left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
+}
+
+export function totalSelectedDurationMs(clips: readonly SelectionClip[]): number {
+  return clips.reduce((total, clip) => total + clip.durationMs, 0);
 }
 
 export function dedupeClipsById(clips: readonly SelectionClip[]): SelectionClip[] {
@@ -218,7 +211,7 @@ export function summarizeSelection(
 
   return {
     selectedCount: selected.length,
-    totalDurationMs: selected.reduce((total, clip) => total + clip.durationMs, 0),
+    totalDurationMs: totalSelectedDurationMs(selected),
     resolutionBreakdown: breakdown,
     resolutionBreakdownLabel:
       breakdown.length === 0

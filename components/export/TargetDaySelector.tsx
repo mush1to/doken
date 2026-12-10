@@ -5,6 +5,7 @@ import { neo } from '../../theme/colors';
 import { SHADOW_PRESSED, SHADOW_STICKER } from '../../theme/shadows';
 import { TARGET_DAY_OPTIONS } from '../../export/exportDays';
 import { formatDayLabel } from '../../utils/dayLabel';
+import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
 
 type Props = {
   value: TargetDayOffset;
@@ -68,12 +69,12 @@ const styles = StyleSheet.create({
   optionLabel: {
     fontSize: 15,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   optionDay: {
     fontSize: 11,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
     fontVariant: ['tabular-nums'],
   },
 });

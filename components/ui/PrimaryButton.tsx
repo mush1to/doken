@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { neo } from '../../theme/colors';
 import { SHADOW_BUTTON, SHADOW_PRESSED } from '../../theme/shadows';
+import { FORM_UDP_GOTHIC_BOLD } from '../../theme/fonts';
 
 interface Props {
   label: string;
@@ -85,6 +86,6 @@ const styles = StyleSheet.create({
   text: {
     fontSize: 16,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
 });

@@ -12,6 +12,9 @@ import {
   DokenMissingVideoError,
 } from '../db/dokenFile';
 import { SAVE_STATUS_CANCELLED, SAVE_STATUS_SAVED } from '../modules/doken-save/src';
+import { padTwo } from '../utils/format';
+import { isBusyErrorMessage, isNotLinkedError } from '../utils/errors';
+import { RETRY_LATER_NOTICE } from '../utils/notices';
 
 export const DOKEN_FILE_EXTENSION = '.doken';
 
@@ -48,10 +51,6 @@ const DOKEN_FILE_ERROR_MESSAGES: Readonly<Record<DokenFileErrorReason, string>> 
   'insufficient-storage': '空き容量が足りません。余裕を持って空き容量を確保してください。',
   'archive-too-large': 'バックアップの動画が大きすぎます。',
 };
-
-function padTwo(value: number): string {
-  return String(value).padStart(2, '0');
-}
 
 export function buildDokenFileName(now: Date): string {
   const date = `${now.getFullYear()}${padTwo(now.getMonth() + 1)}${padTwo(now.getDate())}`;
@@ -152,17 +151,15 @@ export function readDokenSaveNotice(
 }
 
 export function readDokenSaveError(error: unknown): string {
-  const message = error instanceof Error ? error.message : '';
-
-  if (message.includes('not linked')) {
-    return 'この端末では保存先を選べません。';
+  if (isNotLinkedError(error)) {
+    return DOKEN_SAVE_UNLINKED_NOTICE;
   }
 
-  if (message.includes('busy')) {
+  if (isBusyErrorMessage(error)) {
     return 'ほかの保存が実行中です。終わってからもう一度お試しください。';
   }
 
-  return '保存先を開けませんでした。時間をおいてもう一度お試しください。';
+  return `保存先を開けませんでした。${RETRY_LATER_NOTICE}`;
 }
 
 export function describeDokenDataError(error: unknown): string {
@@ -179,12 +176,12 @@ export function describeDokenDataError(error: unknown): string {
   }
 
   if (error instanceof DokenExportTargetExistsError) {
-    return '同じ名前のファイルがすでにあります。時間をおいてもう一度お試しください。';
+    return `同じ名前のファイルがすでにあります。${RETRY_LATER_NOTICE}`;
   }
 
   if (isErrorWithCode(error) && error.code === errorCodes.UNABLE_TO_OPEN_FILE_TYPE) {
     return '.doken ファイルを選んでください。';
   }
 
-  return '時間をおいてもう一度お試しください。';
+  return RETRY_LATER_NOTICE;
 }

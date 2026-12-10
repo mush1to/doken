@@ -1,6 +1,5 @@
 package com.doken.export
 
-import java.io.File
 
 internal object FrameRateNormalizer {
   const val OK = ""
@@ -84,14 +83,6 @@ internal object FrameRateNormalizer {
 
   private fun failure(reason: String, plan: CfrContract.Plan?, scan: TrackScan.Result?): Result =
       Result(false, reason, plan, scan, 0, 0, 0L, 0L, 0L, 0L, 0, 0)
-
-  private fun deleteQuietly(path: String) {
-    val file = File(path)
-
-    if (file.exists()) {
-      file.delete()
-    }
-  }
 
   const val SCAN_FAILED = "scan-failed"
   const val SOURCE_OPEN_FAILED = "source-open-failed"

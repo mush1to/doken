@@ -1,4 +1,5 @@
 import { NOTIFICATION_HOUR_COUNT } from '../settings/settingsDraft';
+import { getLocalDateKey } from '../db/dates';
 import type { NotificationSettings } from '../types/settings';
 import { isQuietHour } from './quietHours';
 
@@ -7,6 +8,10 @@ export const HOURLY_NOTIFICATION_ID_PREFIX = 'doken.hourly';
 export const HOURLY_NOTIFICATION_CHANNEL_ID = 'doken.hourly';
 export const HOURLY_NOTIFICATION_TITLE = 'doken';
 export const HOURLY_NOTIFICATION_BODY = '撮影の時間です';
+export const HOURLY_SCHEDULE_GRANTED_NOTICE =
+  `通知は毎時00分に予約し、${HOURLY_NOTIFICATION_LIMIT}件先まで登録します。`;
+export const HOURLY_SCHEDULE_UNGRANTED_NOTICE =
+  `通知を許可すると、毎時00分に予約し、${HOURLY_NOTIFICATION_LIMIT}件先まで登録します。`;
 
 export type HourlyNotification = {
   id: string;
@@ -17,7 +22,7 @@ export type HourlyNotification = {
 };
 
 export function localDateKey(date: Date): string {
-  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+  return getLocalDateKey(date, false);
 }
 
 export function hasLocalDateChanged(previous: Date, current: Date): boolean {

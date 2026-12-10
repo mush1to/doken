@@ -1,6 +1,6 @@
 import type { DaySummary, Recording } from '../db/daysRepository';
 import { listDays, listRecordings } from '../db/daysRepository';
-import { splitDurationMs } from '../utils/duration';
+import { formatDurationClock } from '../utils/format';
 
 export type HomeDay = {
   id: string;
@@ -59,14 +59,5 @@ export async function loadHomeDays(todayId: string): Promise<HomeDayData> {
 }
 
 export function formatTotalDuration(totalDurationMs: number): string {
-  const duration = splitDurationMs(totalDurationMs);
-
-  if (duration === null) {
-    return '00:00';
-  }
-
-  const minutes = String(duration.minutes).padStart(2, '0');
-  const seconds = String(duration.seconds).padStart(2, '0');
-
-  return `${minutes}:${seconds}`;
+  return formatDurationClock(totalDurationMs, 'round', '00:00');
 }

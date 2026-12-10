@@ -1,10 +1,10 @@
 import type { Recording } from '../db/daysRepository';
 import { listRecordings } from '../db/daysRepository';
-import type { ClipFormat, SelectionClip } from './exportTypes';
+import type { ClipFormatMap, SelectionClip } from './exportTypes';
+
+export type { ClipFormatMap };
 import { resolveRecordingSource } from '../storage/recordingFile';
 import { readNativeClipFormats } from './exportNative';
-
-export type ClipFormatMap = Readonly<Record<string, ClipFormat | null>>;
 
 export function resolveRecordingPath(fileName: string): string | null {
   const source = resolveRecordingSource(fileName);

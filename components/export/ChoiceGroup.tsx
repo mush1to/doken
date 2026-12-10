@@ -3,6 +3,7 @@ import type { ChoiceOption } from '../../export/exportChoices';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { neo } from '../../theme/colors';
 import { SHADOW_PRESSED, SHADOW_STICKER } from '../../theme/shadows';
+import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
 
 type Props<T extends string> = {
   label: string;
@@ -69,7 +70,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 15,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   options: {
     flexDirection: 'row',
@@ -100,7 +101,7 @@ const styles = StyleSheet.create({
   optionText: {
     fontSize: 15,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   optionTextSelected: {
     color: neo.ink,
@@ -112,6 +113,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
 });

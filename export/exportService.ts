@@ -1,5 +1,5 @@
-import type { ExportRequest, ExportRunRequest } from './exportTypes';
-import type { ClipFormat } from './exportTypes';
+import type { ExportRequest, ExportRunRequest, ExportRunSuccess, ClipFormatMap, ClipFormat } from './exportTypes';
+import { isUsableClipFormat } from './exportTypes';
 import type { Recording } from '../db/daysRepository';
 import type { TextOverlaySettings } from '../types/settings';
 import type {
@@ -23,31 +23,16 @@ import { ensureDirectory, resolveDocumentPath } from '../storage/files';
 import { listRecordings } from '../db/daysRepository';
 import { readClipFormatsFor, resolveRecordingPath } from './exportData';
 import { toExportFrameRate } from './exportNative';
+import { EXPORTS_DIR_NAME } from './exportLeftovers';
+import { EXPORT_REASON_CODES } from './exportFailureCopy';
 import { startExport as startNativeExport, subscribeExportProgress } from 'doken-export';
-
-export const EXPORTS_DIR_NAME = 'exports';
 
 export const EXPORT_FILE_SUFFIX = '.mp4';
 
-export type ExportProgress = {
-  jobId: string;
-  percent: number;
-  clipIndex: number;
-  clipCount: number;
-};
+export type ExportProgress = ExportProgressEvent;
 
 export type ExportOutcome =
-  | {
-      ok: true;
-      jobId: string;
-      outputPath: string;
-      width: number;
-      height: number;
-      fps: number;
-      frameCount: number;
-      resolutionFallback: string | null;
-      encoderFallback: string | null;
-    }
+  | ({ ok: true; jobId: string } & ExportRunSuccess)
   | {
       ok: false;
       jobId: string;
@@ -63,7 +48,7 @@ export type ExportPaths = {
   outputPath: string;
 };
 
-export type ExportFormatMap = Readonly<Record<string, ClipFormat | null>>;
+export type ExportFormatMap = ClipFormatMap;
 
 export type ExportServiceDeps = {
   loadRecordings: (dayId: string) => Promise<readonly Recording[]>;
@@ -88,6 +73,13 @@ export function buildExportJobId(dayId: string, clipIds: readonly string[], nowM
   return `${dayId}-${nowMs}-${clipIds.length}`;
 }
 
+function findFirstUsableFormat(
+  request: ExportRequest,
+  formats: ExportFormatMap,
+): ClipFormat | null | undefined {
+  return request.clipIds.map((id) => formats[id]).find(isUsableFormat);
+}
+
 export function resolveExportDimensions(
   request: ExportRequest,
   formats: ExportFormatMap,
@@ -96,7 +88,7 @@ export function resolveExportDimensions(
     return { width: request.resolution.width, height: request.resolution.height };
   }
 
-  const first = request.clipIds.map((id) => formats[id]).find(isUsableFormat);
+  const first = findFirstUsableFormat(request, formats);
 
   if (first === undefined || first === null) {
     return { width: request.resolution.width, height: request.resolution.height };
@@ -113,7 +105,7 @@ export function resolveExportFrameRate(
     return toExportFrameRate(request.frameRate.fps);
   }
 
-  const first = request.clipIds.map((id) => formats[id]).find(isUsableFormat);
+  const first = findFirstUsableFormat(request, formats);
 
   if (first === undefined || first === null) {
     return toExportFrameRate(request.frameRate.fps);
@@ -189,11 +181,7 @@ export function buildNativeExportRequest(
 }
 
 function isUsableFormat(format: ClipFormat | null | undefined): format is ClipFormat {
-  if (format === null || format === undefined) {
-    return false;
-  }
-
-  return format.width > 0 && format.height > 0 && format.fps > 0;
+  return isUsableClipFormat(format, 'positive');
 }
 
 export function toExportOutcome(event: ExportResultEvent, jobId: string): ExportOutcome {
@@ -250,7 +238,7 @@ export async function startExport(
   const { jobId } = options;
 
   if (request.clipIds.length === 0) {
-    return { ok: false, jobId, reason: 'no-clips' };
+    return { ok: false, jobId, reason: EXPORT_REASON_CODES.noClips };
   }
 
   let sources: ExportClipSource[];
@@ -262,7 +250,7 @@ export async function startExport(
     sources = buildExportSources(request, recordings, deps.resolvePath);
     formats = await deps.readFormats(recordings);
   } catch {
-    return { ok: false, jobId, reason: 'clip-unavailable' };
+    return { ok: false, jobId, reason: EXPORT_REASON_CODES.clipUnavailable };
   }
 
   const [first] = sources;
@@ -270,7 +258,7 @@ export async function startExport(
   const fps = resolveExportFrameRate(request, formats);
 
   if (dimensions.width <= 0 || dimensions.height <= 0 || fps <= 0) {
-    return { ok: false, jobId, reason: 'invalid-format' };
+    return { ok: false, jobId, reason: EXPORT_REASON_CODES.invalidFormat };
   }
 
   const paths = deps.buildPaths(request.dayId, first.recording.startedAt);

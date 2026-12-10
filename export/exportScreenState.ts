@@ -1,5 +1,5 @@
 import type {
-  ClipFormat,
+  ClipFormatMap,
   ExportRequest,
   ExportRunRequest,
   FrameRateChoice,
@@ -35,7 +35,7 @@ export type ExportScreenState = {
   format: ExportFormatDraft;
 };
 
-export type ExportClipFormats = Readonly<Record<string, ClipFormat | null>>;
+export type ExportClipFormats = ClipFormatMap;
 
 export function createExportScreenState(nowMs: number): ExportScreenState {
   return {

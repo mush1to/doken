@@ -27,13 +27,24 @@ import { ensureDay } from '../db/daysRepository';
 import type { HomeDay } from '../home/homeDays';
 import { formatTotalDuration, loadHomeDays } from '../home/homeDays';
 import {
+  CAPTURE_BLOCKED_BODY,
+  CAPTURE_BLOCKED_TITLE,
+  CAPTURE_PERMISSION_HOME_BODY,
+  CAPTURE_PERMISSION_TITLE,
+  CAPTURE_UNAVAILABLE_BODY,
+  CAPTURE_UNAVAILABLE_TITLE,
+} from '../permissions/guidance';
+import {
   getCapturePermissionStatuses,
   requestCapturePermissionStatuses,
 } from '../permissions';
 import { DayRemovalError, removeDay } from '../storage/recordings';
 import { neo } from '../theme/colors';
+import { SHADOW_BUTTON, SHADOW_PRESSED, SHADOW_STICKER } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
 import { formatDayLabel } from '../utils/dayLabel';
+import { FORM_UDP_GOTHIC_BOLD } from '../theme/fonts';
+import { RETRY_LATER_NOTICE } from '../utils/notices';
 
 type LoadStatus = 'loading' | 'ready' | 'error';
 
@@ -46,10 +57,6 @@ const toLocalClock = (now: Date) => ({
   todayId: getLocalDayId(now),
   currentHour: getLocalHour(now),
 });
-
-const SHADOW_BUTTON = `4px 4px 0px 0px ${neo.ink}`;
-const SHADOW_STICKER = `2px 2px 0px 0px ${neo.ink}`;
-const SHADOW_PRESSED = `0px 0px 0px 0px ${neo.ink}`;
 
 const getDayDisplayLabel = (dayId: string, isToday: boolean) =>
   isToday ? `${formatDayLabel(dayId)}（今日）` : formatDayLabel(dayId);
@@ -287,7 +294,7 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
       } else {
         Alert.alert(
           '日付カードを削除できませんでした',
-          '時間をおいてもう一度お試しください。',
+          RETRY_LATER_NOTICE,
         );
       }
     } finally {
@@ -300,8 +307,8 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const showCaptureGuidance = (failure: CameraEntryFailure) => {
     if (failure === 'blocked') {
       Alert.alert(
-        'カメラとマイクを許可してください',
-        '端末の設定で doken のカメラとマイクへのアクセスを許可してください。',
+        CAPTURE_BLOCKED_TITLE,
+        CAPTURE_BLOCKED_BODY,
         [
           { text: 'キャンセル', style: 'cancel' },
           { text: '設定を開く', onPress: () => void Linking.openSettings() },
@@ -312,17 +319,14 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
     }
 
     if (failure === 'unavailable') {
-      Alert.alert(
-        'この端末では撮影できません',
-        'カメラまたはマイクを利用できないため、撮影画面を開けません。',
-      );
+      Alert.alert(CAPTURE_UNAVAILABLE_TITLE, CAPTURE_UNAVAILABLE_BODY);
 
       return;
     }
 
     Alert.alert(
-      'カメラとマイクの許可が必要です',
-      '撮影にはカメラとマイクの両方へのアクセスが必要です。',
+      CAPTURE_PERMISSION_TITLE,
+      CAPTURE_PERMISSION_HOME_BODY,
       [
         { text: 'キャンセル', style: 'cancel' },
         { text: '許可する', onPress: () => void handleOpenCamera() },
@@ -470,7 +474,7 @@ const styles = StyleSheet.create({
     lineHeight: 48,
     color: neo.ink,
     letterSpacing: -1.5,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   headerActions: {
     flexDirection: 'row',
@@ -514,7 +518,7 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 15,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   card: {
     backgroundColor: neo.sun,
@@ -536,7 +540,7 @@ const styles = StyleSheet.create({
   dateText: {
     fontSize: 21,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   badge: {
     paddingVertical: 4,
@@ -556,7 +560,7 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 12,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   hourGrid: {
     gap: 8,
@@ -586,7 +590,7 @@ const styles = StyleSheet.create({
   hourTileText: {
     fontSize: 13,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   cardFooter: {
     flexDirection: 'row',
@@ -605,12 +609,12 @@ const styles = StyleSheet.create({
   footerText: {
     fontSize: 15,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   footerValue: {
     fontSize: 21,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   stateBox: {
     alignItems: 'center',
@@ -621,7 +625,7 @@ const styles = StyleSheet.create({
   stateText: {
     fontSize: 15,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     textAlign: 'center',
   },
   retryButton: {

@@ -7,6 +7,7 @@ import {
   TEXT_OVERLAY_BASE_WIDTH,
 } from '../../camera/textOverlayLayout';
 import { neo } from '../../theme/colors';
+import { FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
 
 const PREVIEW_TIME = '12:34';
 const PREVIEW_COMMENT = 'コメントのプレビュー';
@@ -49,6 +50,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
 });

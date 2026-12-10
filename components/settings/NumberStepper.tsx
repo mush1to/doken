@@ -3,6 +3,7 @@ import Minus from 'lucide-react-native/icons/minus';
 import Plus from 'lucide-react-native/icons/plus';
 import { neo } from '../../theme/colors';
 import { SHADOW_PRESSED, SHADOW_STICKER } from '../../theme/shadows';
+import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
 
 type Props = {
   label: string;
@@ -79,7 +80,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: 15,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
   controls: {
     flexDirection: 'row',
@@ -108,7 +109,7 @@ const styles = StyleSheet.create({
     minWidth: 44,
     fontSize: 17,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     fontVariant: ['tabular-nums'],
     textAlign: 'center',
   },

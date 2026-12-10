@@ -13,7 +13,7 @@ import {
   RESOLUTION_OPTIONS,
 } from './exportTypes';
 import type { ClipMix } from './exportSelection';
-import { describeClipMix, resolveSelectedClips } from './exportSelection';
+import { describeClipMix, resolveSelectedClips, totalSelectedDurationMs } from './exportSelection';
 
 export type ChoiceOption<T extends string> = {
   key: T;
@@ -58,8 +58,11 @@ export function describeOriginalUnavailable(
   return mix.resolutionMixed || mix.frameRateMixed ? MIXED_ORIGINAL_REASON : null;
 }
 
-export function buildResolutionOptions(reason: string | null): ChoiceOption<ResolutionChoice>[] {
-  return RESOLUTION_OPTIONS.map((option) => ({
+function buildChoiceOptions<T extends string>(
+  options: readonly { key: T; label: string }[],
+  reason: string | null,
+): ChoiceOption<T>[] {
+  return options.map((option) => ({
     key: option.key,
     label: option.label,
     disabled: option.key === 'original' && reason !== null,
@@ -67,13 +70,12 @@ export function buildResolutionOptions(reason: string | null): ChoiceOption<Reso
   }));
 }
 
+export function buildResolutionOptions(reason: string | null): ChoiceOption<ResolutionChoice>[] {
+  return buildChoiceOptions(RESOLUTION_OPTIONS, reason);
+}
+
 export function buildFrameRateOptions(reason: string | null): ChoiceOption<FrameRateChoice>[] {
-  return FRAME_RATE_OPTIONS.map((option) => ({
-    key: option.key,
-    label: option.label,
-    disabled: option.key === 'original' && reason !== null,
-    reason: option.key === 'original' ? reason : null,
-  }));
+  return buildChoiceOptions(FRAME_RATE_OPTIONS, reason);
 }
 
 export function describeExportChoices(
@@ -159,7 +161,7 @@ export function buildExportRequest(
     dayId,
     clipIds: selected.map((clip) => clip.id),
     clipCount: selected.length,
-    totalDurationMs: selected.reduce((total, clip) => total + clip.durationMs, 0),
+    totalDurationMs: totalSelectedDurationMs(selected),
     resolution: {
       choice: format.resolution,
       width: fixedResolution?.width ?? original?.width ?? 0,

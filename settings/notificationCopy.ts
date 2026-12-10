@@ -1,4 +1,8 @@
 import type { PermissionStatus } from 'react-native-permissions';
+import {
+  HOURLY_SCHEDULE_GRANTED_NOTICE,
+  HOURLY_SCHEDULE_UNGRANTED_NOTICE,
+} from '../notifications/hourlySchedule';
 
 export type NotificationPermissionDisplay = 'granted' | 'denied' | 'blocked' | 'unknown';
 
@@ -59,8 +63,8 @@ export function notificationToggleAccessibilityLabel(label: string, denied: bool
 export function notificationSaveMessage(display: NotificationPermissionDisplay): string {
   const schedule =
     display === 'granted'
-      ? '通知は毎時00分に予約し、24件先まで登録します。'
-      : '通知を許可すると、毎時00分に予約し、24件先まで登録します。';
+      ? HOURLY_SCHEDULE_GRANTED_NOTICE
+      : HOURLY_SCHEDULE_UNGRANTED_NOTICE;
 
   return `文字設定は次の撮影から反映されます。${schedule}おやすみ時間の開始と終了は境目の時刻も含みます。`;
 }

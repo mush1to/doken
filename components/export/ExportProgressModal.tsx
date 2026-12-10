@@ -7,6 +7,7 @@ import { OVERLAY_COLOR } from '../../theme/overlay';
 import { SHADOW_CARD } from '../../theme/shadows';
 import PrimaryButton from '../ui/PrimaryButton';
 import SecondaryButton from '../ui/SecondaryButton';
+import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
 
 type Props = {
   view: ExportModalView | null;
@@ -145,7 +146,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 26,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     textAlign: 'center',
   },
   body: {
@@ -153,14 +154,14 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 22,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
     textAlign: 'center',
   },
   percent: {
     fontSize: 40,
     lineHeight: 46,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },
@@ -186,12 +187,12 @@ const styles = StyleSheet.create({
   metaLabel: {
     fontSize: 13,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
   metaValue: {
     fontSize: 13,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     fontVariant: ['tabular-nums'],
   },
   saveNote: {
@@ -199,7 +200,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 20,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     textAlign: 'center',
   },
   saveNoteError: {
@@ -210,7 +211,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
     textAlign: 'center',
   },
   buttonRow: {

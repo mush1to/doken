@@ -27,6 +27,7 @@ import { recordingSourceExists, saveRecordingOnce } from '../storage/recordings'
 import { neo } from '../theme/colors';
 import { SHADOW_CARD, SHADOW_STICKER } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
+import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../theme/fonts';
 
 type SourceState = 'checking' | 'present' | 'missing';
 type PlaybackState = 'loading' | 'ready' | 'error';
@@ -282,13 +283,13 @@ const styles = StyleSheet.create({
   overlayTitle: {
     fontSize: 17,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     textAlign: 'center',
   },
   overlayText: {
     fontSize: 14,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
     textAlign: 'center',
   },
   detailCard: {
@@ -309,13 +310,13 @@ const styles = StyleSheet.create({
   detailLabel: {
     fontSize: 14,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
   detailValue: {
     flexShrink: 1,
     fontSize: 16,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     textAlign: 'right',
     fontVariant: ['tabular-nums'],
   },
@@ -325,7 +326,7 @@ const styles = StyleSheet.create({
   commentLabel: {
     fontSize: 14,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
   commentInput: {
     minHeight: 48,
@@ -338,7 +339,7 @@ const styles = StyleSheet.create({
     boxShadow: SHADOW_STICKER,
     fontSize: 16,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
   actions: {
     flexDirection: 'row',
@@ -366,13 +367,13 @@ const styles = StyleSheet.create({
   messageTitle: {
     fontSize: 20,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   messageBody: {
     fontSize: 15,
     lineHeight: 22,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
   messageActions: {
     gap: 10,

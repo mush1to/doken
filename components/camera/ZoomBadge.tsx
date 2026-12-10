@@ -1,6 +1,7 @@
 import { Animated, StyleSheet, Text } from 'react-native';
 import { neo } from '../../theme/colors';
 import { SHADOW_STICKER } from '../../theme/shadows';
+import { FORM_UDP_GOTHIC_BOLD } from '../../theme/fonts';
 
 type Props = {
   label: string;
@@ -33,7 +34,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 16,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     fontVariant: ['tabular-nums'],
   },
 });

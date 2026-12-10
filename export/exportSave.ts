@@ -1,8 +1,9 @@
 import type { SaveFileRequest, SaveFileResult } from '../modules/doken-save/src/NativeDokenSave';
+import { SAVE_STATUS_CANCELLED, SAVE_STATUS_SAVED } from '../modules/doken-save/src';
+import type { ExportSaveOutcome } from './exportTypes';
+import { isNotLinkedError } from '../utils/errors';
 
-export const SAVE_STATUS_SAVED = 'saved';
-
-const SAVE_STATUS_CANCELLED = 'cancelled';
+export type { ExportSaveOutcome };
 
 export const EXPORT_SAVE_MIME_TYPE = 'video/mp4';
 
@@ -14,11 +15,6 @@ export const EXPORT_SAVE_CANCELLED_NOTICE =
 
 export const EXPORT_SAVE_UNLINKED_NOTICE =
   'この端末では保存先を選べません。動画はアプリ内の書き出しフォルダに残っています。';
-
-export type ExportSaveOutcome =
-  | { kind: 'saved'; fileName: string }
-  | { kind: 'cancelled'; message: string }
-  | { kind: 'failed'; message: string };
 
 export type ExportSaveFn = (request: SaveFileRequest) => Promise<SaveFileResult>;
 
@@ -39,22 +35,22 @@ export function toExportSaveOutcome(
   fileName: string,
 ): ExportSaveOutcome {
   if (result === null || result === undefined) {
-    return { kind: 'failed', message: EXPORT_SAVE_FAILED_NOTICE };
+    return { phase: 'failed', message: EXPORT_SAVE_FAILED_NOTICE };
   }
 
   if (result.status === SAVE_STATUS_SAVED) {
-    return { kind: 'saved', fileName };
+    return { phase: 'saved', fileName };
   }
 
   if (result.status === SAVE_STATUS_CANCELLED) {
-    return { kind: 'cancelled', message: EXPORT_SAVE_CANCELLED_NOTICE };
+    return { phase: 'cancelled', message: EXPORT_SAVE_CANCELLED_NOTICE };
   }
 
-  return { kind: 'failed', message: EXPORT_SAVE_FAILED_NOTICE };
+  return { phase: 'failed', message: EXPORT_SAVE_FAILED_NOTICE };
 }
 
 export function readSaveErrorNotice(error: unknown): string {
-  if (error instanceof Error && error.message.includes('not linked')) {
+  if (isNotLinkedError(error)) {
     return EXPORT_SAVE_UNLINKED_NOTICE;
   }
 
@@ -71,6 +67,6 @@ export async function runExportSave(
 
     return toExportSaveOutcome(result, fileName);
   } catch (error) {
-    return { kind: 'failed', message: readSaveErrorNotice(error) };
+    return { phase: 'failed', message: readSaveErrorNotice(error) };
   }
 }

@@ -1,4 +1,5 @@
-import type { SQLiteValue } from "react-native-nitro-sqlite";
+import type { QueryRow } from "./sqliteRows";
+import { RECORDING_COLUMNS, readNumber, readString } from "./sqliteRows";
 import { getDatabase } from "./database";
 import { getLocalDayId, getLocalHour } from "./dates";
 import { assertNoJobRunning } from "./jobLock";
@@ -30,11 +31,6 @@ export type NewRecordingInput = {
   fileName: string;
   isMuted?: boolean;
 };
-
-type QueryRow = Record<string, SQLiteValue>;
-
-const RECORDING_COLUMNS =
-  "id, day_id, started_at, hour, duration_ms, comment, file_name, is_muted, created_at, updated_at";
 
 let recordingSequence = 0;
 
@@ -76,26 +72,6 @@ function normalizeFileName(fileName: string): string {
   }
 
   return fileName;
-}
-
-function readString(row: QueryRow, column: string): string {
-  const value = row[column];
-
-  if (typeof value !== "string") {
-    throw new Error(`Unexpected value in column ${column}.`);
-  }
-
-  return value;
-}
-
-function readNumber(row: QueryRow, column: string): number {
-  const value = row[column];
-
-  if (typeof value !== "number") {
-    throw new Error(`Unexpected value in column ${column}.`);
-  }
-
-  return value;
 }
 
 function mapDaySummaryRow(row: QueryRow): DaySummary {

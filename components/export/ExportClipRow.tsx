@@ -6,6 +6,7 @@ import { formatClipClock, formatClipLength } from '../../dayDetail/dayDetailClip
 import { formatClipFormat } from '../../export/exportCopy';
 import { neo } from '../../theme/colors';
 import { SHADOW_PRESSED, SHADOW_STICKER } from '../../theme/shadows';
+import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
 
 type Props = {
   clip: SelectionClip;
@@ -90,24 +91,24 @@ const styles = StyleSheet.create({
   timeText: {
     fontSize: 20,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     fontVariant: ['tabular-nums'],
   },
   lengthText: {
     fontSize: 14,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     fontVariant: ['tabular-nums'],
   },
   formatText: {
     fontSize: 12,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
   orderText: {
     fontSize: 12,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     fontVariant: ['tabular-nums'],
   },
 });

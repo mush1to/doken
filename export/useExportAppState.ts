@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
-import { getExportRunner } from './useExportRun';
+import { getExportRunner } from './exportRunnerInstance';
 
 export function useExportAppState(): void {
   useEffect(() => {

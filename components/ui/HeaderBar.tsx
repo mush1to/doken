@@ -6,6 +6,7 @@ import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { neo } from '../../theme/colors';
 import IconButton from './IconButton';
+import { FORM_UDP_GOTHIC_BOLD } from '../../theme/fonts';
 
 interface Props {
   title: string;
@@ -60,7 +61,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 18,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     textAlign: 'center',
   },
   rule: {

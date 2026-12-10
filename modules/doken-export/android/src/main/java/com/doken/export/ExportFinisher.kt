@@ -3,8 +3,6 @@ package com.doken.export
 import java.io.File
 
 internal object ExportFinisher {
-  const val FINISH_FAILED = "finish-failed:"
-
   data class Input(
       val intermediatePath: String,
       val fps: Int,
@@ -28,7 +26,7 @@ internal object ExportFinisher {
       } catch (error: Throwable) {
         release(input, target)
 
-        failure(input, FINISH_FAILED + error.javaClass.simpleName)
+        failure(input, ExportReasons.REASON_FINISH_FAILED + error.javaClass.simpleName)
       }
 
   private fun settle(input: Input, target: ExportTarget, hooks: Hooks): ExportJob.Outcome {
@@ -37,7 +35,7 @@ internal object ExportFinisher {
     if (!intermediate.exists()) {
       release(input, target)
 
-      return failure(input, ExportJob.REASON_ENCODE_MISSING)
+      return failure(input, ExportReasons.REASON_ENCODE_MISSING)
     }
 
     hooks.onEncodedProgress()
@@ -45,7 +43,7 @@ internal object ExportFinisher {
     if (hooks.isCancelled()) {
       release(input, target)
 
-      return failure(input, ExportJob.REASON_CANCELLED)
+      return failure(input, ExportReasons.REASON_CANCELLED)
     }
 
     val normalized = hooks.normalize(input.intermediatePath, target.partPath, input.fps)
@@ -53,14 +51,14 @@ internal object ExportFinisher {
     if (!normalized.ok) {
       release(input, target)
 
-      return failure(input, ExportJob.REASON_NORMALIZE_FAILED + normalized.reason)
+      return failure(input, ExportReasons.REASON_NORMALIZE_FAILED + normalized.reason)
     }
 
     val plan = normalized.plan
         ?: run {
           release(input, target)
 
-          return failure(input, ExportJob.REASON_NORMALIZE_FAILED + PtsNormalizer.INVALID_PLAN)
+          return failure(input, ExportReasons.REASON_NORMALIZE_FAILED + PtsNormalizer.INVALID_PLAN)
         }
 
     val verification = hooks.verify(target.partPath, plan)
@@ -68,7 +66,7 @@ internal object ExportFinisher {
     if (!verification.ok) {
       release(input, target)
 
-      return failure(input, ExportJob.REASON_CFR_FAILED + verification.reason)
+      return failure(input, ExportReasons.REASON_CFR_FAILED + verification.reason)
     }
 
     deleteQuietly(intermediate)
@@ -76,11 +74,11 @@ internal object ExportFinisher {
     if (hooks.isCancelled()) {
       release(input, target)
 
-      return failure(input, ExportJob.REASON_CANCELLED)
+      return failure(input, ExportReasons.REASON_CANCELLED)
     }
 
     if (!target.commit()) {
-      return failure(input, ExportJob.REASON_COMMIT_FAILED)
+      return failure(input, ExportReasons.REASON_COMMIT_FAILED)
     }
 
     hooks.onCompleteProgress()
@@ -116,10 +114,4 @@ internal object ExportFinisher {
           resolutionFallback = input.resolutionFallback,
           encoderFallback = input.encoderFallback,
       )
-
-  private fun deleteQuietly(file: File) {
-    if (file.exists()) {
-      file.delete()
-    }
-  }
 }

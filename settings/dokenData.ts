@@ -11,6 +11,7 @@ import {
 import ReactNativeBlobUtil from 'react-native-blob-util';
 import NativeDokenSave from '../modules/doken-save/src/NativeDokenSave';
 import { saveFile } from '../modules/doken-save/src';
+import { removeFileQuietly } from '../storage/files';
 import {
   DOKEN_FILE_EXTENSION,
   DOKEN_SAVE_MIME_TYPE,
@@ -41,13 +42,7 @@ export function saveDokenFile(sourcePath: string, fileName: string): Promise<Sav
 }
 
 export async function removeDokenTempFile(path: string): Promise<void> {
-  try {
-    if (await fs.exists(path)) {
-      await fs.unlink(path);
-    }
-  } catch {
-    return;
-  }
+  await removeFileQuietly(path);
 }
 
 function readFileUrlPath(uri: string): string | null {

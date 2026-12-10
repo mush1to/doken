@@ -63,12 +63,15 @@ import { buildExportSaveFileName, runExportSave } from '../export/exportSave';
 import { describeClipMix, summarizeSelection } from '../export/exportSelection';
 import { useExportAppState } from '../export/useExportAppState';
 import { cleanupWhenIdle } from '../export/exportStartup';
-import { getExportRunner, useExportRun } from '../export/useExportRun';
+import { getExportRunner } from '../export/exportRunnerInstance';
+import { useExportRun } from '../export/useExportRun';
 import { getTextOverlaySettings } from '../storage/settings';
 import { neo } from '../theme/colors';
 import { SHADOW_CARD, SHADOW_STICKER } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
 import { formatDayLabel } from '../utils/dayLabel';
+import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../theme/fonts';
+import { RETRY_LATER_NOTICE } from '../utils/notices';
 
 type LoadStatus = 'loading' | 'ready' | 'error';
 
@@ -110,7 +113,7 @@ const LoadState = ({ status, onRetry }: { status: LoadStatus; onRetry: () => voi
     return (
       <View style={styles.stateBox} accessibilityLabel="読込失敗">
         <Text style={styles.stateText}>読み込みに失敗しました</Text>
-        <Text style={styles.stateBody}>時間をおいてもう一度お試しください。</Text>
+        <Text style={styles.stateBody}>{RETRY_LATER_NOTICE}</Text>
         <PrimaryButton label="再試行" onPress={onRetry} style={styles.stateButton} />
       </View>
     );
@@ -268,11 +271,7 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
     active.startSave();
 
     void runExportSave(save, run.result.outputPath, fileName).then((outcome) => {
-      active.endSave(
-        outcome.kind === 'saved'
-          ? { phase: 'saved', fileName: outcome.fileName }
-          : { phase: outcome.kind, message: outcome.message },
-      );
+      active.endSave(outcome);
     });
   }, [run]);
 
@@ -501,7 +500,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 18,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   cardBody: {
     gap: 0,
@@ -515,7 +514,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
   bulkRow: {
     flexDirection: 'row',
@@ -550,12 +549,12 @@ const styles = StyleSheet.create({
   summaryLabel: {
     fontSize: 11,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
   summaryValue: {
     fontSize: 20,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     fontVariant: ['tabular-nums'],
   },
   summaryBreakdown: {
@@ -564,7 +563,7 @@ const styles = StyleSheet.create({
   summaryBreakdownValue: {
     fontSize: 13,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   clipList: {
     gap: 10,
@@ -581,13 +580,13 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: 14,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
   detailValue: {
     flexShrink: 1,
     fontSize: 14,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     textAlign: 'right',
   },
   footer: {
@@ -597,7 +596,7 @@ const styles = StyleSheet.create({
   footerNote: {
     fontSize: 12,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
     textAlign: 'center',
   },
   stateBox: {
@@ -609,13 +608,13 @@ const styles = StyleSheet.create({
   stateText: {
     fontSize: 16,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     textAlign: 'center',
   },
   stateBody: {
     fontSize: 14,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
     textAlign: 'center',
   },
   stateButton: {

@@ -1,5 +1,5 @@
 import { cleanupExportLeftovers } from './exportCleanup';
-import { getExportRunner } from './useExportRun';
+import { getExportRunner } from './exportRunnerInstance';
 
 export type ExportStartupResult = {
   interrupted: boolean;

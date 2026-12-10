@@ -1,12 +1,12 @@
 import type { ClipFormat, ExportRequest } from './exportTypes';
-import { splitDurationMs } from '../utils/duration';
+import { formatDurationClock, formatFrameRateValue } from '../utils/format';
 
 export const EXPORT_EMPTY_SELECTION_NOTICE = 'クリップを1件以上選ぶと書き出せます';
 
 export const EXPORT_EMPTY_DAY_NOTICE = 'この日の録画はありません';
 
 export function formatFrameRate(fps: number): string {
-  return `${Math.round(fps * 100) / 100}fps`;
+  return formatFrameRateValue(fps);
 }
 
 export function formatClipFormat(format: ClipFormat | null): string {
@@ -18,13 +18,7 @@ export function formatClipFormat(format: ClipFormat | null): string {
 }
 
 export function formatExportDuration(durationMs: number): string {
-  const duration = splitDurationMs(durationMs);
-
-  if (duration === null) {
-    return '00:00';
-  }
-
-  return `${String(duration.minutes).padStart(2, '0')}:${String(duration.seconds).padStart(2, '0')}`;
+  return formatDurationClock(durationMs, 'round', '00:00');
 }
 
 export function describeResolutionChoice(request: ExportRequest): string {

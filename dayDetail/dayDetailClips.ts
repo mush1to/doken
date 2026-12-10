@@ -1,6 +1,6 @@
 import { listDays, listRecordings, type Recording } from '../db/daysRepository';
 import type { RecordingSourceRejection } from '../storage/recordingFile';
-import { splitDurationMs } from '../utils/duration';
+import { formatDurationShort, formatHourMinute } from '../utils/format';
 
 export type DayDetailData = {
   dayExists: boolean;
@@ -28,10 +28,6 @@ const PLAYBACK_REJECTION_NOTICES: Record<RecordingSourceRejection, PlaybackNotic
   },
 };
 
-function pad(value: number): string {
-  return String(value).padStart(2, '0');
-}
-
 export async function loadDayDetail(dayId: string): Promise<DayDetailData> {
   const [days, recordings] = await Promise.all([listDays(), listRecordings(dayId)]);
 
@@ -52,15 +48,9 @@ export function formatClipClock(startedAt: number): string {
     return '--:--';
   }
 
-  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return formatHourMinute(date);
 }
 
 export function formatClipLength(durationMs: number): string {
-  const duration = splitDurationMs(durationMs);
-
-  if (duration === null) {
-    return '0:00';
-  }
-
-  return `${duration.minutes}:${pad(duration.seconds)}`;
+  return formatDurationShort(durationMs, '0:00');
 }

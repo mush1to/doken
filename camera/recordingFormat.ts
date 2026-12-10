@@ -34,6 +34,8 @@ export const RECORDING_FPS_PRIORITY = [60, 30];
 
 export const RECORDING_MAX_DURATION_SECONDS = 5;
 
+export const RECORDING_MAX_DURATION_LABEL = `最大${RECORDING_MAX_DURATION_SECONDS}秒`;
+
 export function formatRecordingTimer(elapsedMs: number): string {
   const maxDurationMs = RECORDING_MAX_DURATION_SECONDS * 1000;
   const clampedMs = Math.min(Math.max(elapsedMs, 0), maxDurationMs);

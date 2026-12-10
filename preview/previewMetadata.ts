@@ -1,5 +1,5 @@
 import type { PreviewParams } from '../types/navigation';
-import { splitDurationMs } from '../utils/duration';
+import { formatDurationShort, formatFrameRateValue, formatHourMinute, padTwo } from '../utils/format';
 
 export type PreviewClipDetail = {
   label: string;
@@ -7,10 +7,6 @@ export type PreviewClipDetail = {
 };
 
 const UNKNOWN = '不明';
-
-function pad(value: number): string {
-  return String(value).padStart(2, '0');
-}
 
 export function formatClipDateTime(startedAt: number): string {
   if (!Number.isFinite(startedAt)) {
@@ -24,27 +20,20 @@ export function formatClipDateTime(startedAt: number): string {
   }
 
   const year = date.getFullYear();
-  const month = pad(date.getMonth() + 1);
-  const day = pad(date.getDate());
-  const clock = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  const month = padTwo(date.getMonth() + 1);
+  const day = padTwo(date.getDate());
 
-  return `${year}/${month}/${day} ${clock}`;
+  return `${year}/${month}/${day} ${formatHourMinute(date)}`;
 }
 
 export function formatClipDuration(durationMs: number): string {
-  const duration = splitDurationMs(durationMs);
-
-  if (duration === null) {
-    return UNKNOWN;
-  }
-
-  return `${duration.minutes}:${pad(duration.seconds)}`;
+  return formatDurationShort(durationMs, UNKNOWN);
 }
 
-export function formatClipFormat(width: number, height: number, fps: number): string {
+export function formatPreviewClipFormat(width: number, height: number, fps: number): string {
   const hasResolution = Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0;
   const resolution = hasResolution ? `${width}×${height}` : '解像度不明';
-  const frameRate = Number.isFinite(fps) && fps > 0 ? `${Math.round(fps * 100) / 100}fps` : 'fps不明';
+  const frameRate = Number.isFinite(fps) && fps > 0 ? formatFrameRateValue(fps) : 'fps不明';
 
   return `${resolution} / ${frameRate}`;
 }
@@ -55,7 +44,7 @@ export function describePreviewClip(params: PreviewParams): PreviewClipDetail[] 
     { label: '長さ', value: formatClipDuration(params.durationMs) },
     {
       label: '解像度・fps',
-      value: formatClipFormat(params.width, params.height, params.fps),
+      value: formatPreviewClipFormat(params.width, params.height, params.fps),
     },
   ];
 }

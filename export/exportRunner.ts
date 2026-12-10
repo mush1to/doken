@@ -119,11 +119,7 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
       return;
     }
 
-    const next = applyRunProgress(inner.state, progress.jobId, {
-      percent: progress.percent,
-      clipIndex: progress.clipIndex,
-      clipCount: progress.clipCount,
-    });
+    const next = applyRunProgress(inner.state, progress.jobId, progress);
 
     if (next !== inner.state) {
       apply(next);

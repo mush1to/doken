@@ -34,6 +34,9 @@ import { neo } from '../theme/colors';
 import { SHADOW_CARD, SHADOW_STICKER } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
 import { formatDayLabel } from '../utils/dayLabel';
+import { EXPORT_EMPTY_DAY_NOTICE } from '../export/exportCopy';
+import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../theme/fonts';
+import { RETRY_LATER_NOTICE } from '../utils/notices';
 
 type LoadStatus = 'loading' | 'ready' | 'error';
 
@@ -134,7 +137,7 @@ const LoadState = ({
     return (
       <View style={styles.stateBox} accessibilityLabel="読込失敗">
         <Text style={styles.stateText}>読み込みに失敗しました</Text>
-        <Text style={styles.stateBody}>時間をおいてもう一度お試しください。</Text>
+        <Text style={styles.stateBody}>{RETRY_LATER_NOTICE}</Text>
         <PrimaryButton label="再試行" onPress={onRetry} style={styles.stateButton} />
       </View>
     );
@@ -152,7 +155,7 @@ const LoadState = ({
 
   return (
     <View style={styles.stateBox} accessibilityLabel="録画なし">
-      <Text style={styles.stateText}>この日の録画はありません</Text>
+      <Text style={styles.stateText}>{EXPORT_EMPTY_DAY_NOTICE}</Text>
     </View>
   );
 };
@@ -216,7 +219,7 @@ export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayD
     try {
       await updateRecordingComment(dayId, target.id, comment);
     } catch {
-      Alert.alert('コメントを保存できませんでした', '時間をおいてもう一度お試しください。');
+      Alert.alert('コメントを保存できませんでした', RETRY_LATER_NOTICE);
     }
 
     await refresh();
@@ -226,7 +229,7 @@ export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayD
     try {
       await updateRecordingMuted(dayId, clip.id, !clip.isMuted);
     } catch {
-      Alert.alert('ミュートを変更できませんでした', '時間をおいてもう一度お試しください。');
+      Alert.alert('ミュートを変更できませんでした', RETRY_LATER_NOTICE);
     }
 
     await refresh();
@@ -252,7 +255,7 @@ export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayD
           'クリップは削除しましたが、録画ファイルが残っています。',
         );
       } else {
-        Alert.alert('クリップを削除できませんでした', '時間をおいてもう一度お試しください。');
+        Alert.alert('クリップを削除できませんでした', RETRY_LATER_NOTICE);
       }
     } finally {
       setDeleting(false);
@@ -355,7 +358,7 @@ const styles = StyleSheet.create({
   timeText: {
     fontSize: 28,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   lengthRow: {
     flexDirection: 'row',
@@ -365,20 +368,20 @@ const styles = StyleSheet.create({
   lengthText: {
     fontSize: 18,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     fontVariant: ['tabular-nums'],
   },
   commentText: {
     fontSize: 16,
     lineHeight: 22,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
   commentPlaceholder: {
     fontSize: 16,
     lineHeight: 22,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
   cardFooter: {
     flexDirection: 'row',
@@ -400,7 +403,7 @@ const styles = StyleSheet.create({
   mutedBadgeText: {
     fontSize: 12,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   playHint: {
     flexDirection: 'row',
@@ -410,7 +413,7 @@ const styles = StyleSheet.create({
   playHintText: {
     fontSize: 14,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   actions: {
     flexDirection: 'row',
@@ -449,13 +452,13 @@ const styles = StyleSheet.create({
   stateText: {
     fontSize: 16,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     textAlign: 'center',
   },
   stateBody: {
     fontSize: 14,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
     textAlign: 'center',
   },
   stateButton: {

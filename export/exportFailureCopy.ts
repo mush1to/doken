@@ -1,3 +1,6 @@
+import { isNotLinkedError } from '../utils/errors';
+import { RETRY_LATER_NOTICE } from '../utils/notices';
+
 export type ExportFailureKind =
   | 'busy'
   | 'cancelled'
@@ -14,8 +17,7 @@ export type ExportFailureKind =
   | 'foreground-timeout'
   | 'unknown';
 
-export const EXPORT_FAILURE_FALLBACK =
-  '書き出しに失敗しました。時間をおいてもう一度お試しください。';
+export const EXPORT_FAILURE_FALLBACK = `書き出しに失敗しました。${RETRY_LATER_NOTICE}`;
 
 export const EXPORT_BUSY_NOTICE =
   'ほかの書き出しが実行中です。終わってからもう一度お試しください。';
@@ -44,24 +46,44 @@ const FAILURE_MESSAGES: Readonly<Record<ExportFailureKind, string>> = {
   unknown: EXPORT_FAILURE_FALLBACK,
 };
 
+export const EXPORT_REASON_CODES = {
+  normalizeFailed: 'frame-rate-normalize-failed',
+  verificationFailed: 'cfr-verification-failed',
+  outputCommitFailed: 'output-commit-failed',
+  outputUnavailable: 'output-unavailable',
+  encodeMissing: 'encode-output-missing',
+  encodeEmpty: 'encode-output-empty',
+  exportError: 'export-error',
+  finishFailed: 'finish-failed',
+  startFailed: 'start-failed',
+  noEncoder: 'no-encoder',
+  clipUnavailable: 'clip-unavailable',
+  invalidFormat: 'invalid-format',
+  noClips: 'no-clips',
+  cancelled: 'cancelled',
+  foregroundDenied: 'foreground-denied',
+  foregroundTimeout: 'foreground-timeout',
+  busy: 'doken-export-busy',
+} as const;
+
 const FAILURE_PREFIXES: readonly { prefix: string; kind: ExportFailureKind }[] = [
-  { prefix: 'frame-rate-normalize-failed', kind: 'normalize-failed' },
-  { prefix: 'cfr-verification-failed', kind: 'verification-failed' },
-  { prefix: 'output-commit-failed', kind: 'output-unavailable' },
-  { prefix: 'output-unavailable', kind: 'output-unavailable' },
-  { prefix: 'encode-output-missing', kind: 'encode-missing' },
-  { prefix: 'encode-output-empty', kind: 'encode-missing' },
-  { prefix: 'export-error', kind: 'encode-failed' },
-  { prefix: 'finish-failed', kind: 'encode-failed' },
-  { prefix: 'start-failed', kind: 'encode-failed' },
-  { prefix: 'no-encoder', kind: 'no-encoder' },
-  { prefix: 'clip-unavailable', kind: 'clip-unavailable' },
-  { prefix: 'invalid-format', kind: 'invalid-format' },
-  { prefix: 'no-clips', kind: 'no-clips' },
-  { prefix: 'cancelled', kind: 'cancelled' },
-  { prefix: 'foreground-denied', kind: 'foreground-denied' },
-  { prefix: 'foreground-timeout', kind: 'foreground-timeout' },
-  { prefix: 'doken-export-busy', kind: 'busy' },
+  { prefix: EXPORT_REASON_CODES.normalizeFailed, kind: 'normalize-failed' },
+  { prefix: EXPORT_REASON_CODES.verificationFailed, kind: 'verification-failed' },
+  { prefix: EXPORT_REASON_CODES.outputCommitFailed, kind: 'output-unavailable' },
+  { prefix: EXPORT_REASON_CODES.outputUnavailable, kind: 'output-unavailable' },
+  { prefix: EXPORT_REASON_CODES.encodeMissing, kind: 'encode-missing' },
+  { prefix: EXPORT_REASON_CODES.encodeEmpty, kind: 'encode-missing' },
+  { prefix: EXPORT_REASON_CODES.exportError, kind: 'encode-failed' },
+  { prefix: EXPORT_REASON_CODES.finishFailed, kind: 'encode-failed' },
+  { prefix: EXPORT_REASON_CODES.startFailed, kind: 'encode-failed' },
+  { prefix: EXPORT_REASON_CODES.noEncoder, kind: 'no-encoder' },
+  { prefix: EXPORT_REASON_CODES.clipUnavailable, kind: 'clip-unavailable' },
+  { prefix: EXPORT_REASON_CODES.invalidFormat, kind: 'invalid-format' },
+  { prefix: EXPORT_REASON_CODES.noClips, kind: 'no-clips' },
+  { prefix: EXPORT_REASON_CODES.cancelled, kind: 'cancelled' },
+  { prefix: EXPORT_REASON_CODES.foregroundDenied, kind: 'foreground-denied' },
+  { prefix: EXPORT_REASON_CODES.foregroundTimeout, kind: 'foreground-timeout' },
+  { prefix: EXPORT_REASON_CODES.busy, kind: 'busy' },
 ];
 
 export function classifyExportFailure(reason: string): ExportFailureKind {
@@ -88,7 +110,7 @@ export function readExportFailure(reason: string): ExportFailureDescription {
 }
 
 export function isExportBusyReason(reason: string): boolean {
-  return reason.trim().toLowerCase() === 'doken-export-busy';
+  return reason.trim().toLowerCase() === EXPORT_REASON_CODES.busy;
 }
 
 export function isExportCancelledReason(reason: string): boolean {
@@ -112,13 +134,12 @@ export type ExportFailureDescription = {
 
 export function readExportStartFailure(error: unknown): ExportFailureDescription {
   const code = readNativeErrorCode(error);
-  const message = error instanceof Error ? error.message : '';
 
   if (isExportBusyReason(code)) {
     return { kind: 'busy', message: EXPORT_BUSY_NOTICE };
   }
 
-  if (message.includes('not linked')) {
+  if (isNotLinkedError(error)) {
     return { kind: 'unknown', message: EXPORT_UNLINKED_NOTICE };
   }
 

@@ -3,8 +3,10 @@ import type { NitroSQLiteConnection, SQLiteValue } from "react-native-nitro-sqli
 import {
   RECORDINGS_DIR,
   RECORDINGS_DIR_NAME,
+  describeError,
   documentFileExists,
   ensureDirectory,
+  removeFileIfPresent,
   resolveDocumentPath,
 } from "../storage/files";
 import {
@@ -19,14 +21,12 @@ import {
   type ContainerReferenceVerdict,
 } from "./mp4Container";
 import { getDatabase } from "./database";
+import { RECORDING_COLUMNS, readNumber, readString } from "./sqliteRows";
 import { runJob } from "./jobLock";
 
 const { fs } = ReactNativeBlobUtil;
 
 export const DOKEN_FORMAT_VERSION = 1;
-
-const RECORDING_COLUMNS =
-  "id, day_id, started_at, hour, duration_ms, comment, file_name, is_muted, created_at, updated_at";
 
 const EXPORT_PREPARE_PROGRESS = 0.2;
 const EXPORT_VIDEO_PROGRESS_SPAN = 0.7;
@@ -35,8 +35,6 @@ const IMPORT_MERGE_PROGRESS_SPAN = 0.8;
 const IMPORT_MAX_VIDEO_BYTES = 256 * 1024 * 1024;
 const IMPORT_MAX_ARCHIVE_BYTES = 2 * 1024 * 1024 * 1024;
 const IMPORT_MAX_RECORDINGS = 50000;
-
-type Row = Record<string, SQLiteValue>;
 
 export type DokenProgressCallback = (progress: number) => void;
 
@@ -104,10 +102,6 @@ export class DokenMissingVideoError extends Error {
   }
 }
 
-function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
 function createSuffix(): string {
   return Math.random().toString(36).slice(2, 10);
 }
@@ -136,45 +130,30 @@ function createAttachAlias(prefix: string): string {
   return `${prefix}_${createSuffix()}`;
 }
 
-function readString(row: Row | undefined, column: string): string {
-  const value = row?.[column];
-
-  if (typeof value !== "string") {
-    throw new Error(`Unexpected value in column ${column}.`);
-  }
-
-  return value;
-}
-
-function readNumber(row: Row | undefined, column: string): number {
-  const value = row?.[column];
-
-  if (typeof value !== "number") {
-    throw new Error(`Unexpected value in column ${column}.`);
-  }
-
-  return value;
-}
-
-function toArrayBuffer(value: SQLiteValue | undefined): ArrayBuffer | null {
+function toArrayBuffer(value: Uint8Array, copyView: boolean): ArrayBuffer;
+function toArrayBuffer(
+  value: SQLiteValue | undefined,
+  copyView: boolean,
+): ArrayBuffer | null;
+function toArrayBuffer(
+  value: SQLiteValue | Uint8Array | undefined,
+  copyView: boolean,
+): ArrayBuffer | null {
   if (value instanceof ArrayBuffer) {
     return value;
   }
 
-  if (ArrayBuffer.isView(value)) {
-    const view = value as ArrayBufferView;
-    const copy = new Uint8Array(view.byteLength);
-
-    copy.set(new Uint8Array(view.buffer, view.byteOffset, view.byteLength));
-
-    return copy.buffer as ArrayBuffer;
+  if (!ArrayBuffer.isView(value)) {
+    return null;
   }
 
-  return null;
-}
+  const view = value as ArrayBufferView;
+  const bytes =
+    view instanceof Uint8Array
+      ? view
+      : new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
 
-function toArrayBufferFromBytes(bytes: Uint8Array): ArrayBuffer {
-  if (bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength) {
+  if (!copyView && bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength) {
     return bytes.buffer as ArrayBuffer;
   }
 
@@ -234,12 +213,6 @@ async function readSchemaVersion(
   const result = await connection.executeAsync("PRAGMA user_version");
 
   return readNumber(result.results[0], "user_version");
-}
-
-async function removeFileIfPresent(path: string): Promise<void> {
-  if (await fs.exists(path)) {
-    await fs.unlink(path);
-  }
 }
 
 async function detachQuietly(
@@ -326,20 +299,6 @@ async function assertArchiveVideoTypes(
 
 const CONTAINER_HEADER_BYTES = 32;
 
-function toUint8Array(value: SQLiteValue | undefined): Uint8Array | null {
-  if (value instanceof ArrayBuffer) {
-    return new Uint8Array(value);
-  }
-
-  if (ArrayBuffer.isView(value)) {
-    const view = value as ArrayBufferView;
-
-    return new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
-  }
-
-  return null;
-}
-
 async function readArchiveVideoChunk(
   connection: NitroSQLiteConnection,
   alias: string,
@@ -358,7 +317,9 @@ async function readArchiveVideoChunk(
     return null;
   }
 
-  return toUint8Array(row.chunk);
+  const data = toArrayBuffer(row.chunk, false);
+
+  return data === null ? null : new Uint8Array(data);
 }
 
 function describeContainerVerdict(verdict: ContainerReferenceVerdict): string {
@@ -694,7 +655,7 @@ export async function exportDoken(
           resolveDocumentPath(recording.fileName),
           "bytes",
         );
-        const data = toArrayBufferFromBytes(bytes);
+        const data = toArrayBuffer(bytes, false);
 
         await connection.executeAsync(
           `INSERT INTO ${alias}.videos (recording_id, data, byte_length) VALUES (?, ?, ?)`,
@@ -876,7 +837,7 @@ export async function importDoken(
             `SELECT data FROM ${alias}.videos WHERE recording_id = ?`,
             [id],
           );
-          const data = toArrayBuffer(videoResult.results[0]?.data);
+          const data = toArrayBuffer(videoResult.results[0]?.data, true);
 
           if (data === null) {
             throw new DokenFileError(

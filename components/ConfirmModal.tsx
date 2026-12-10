@@ -4,6 +4,7 @@ import { OVERLAY_COLOR } from '../theme/overlay';
 import { SHADOW_CARD } from '../theme/shadows';
 import PrimaryButton from './ui/PrimaryButton';
 import SecondaryButton from './ui/SecondaryButton';
+import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../theme/fonts';
 
 interface Props {
   visible: boolean;
@@ -87,7 +88,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 26,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     textAlign: 'center',
   },
   message: {
@@ -95,7 +96,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 22,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
     textAlign: 'center',
   },
   buttonRow: {

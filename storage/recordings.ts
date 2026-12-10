@@ -5,9 +5,10 @@ import {
   RECORDINGS_DIR,
   RECORDINGS_DIR_NAME,
   copyDocumentFile,
-  deleteDocumentFile,
+  describeError,
   documentFileExists,
   ensureDirectory,
+  removeFileIfPresent,
   resolveDocumentPath,
 } from "./files";
 
@@ -23,10 +24,6 @@ const DEFAULT_EXTENSION = "mp4";
 const SOURCE_EXTENSION_PATTERN = /^[a-z0-9]+$/;
 
 const pendingSaves = new Map<string, Promise<Recording>>();
-
-function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 function getSourceExtension(sourceUri: string): string {
   const withoutQuery = sourceUri.split(/[?#]/)[0];
@@ -46,12 +43,6 @@ function createRecordingFileName(startedAt: number, sourceUri: string): string {
   const random = Math.random().toString(36).slice(2, 10);
 
   return `${RECORDINGS_DIR_NAME}/${startedAt}-${random}.${getSourceExtension(sourceUri)}`;
-}
-
-async function removeFileIfPresent(absolutePath: string): Promise<void> {
-  if (await documentFileExists(absolutePath)) {
-    await deleteDocumentFile(absolutePath);
-  }
 }
 
 async function failWithCleanup(error: unknown, absolutePath: string): Promise<never> {

@@ -2,7 +2,7 @@ import type { ExportLeftoverDeps } from './exportLeftovers';
 import { removeExportLeftovers } from './exportLeftovers';
 import type { ExportLeftoverResult } from './exportLeftovers';
 import ReactNativeBlobUtil from 'react-native-blob-util';
-import { EXPORTS_DIR_NAME } from './exportService';
+import { EXPORTS_DIR_NAME } from './exportLeftovers';
 import { resolveDocumentPath } from '../storage/files';
 
 const { fs } = ReactNativeBlobUtil;

@@ -23,6 +23,7 @@ import {
 import type { Recording } from '../../db/daysRepository';
 import { resolveRecordingSource } from '../../storage/recordingFile';
 import { neo } from '../../theme/colors';
+import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
 
 type PlaybackState = 'loading' | 'ready' | 'error';
 
@@ -150,13 +151,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 22,
     color: neo.surfaceMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
     textAlign: 'center',
   },
   errorTitle: {
     fontSize: 18,
     color: neo.surface,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
     textAlign: 'center',
   },
   topBar: {
@@ -184,11 +185,11 @@ const styles = StyleSheet.create({
   labelText: {
     fontSize: 14,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   mutedText: {
     fontSize: 12,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
 });

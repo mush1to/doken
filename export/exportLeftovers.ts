@@ -1,3 +1,5 @@
+export const EXPORTS_DIR_NAME = 'exports';
+
 export const EXPORT_PART_SUFFIX = '.part';
 
 export const EXPORT_CLAIM_SUFFIX = '.claim';

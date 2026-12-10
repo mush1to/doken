@@ -90,7 +90,7 @@ internal class ExportJob(
 
   fun start() {
     if (plan.clips.isEmpty()) {
-      finishOnce(failure(REASON_NO_CLIPS))
+      finishOnce(failure(ExportReasons.REASON_NO_CLIPS))
       return
     }
 
@@ -106,7 +106,7 @@ internal class ExportJob(
     cancelled.set(true)
     dispatcher.run {
       runCatching { transformer?.cancel() }
-      finishOnce(failure(REASON_CANCELLED))
+      finishOnce(failure(ExportReasons.REASON_CANCELLED))
     }
   }
 
@@ -121,7 +121,7 @@ internal class ExportJob(
       transformer = built
       built.start(buildComposition(), plan.intermediatePath)
     } catch (error: Throwable) {
-      finishOnce(failure(REASON_START_FAILED + (error.message ?: "")))
+      finishOnce(failure(ExportReasons.REASON_START_FAILED + (error.message ?: "")))
       return
     }
 
@@ -153,13 +153,13 @@ internal class ExportJob(
                   exportException: ExportException,
               ) {
                 if (cancelled.get()) {
-                  finishOnce(failure(REASON_CANCELLED))
+                  finishOnce(failure(ExportReasons.REASON_CANCELLED))
                   return
                 }
 
                 finishOnce(
                     failure(
-                        REASON_EXPORT_ERROR + exportException.errorCodeName + ":" +
+                        ExportReasons.REASON_EXPORT_ERROR + exportException.errorCodeName + ":" +
                             (exportException.message ?: ""),
                     ),
                 )
@@ -213,7 +213,7 @@ internal class ExportJob(
     val intermediate = File(plan.intermediatePath)
 
     if (!intermediate.exists() || intermediate.length() <= 0L) {
-      finishOnce(failure(REASON_ENCODE_EMPTY))
+      finishOnce(failure(ExportReasons.REASON_ENCODE_EMPTY))
 
       return
     }
@@ -296,22 +296,7 @@ internal class ExportJob(
           encoderFallback = plan.encoderFallback,
       )
 
-  private fun deleteQuietly(file: File) {
-    if (file.exists()) {
-      file.delete()
-    }
-  }
-
   companion object {
-    const val REASON_NO_CLIPS = "no-clips"
-    const val REASON_START_FAILED = "start-failed:"
-    const val REASON_ENCODE_EMPTY = "encode-output-empty"
-    const val REASON_EXPORT_ERROR = "export-error:"
-    const val REASON_CANCELLED = "cancelled"
-    const val REASON_ENCODE_MISSING = "encode-output-missing"
-    const val REASON_NORMALIZE_FAILED = "frame-rate-normalize-failed:"
-    const val REASON_CFR_FAILED = "cfr-verification-failed:"
-    const val REASON_COMMIT_FAILED = "output-commit-failed"
 
     const val PROGRESS_START = 0
     const val PROGRESS_ENCODED = 90

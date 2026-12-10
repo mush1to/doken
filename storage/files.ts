@@ -32,3 +32,21 @@ export async function documentFileExists(path: string): Promise<boolean> {
 export async function deleteDocumentFile(path: string): Promise<void> {
   await fs.unlink(path);
 }
+
+export function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export async function removeFileIfPresent(path: string): Promise<void> {
+  if (await documentFileExists(path)) {
+    await deleteDocumentFile(path);
+  }
+}
+
+export async function removeFileQuietly(path: string): Promise<void> {
+  try {
+    await removeFileIfPresent(path);
+  } catch {
+    return;
+  }
+}

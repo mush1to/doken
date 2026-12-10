@@ -74,6 +74,8 @@ import { getAppSettings, setAppSettings } from '../storage/settings';
 import { neo } from '../theme/colors';
 import { SHADOW_CARD, SHADOW_STICKER } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
+import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../theme/fonts';
+import { RETRY_LATER_NOTICE } from '../utils/notices';
 
 const TIME_FONT_SIZE_LIMIT = TEXT_OVERLAY_NUMBER_LIMITS.timeFontSize;
 const COMMENT_FONT_SIZE_LIMIT = TEXT_OVERLAY_NUMBER_LIMITS.commentFontSize;
@@ -226,16 +228,16 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
       setSaved(next);
       setDraft(next);
       void requestHourlyNotificationSync().catch(() => {
-        Alert.alert('通知を予約できませんでした', '時間をおいてもう一度お試しください。');
+        Alert.alert('通知を予約できませんでした', RETRY_LATER_NOTICE);
       });
     } catch {
-      Alert.alert('設定を保存できませんでした', '時間をおいてもう一度お試しください。');
+      Alert.alert('設定を保存できませんでした', RETRY_LATER_NOTICE);
     }
   }, [draft]);
 
   const handleRequestNotificationAccess = useCallback(() => {
     requestNotificationAccess().catch(() => {
-      Alert.alert('通知を許可できませんでした', '時間をおいてもう一度お試しください。');
+      Alert.alert('通知を許可できませんでした', RETRY_LATER_NOTICE);
     });
   }, [requestNotificationAccess]);
 
@@ -598,7 +600,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 20,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   previewCard: {
     gap: 12,
@@ -611,7 +613,7 @@ const styles = StyleSheet.create({
   previewTitle: {
     fontSize: 18,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   card: {
     padding: 16,
@@ -641,7 +643,7 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 18,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   cardBody: {
     gap: 0,
@@ -655,7 +657,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
   dataStatus: {
     gap: 8,
@@ -665,7 +667,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 20,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   dataProgressTrack: {
     height: 10,
@@ -692,7 +694,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 20,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Bold',
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   footer: {
     gap: 10,
@@ -701,7 +703,7 @@ const styles = StyleSheet.create({
   footerNote: {
     fontSize: 12,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
     textAlign: 'center',
   },
 });

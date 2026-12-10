@@ -35,11 +35,11 @@ class DokenExportService : Service() {
   }
 
   override fun onTimeout(startId: Int) {
-    failWithoutSurface(REASON_TIMEOUT)
+    failWithoutSurface(ExportReasons.REASON_TIMEOUT)
   }
 
   override fun onTimeout(startId: Int, fgsType: Int) {
-    failWithoutSurface(REASON_TIMEOUT)
+    failWithoutSurface(ExportReasons.REASON_TIMEOUT)
   }
 
   override fun onDestroy() {
@@ -54,26 +54,26 @@ class DokenExportService : Service() {
     val surface = ExportBridge.takeRequest(requestedJobId)
 
     if (surface == null) {
-      failWithoutSurface(REASON_REQUEST_MISSING)
+      failWithoutSurface(ExportReasons.REASON_REQUEST_MISSING)
       return
     }
 
     if (!startForegroundCompat()) {
-      finish(surface, null, null, failureReason = REASON_FOREGROUND_DENIED)
+      finish(surface, null, null, failureReason = ExportReasons.REASON_FOREGROUND_DENIED)
       return
     }
 
     val resolved = EncoderResolver.resolve(surface.width, surface.height, surface.fps)
 
     if (resolved == null) {
-      finish(surface, null, null, failureReason = REASON_NO_ENCODER)
+      finish(surface, null, null, failureReason = ExportReasons.REASON_NO_ENCODER)
       return
     }
 
     val target = ExportTarget.reserve(surface.outputPath)
 
     if (target == null) {
-      finish(surface, null, null, failureReason = REASON_OUTPUT_UNAVAILABLE)
+      finish(surface, null, null, failureReason = ExportReasons.REASON_OUTPUT_UNAVAILABLE)
       return
     }
 
@@ -141,7 +141,7 @@ class DokenExportService : Service() {
       return
     }
 
-    finish(surface, null, null, failureReason = REASON_CANCELLED)
+    finish(surface, null, null, failureReason = ExportReasons.REASON_CANCELLED)
   }
 
   private fun stopIfIdle() {
@@ -171,7 +171,7 @@ class DokenExportService : Service() {
     if (!ok) {
       target?.release()
 
-      val reason = failureReason ?: outcome?.reason ?: REASON_FAILED
+      val reason = failureReason ?: outcome?.reason ?: ExportReasons.REASON_FAILED
 
       Log.w(TAG, "service-failure job=${surface.jobId} reason=$reason")
 
@@ -387,26 +387,11 @@ class DokenExportService : Service() {
   private fun notificationManager(): NotificationManager? =
       getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
 
-  private fun deleteQuietly(path: String) {
-    val file = java.io.File(path)
-
-    if (file.exists()) {
-      file.delete()
-    }
-  }
-
   companion object {
     const val ACTION_EXPORT = "com.doken.export.action.EXPORT"
     const val ACTION_CANCEL = "com.doken.export.action.CANCEL"
     const val EXTRA_JOB_ID = "com.doken.export.extra.JOB_ID"
 
-    const val REASON_REQUEST_MISSING = "request-missing"
-    const val REASON_NO_ENCODER = "no-encoder"
-    const val REASON_CANCELLED = "cancelled"
-    const val REASON_TIMEOUT = "foreground-timeout"
-    const val REASON_FOREGROUND_DENIED = "foreground-denied"
-    const val REASON_OUTPUT_UNAVAILABLE = "output-unavailable"
-    const val REASON_FAILED = "export-failed"
 
     private const val TAG = "DokenExport"
     private const val CHANNEL_ID = "doken.export"

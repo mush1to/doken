@@ -1,5 +1,6 @@
 import type { ExportRunState, ExportRunProgress } from './exportRunState';
 import type { ExportRunSuccess, ExportSaveState } from './exportRunState';
+import { formatDurationClock } from '../utils/format';
 
 export type ExportModalAction = 'cancel' | 'retry' | 'save' | 'close';
 
@@ -56,15 +57,7 @@ export const EXPORT_CANCELLED_TITLE = '書き出しを中止しました';
 export const EXPORT_INTERRUPTED_TITLE = '前回の書き出しは中断しました';
 
 export function formatExportElapsed(elapsedMs: number): string {
-  if (!Number.isFinite(elapsedMs) || elapsedMs <= 0) {
-    return '00:00';
-  }
-
-  const totalSeconds = Math.floor(elapsedMs / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  return formatDurationClock(elapsedMs, 'floor', '00:00');
 }
 
 export function describeExportStage(progress: ExportRunProgress): string {

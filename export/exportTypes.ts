@@ -1,10 +1,54 @@
 import type { TextOverlaySettings } from '../types/settings';
+import type { ExportProgressEvent } from '../modules/doken-export/src/NativeDokenExport';
+import type { SaveFileStatus } from '../modules/doken-save/src';
+
+export type ExportSaveOutcome =
+  | { phase: Extract<SaveFileStatus, 'saved'>; fileName: string }
+  | { phase: Extract<SaveFileStatus, 'cancelled'>; message: string }
+  | { phase: Extract<SaveFileStatus, 'failed'>; message: string };
+
+export type ExportSaveState = { phase: 'idle' } | { phase: 'saving' } | ExportSaveOutcome;
+
+export type ExportRunProgress = Omit<ExportProgressEvent, 'jobId'>;
+
+export type ExportRunSuccess = {
+  outputPath: string;
+  width: number;
+  height: number;
+  fps: number;
+  frameCount: number;
+  resolutionFallback: string | null;
+  encoderFallback: string | null;
+};
 
 export type ClipFormat = {
   width: number;
   height: number;
   fps: number;
 };
+
+export type ClipFormatMap = Readonly<Record<string, ClipFormat | null>>;
+
+export type ClipFormatValidity = 'non-positive' | 'positive' | 'finite';
+
+export function isUsableClipFormat(
+  format: { readonly width: number; readonly height: number; readonly fps: number } | null | undefined,
+  validity: ClipFormatValidity,
+): boolean {
+  if (format === null || format === undefined) {
+    return false;
+  }
+
+  const usable = (value: number): boolean => {
+    if (validity === 'finite') {
+      return Number.isFinite(value) && value > 0;
+    }
+
+    return validity === 'positive' ? value > 0 : !(value <= 0);
+  };
+
+  return usable(format.width) && usable(format.height) && usable(format.fps);
+}
 
 export type SelectionClip = {
   id: string;

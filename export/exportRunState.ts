@@ -1,30 +1,9 @@
-import type { ExportRequest, ExportRunRequest } from './exportTypes';
+import type { ExportRequest, ExportRunRequest, ExportRunProgress, ExportRunSuccess, ExportSaveState } from './exportTypes';
 import type { ExportOutcome } from './exportService';
 import type { ExportFailureDescription } from './exportFailureCopy';
 import { isExportCancelledReason, readExportFailure } from './exportFailureCopy';
 
-export type ExportRunProgress = {
-  percent: number;
-  clipIndex: number;
-  clipCount: number;
-};
-
-export type ExportRunSuccess = {
-  outputPath: string;
-  width: number;
-  height: number;
-  fps: number;
-  frameCount: number;
-  resolutionFallback: string | null;
-  encoderFallback: string | null;
-};
-
-export type ExportSaveState =
-  | { phase: 'idle' }
-  | { phase: 'saving' }
-  | { phase: 'saved'; fileName: string }
-  | { phase: 'cancelled'; message: string }
-  | { phase: 'failed'; message: string };
+export type { ExportRunProgress, ExportRunSuccess, ExportSaveState };
 
 export type ExportRunFailure = ExportFailureDescription;
 
@@ -109,7 +88,7 @@ export function applyRunProgress(
   jobId: string,
   progress: ExportRunProgress,
 ): ExportRunState {
-  if (state.phase !== 'running' && state.phase !== 'cancelling') {
+  if (!isRunActive(state)) {
     return state;
   }
 
@@ -160,7 +139,7 @@ export function finishRun(
   outcome: ExportOutcome,
   nowMs: number,
 ): ExportRunState {
-  if (state.phase !== 'running' && state.phase !== 'cancelling') {
+  if (!isRunActive(state)) {
     return state;
   }
 
@@ -201,7 +180,7 @@ export function failRun(
   failure: ExportRunFailure,
   nowMs: number,
 ): ExportRunState {
-  if (state.phase !== 'running' && state.phase !== 'cancelling') {
+  if (!isRunActive(state)) {
     return state;
   }
 
@@ -223,7 +202,9 @@ export function retryRequest(state: ExportRunState): ExportRunRequest | null {
   return null;
 }
 
-export function isRunActive(state: ExportRunState): boolean {
+export function isRunActive(
+  state: ExportRunState,
+): state is Extract<ExportRunState, { phase: 'running' | 'cancelling' }> {
   return state.phase === 'running' || state.phase === 'cancelling';
 }
 

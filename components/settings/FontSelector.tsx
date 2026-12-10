@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { TEXT_OVERLAY_FONT_OPTIONS } from '../../storage/settings';
 import { neo } from '../../theme/colors';
 import { SHADOW_PRESSED, SHADOW_STICKER } from '../../theme/shadows';
+import { FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
 
 type Props = {
   label: string;
@@ -60,7 +61,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     fontSize: 15,
     color: neo.ink,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
   options: {
     flexDirection: 'row',
@@ -95,7 +96,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontSize: 11,
     color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
     textAlign: 'center',
   },
   optionTextSelected: {
