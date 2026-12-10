@@ -1,5 +1,5 @@
 import type { PreviewParams } from '../types/navigation';
-import { formatDurationShort, formatFrameRateValue, formatHourMinute, padTwo } from '../utils/format';
+import { formatClock, formatDurationClock, formatFrameRate, padTwo } from '../utils/format';
 
 export type PreviewClipDetail = {
   label: string;
@@ -23,17 +23,17 @@ export function formatClipDateTime(startedAt: number): string {
   const month = padTwo(date.getMonth() + 1);
   const day = padTwo(date.getDate());
 
-  return `${year}/${month}/${day} ${formatHourMinute(date)}`;
+  return `${year}/${month}/${day} ${formatClock(date)}`;
 }
 
 export function formatClipDuration(durationMs: number): string {
-  return formatDurationShort(durationMs, UNKNOWN);
+  return formatDurationClock(durationMs, UNKNOWN, 'round', false);
 }
 
 export function formatPreviewClipFormat(width: number, height: number, fps: number): string {
   const hasResolution = Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0;
   const resolution = hasResolution ? `${width}×${height}` : '解像度不明';
-  const frameRate = Number.isFinite(fps) && fps > 0 ? formatFrameRateValue(fps) : 'fps不明';
+  const frameRate = Number.isFinite(fps) && fps > 0 ? formatFrameRate(fps) : 'fps不明';
 
   return `${resolution} / ${frameRate}`;
 }

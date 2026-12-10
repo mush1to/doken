@@ -3,12 +3,18 @@ export type DurationParts = {
   seconds: number;
 };
 
-export function splitDurationMs(durationMs: number): DurationParts | null {
+export type DurationRounding = 'round' | 'floor';
+
+export function splitDurationMs(
+  durationMs: number,
+  rounding: DurationRounding = 'round',
+): DurationParts | null {
   if (!Number.isFinite(durationMs) || durationMs < 0) {
     return null;
   }
 
-  const totalSeconds = Math.round(durationMs / 1000);
+  const totalSeconds =
+    rounding === 'floor' ? Math.floor(durationMs / 1000) : Math.round(durationMs / 1000);
 
   return {
     minutes: Math.floor(totalSeconds / 60),

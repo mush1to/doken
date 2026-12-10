@@ -1,6 +1,6 @@
 import { listDays, listRecordings, type Recording } from '../db/daysRepository';
 import type { RecordingSourceRejection } from '../storage/recordingFile';
-import { formatDurationShort, formatHourMinute } from '../utils/format';
+import { formatClock, formatDurationClock } from '../utils/format';
 
 export type DayDetailData = {
   dayExists: boolean;
@@ -48,9 +48,9 @@ export function formatClipClock(startedAt: number): string {
     return '--:--';
   }
 
-  return formatHourMinute(date);
+  return formatClock(date);
 }
 
 export function formatClipLength(durationMs: number): string {
-  return formatDurationShort(durationMs, '0:00');
+  return formatDurationClock(durationMs, '0:00', 'round', false);
 }

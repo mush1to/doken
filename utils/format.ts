@@ -1,42 +1,31 @@
+import type { DurationRounding } from './duration';
 import { splitDurationMs } from './duration';
 
 export function padTwo(value: number): string {
   return String(value).padStart(2, '0');
 }
 
-export function formatHourMinute(date: Date): string {
+export function formatClock(date: Date): string {
   return `${padTwo(date.getHours())}:${padTwo(date.getMinutes())}`;
 }
 
-export function formatFrameRateValue(fps: number): string {
+export function formatFrameRate(fps: number): string {
   return `${Math.round(fps * 100) / 100}fps`;
 }
 
-export type DurationRounding = 'round' | 'floor';
-
 export function formatDurationClock(
   durationMs: number,
-  rounding: DurationRounding,
   fallback: string,
+  rounding: DurationRounding,
+  padMinutes = true,
 ): string {
-  if (!Number.isFinite(durationMs) || durationMs < 0) {
-    return fallback;
-  }
-
-  const totalSeconds =
-    rounding === 'round'
-      ? Math.round(durationMs / 1000)
-      : Math.floor(durationMs / 1000);
-
-  return `${padTwo(Math.floor(totalSeconds / 60))}:${padTwo(totalSeconds % 60)}`;
-}
-
-export function formatDurationShort(durationMs: number, fallback: string): string {
-  const duration = splitDurationMs(durationMs);
+  const duration = splitDurationMs(durationMs, rounding);
 
   if (duration === null) {
     return fallback;
   }
 
-  return `${duration.minutes}:${padTwo(duration.seconds)}`;
+  const minutesText = padMinutes ? padTwo(duration.minutes) : String(duration.minutes);
+
+  return `${minutesText}:${padTwo(duration.seconds)}`;
 }

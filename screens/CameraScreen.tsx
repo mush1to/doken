@@ -39,7 +39,7 @@ import { SHADOW_BUTTON, SHADOW_CARD, SHADOW_PRESSED, SHADOW_STICKER } from '../t
 import type { ScreenProps } from '../types/navigation';
 import type { TextOverlaySettings } from '../types/settings';
 import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../theme/fonts';
-import { formatHourMinute } from '../utils/format';
+import { formatClock } from '../utils/format';
 import {
   CAPTURE_BLOCKED_BODY,
   CAPTURE_BLOCKED_TITLE,
@@ -51,8 +51,6 @@ import {
 import { resolveCaptureAccess } from '../camera/cameraEntry';
 
 const CAMERA_POSITIONS = ['back', 'front'] as const;
-
-const formatClock = formatHourMinute;
 
 const SquareButton = ({
   accessibilityLabel,

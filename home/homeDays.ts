@@ -59,5 +59,5 @@ export async function loadHomeDays(todayId: string): Promise<HomeDayData> {
 }
 
 export function formatTotalDuration(totalDurationMs: number): string {
-  return formatDurationClock(totalDurationMs, 'round', '00:00');
+  return formatDurationClock(totalDurationMs, '00:00', 'round');
 }

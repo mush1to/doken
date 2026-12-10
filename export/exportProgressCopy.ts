@@ -57,7 +57,7 @@ export const EXPORT_CANCELLED_TITLE = '書き出しを中止しました';
 export const EXPORT_INTERRUPTED_TITLE = '前回の書き出しは中断しました';
 
 export function formatExportElapsed(elapsedMs: number): string {
-  return formatDurationClock(elapsedMs, 'floor', '00:00');
+  return formatDurationClock(elapsedMs, '00:00', 'floor');
 }
 
 export function describeExportStage(progress: ExportRunProgress): string {
