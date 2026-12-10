@@ -305,6 +305,20 @@ async function assertArchiveVideoTypes(
 
 const CONTAINER_HEADER_BYTES = 32;
 
+function toUint8Array(value: SQLiteValue | undefined): Uint8Array | null {
+  if (value instanceof ArrayBuffer) {
+    return new Uint8Array(value);
+  }
+
+  if (ArrayBuffer.isView(value)) {
+    const view = value as ArrayBufferView;
+
+    return new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
+  }
+
+  return null;
+}
+
 async function readArchiveVideoChunk(
   connection: NitroSQLiteConnection,
   alias: string,
@@ -323,9 +337,7 @@ async function readArchiveVideoChunk(
     return null;
   }
 
-  const data = toArrayBuffer(row.chunk, false);
-
-  return data === null ? null : new Uint8Array(data);
+  return toUint8Array(row.chunk);
 }
 
 function describeContainerVerdict(verdict: ContainerReferenceVerdict): string {
