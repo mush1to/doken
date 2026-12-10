@@ -64,7 +64,6 @@ internal class TextFrameOverlay(
   private fun createPaint(typeface: Typeface, fontSize: Float, metrics: OverlayGeometry.Metrics) =
       TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = OverlayGeometry.TEXT_COLOR
-        textAlign = Paint.Align.CENTER
         this.typeface = typeface
         textSize = fontSize
         setShadowLayer(metrics.shadowRadius, 0f, metrics.shadowOffsetY, OverlayGeometry.SHADOW_COLOR)

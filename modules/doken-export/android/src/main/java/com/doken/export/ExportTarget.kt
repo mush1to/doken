@@ -8,7 +8,7 @@ import java.nio.file.Files
 internal object ExportNames {
   const val MP4_SUFFIX = ".mp4"
 
-  const val PART_SUFFIX = ".mp4.part"
+  const val PART_SUFFIX = ".part"
 
   const val CLAIM_SUFFIX = ".claim"
 
@@ -157,7 +157,12 @@ internal class ExportTarget private constructor(
       return null
     }
 
-    fun intermediatePathFor(requestedPath: String): String = requestedPath + ExportNames.INTERMEDIATE_SUFFIX
+    fun intermediatePathFor(requestedPath: String): String {
+      val parent = File(requestedPath).parentFile
+      val name = ExportNames.stemOf(requestedPath) + ExportNames.INTERMEDIATE_SUFFIX
+
+      return if (parent == null) name else File(parent, name).path
+    }
   }
 }
 
