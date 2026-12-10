@@ -25,10 +25,6 @@ export function openDatabase(): NitroSQLiteConnection {
   return connection;
 }
 
-export function closeDatabase(connection: NitroSQLiteConnection): void {
-  connection.close();
-}
-
 let databasePromise: Promise<NitroSQLiteConnection> | undefined;
 
 async function initializeDatabase(): Promise<NitroSQLiteConnection> {

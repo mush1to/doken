@@ -312,7 +312,6 @@ internal class ExportJob(
     const val REASON_NORMALIZE_FAILED = "frame-rate-normalize-failed:"
     const val REASON_CFR_FAILED = "cfr-verification-failed:"
     const val REASON_COMMIT_FAILED = "output-commit-failed"
-    const val REASON_FINISH_FAILED = "finish-failed:"
 
     const val PROGRESS_START = 0
     const val PROGRESS_ENCODED = 90

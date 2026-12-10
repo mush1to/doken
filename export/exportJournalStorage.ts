@@ -6,8 +6,6 @@ const EXPORT_JOURNAL_STORAGE_ID = 'doken.export';
 
 const EXPORT_JOURNAL_KEY = 'export.job';
 
-const EXPORT_LAST_FAILURE_KEY = 'export.lastFailureReason';
-
 let journalStorage: MMKV | undefined;
 
 let journal: ExportJournal | undefined;
@@ -30,12 +28,4 @@ export function getExportJournal(): ExportJournal {
   });
 
   return journal;
-}
-
-export function saveLastFailureReason(reason: string): void {
-  if (reason.length === 0) {
-    return;
-  }
-
-  getJournalStorage().set(EXPORT_LAST_FAILURE_KEY, reason);
 }

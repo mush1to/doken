@@ -154,7 +154,6 @@ export function buildExportClips(sources: readonly ExportClipSource[]): ExportCl
 }
 
 export function buildNativeExportRequest(
-  request: ExportRequest,
   jobId: string,
   dimensions: { width: number; height: number },
   fps: number,
@@ -280,7 +279,6 @@ export async function startExport(
 
   const clips = buildExportClips(sources);
   const nativeRequest = buildNativeExportRequest(
-    request,
     jobId,
     dimensions,
     fps,

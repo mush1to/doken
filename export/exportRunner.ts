@@ -28,7 +28,6 @@ export type ExportRunnerDeps = {
   cancel: (jobId: string) => void;
   subscribe: (handler: (progress: ExportProgress) => void) => { remove: () => void };
   journal: ExportJournal;
-  recordFailure: (reason: string) => void;
   cleanup: () => void;
   now: () => number;
 };
@@ -110,10 +109,6 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
     inner.pendingCancel = false;
     inner.nativeSubmitted = false;
     detachProgress();
-
-    if (!outcome.ok) {
-      deps.recordFailure(outcome.reason);
-    }
 
     apply(finishRun(inner.state, outcome, deps.now()));
     deps.cleanup();

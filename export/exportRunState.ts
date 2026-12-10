@@ -215,25 +215,6 @@ export function failRun(
   };
 }
 
-export function interruptRun(
-  jobId: string,
-  request: ExportRunRequest,
-  startedAt: number,
-  progress: ExportRunProgress,
-): ExportRunState {
-  return {
-    phase: 'interrupted',
-    jobId,
-    request,
-    startedAt,
-    progress: {
-      percent: Math.max(0, Math.min(100, Math.round(progress.percent))),
-      clipIndex: Math.max(0, Math.round(progress.clipIndex)),
-      clipCount: Math.max(1, Math.round(progress.clipCount)),
-    },
-  };
-}
-
 export function retryRequest(state: ExportRunState): ExportRunRequest | null {
   if (state.phase === 'failed' || state.phase === 'cancelled' || state.phase === 'interrupted') {
     return state.request;

@@ -1,15 +1,11 @@
 import { AppState } from 'react-native';
 import type { PermissionStatus } from 'react-native-permissions';
 import { useCallback, useEffect, useState } from 'react';
-import {
-  isNotificationPermissionDenied,
-  requestHourlyNotificationPermission,
-} from '../notifications/hourlyNotifications';
+import { requestHourlyNotificationPermission } from '../notifications/hourlyNotifications';
 import { getNotificationPermissionStatus, openNotificationSettings } from '../permissions';
 
 export type NotificationPermissionState = {
   status: PermissionStatus | null;
-  denied: boolean;
   refresh: () => Promise<void>;
   request: () => Promise<PermissionStatus>;
 };
@@ -55,7 +51,6 @@ export function useNotificationPermission(): NotificationPermissionState {
 
   return {
     status,
-    denied: status !== null && isNotificationPermissionDenied(status),
     refresh,
     request,
   };

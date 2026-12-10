@@ -370,7 +370,7 @@ function describeContainerVerdict(verdict: ContainerReferenceVerdict): string {
 async function assertArchiveContainerReferences(
   connection: NitroSQLiteConnection,
   alias: string,
-): Promise<void> {
+): Promise<number> {
   const countResult = await connection.executeAsync(
     `SELECT COUNT(*) AS count FROM ${alias}.recordings`,
   );
@@ -413,6 +413,8 @@ async function assertArchiveContainerReferences(
       );
     }
   }
+
+  return recordingCount;
 }
 
 async function assertArchiveVideoSize(
@@ -438,7 +440,7 @@ async function assertArchiveVideoSize(
 async function validateArchiveStructure(
   connection: NitroSQLiteConnection,
   alias: string,
-): Promise<void> {
+): Promise<number> {
   const tableResult = await connection.executeAsync(
     `SELECT name FROM ${alias}.sqlite_master WHERE type = 'table'`,
   );
@@ -594,15 +596,15 @@ async function validateArchiveStructure(
     }
   }
 
-  await assertArchiveContainerReferences(connection, alias);
+  return await assertArchiveContainerReferences(connection, alias);
 }
 
 async function validateDokenArchive(
   connection: NitroSQLiteConnection,
   alias: string,
-): Promise<void> {
+): Promise<number> {
   try {
-    await validateArchiveStructure(connection, alias);
+    return await validateArchiveStructure(connection, alias);
   } catch (error) {
     if (error instanceof DokenFileError) {
       throw error;
@@ -809,7 +811,7 @@ export async function importDoken(
 
       attached = true;
 
-      await validateDokenArchive(connection, alias);
+      const archiveCount = await validateDokenArchive(connection, alias);
       await ensureDirectory(RECORDINGS_DIR);
 
       reportProgress(input.onProgress, IMPORT_PREPARE_PROGRESS);
@@ -822,10 +824,6 @@ export async function importDoken(
       );
 
       const result = await connection.transaction(async (transaction) => {
-        const archiveCountResult = await transaction.executeAsync(
-          `SELECT COUNT(*) AS count FROM ${alias}.recordings`,
-        );
-        const archiveCount = readNumber(archiveCountResult.results[0], "count");
         const recordingsResult = await transaction.executeAsync(
           `SELECT ${RECORDING_COLUMNS} FROM ${alias}.recordings AS archive
             WHERE NOT EXISTS (
@@ -838,7 +836,6 @@ export async function importDoken(
         const dayIds = new Set(recordings.map((row) => readString(row, "day_id")));
         let importedDays = 0;
         let importedRecordings = 0;
-        let restoredFiles = 0;
 
         for (const dayId of dayIds) {
           const dayResult = await transaction.executeAsync(
@@ -892,7 +889,6 @@ export async function importDoken(
           await fs.writeFile(resolveDocumentPath(fileName), data);
 
           importedRecordings += 1;
-          restoredFiles += 1;
 
           reportProgress(
             input.onProgress,
@@ -905,7 +901,7 @@ export async function importDoken(
           importedDays,
           importedRecordings,
           skippedRecordings,
-          restoredFiles,
+          restoredFiles: importedRecordings,
         };
       });
 

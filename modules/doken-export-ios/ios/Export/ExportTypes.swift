@@ -238,11 +238,9 @@ struct DokenExportOutcome {
 enum DokenExportCodes {
   static let invalidRequest = "doken-export-invalid-request"
   static let busy = "doken-export-busy"
-  static let formatReadFailed = "doken-export-format-read-failed"
 }
 
 enum DokenExportReasons {
-  static let noClips = "no-clips"
   static let clipUnavailable = "clip-unavailable"
   static let invalidFormat = "invalid-format"
   static let cancelled = "cancelled"

@@ -146,12 +146,6 @@ export function getAppSettings(): AppSettings {
   };
 }
 
-export function setTextOverlaySettings(settings: TextOverlaySettings): void {
-  writeTextOverlaySettings(
-    normalizeTextOverlaySettings(settings, DEFAULT_TEXT_OVERLAY_SETTINGS),
-  );
-}
-
 export function setNotificationSettings(settings: NotificationSettings): void {
   writeNotificationSettings(
     normalizeNotificationSettings(settings, DEFAULT_NOTIFICATION_SETTINGS),
