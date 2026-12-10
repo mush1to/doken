@@ -26,8 +26,6 @@ internal interface SampleSource<F> {
 
   fun isAudio(index: Int): Boolean
 
-  fun select(index: Int)
-
   fun read(buffer: ByteBuffer): SampleRead
 
   fun release()
@@ -182,10 +180,6 @@ internal object PtsNormalizer {
       return fail(NO_MEDIA_TRACKS, plan, null, "tracks=" + source.trackCount)
     }
 
-    for (index in 0 until source.trackCount) {
-      source.select(index)
-    }
-
     try {
       sink.start()
     } catch (error: RuntimeException) {
@@ -204,6 +198,8 @@ internal object PtsNormalizer {
     var failureReason: String? = null
     var writeError: RuntimeException? = null
     var writeNote = ""
+    val readIndices = HashMap<Int, Int>()
+    var readSkipped = 0
 
     while (true) {
       buffer.clear()
@@ -224,7 +220,16 @@ internal object PtsNormalizer {
       }
 
       val sample = (read as SampleRead.Data).sample
-      val destination = outputTracks[sample.trackIndex] ?: continue
+
+      readIndices[sample.trackIndex] = (readIndices[sample.trackIndex] ?: 0) + 1
+
+      val destination = outputTracks[sample.trackIndex]
+
+      if (destination == null) {
+        readSkipped += 1
+        continue
+      }
+
       val kind = try {
         trackKind(source, sample.trackIndex)
       } catch (error: RuntimeException) {
@@ -294,6 +299,17 @@ internal object PtsNormalizer {
       held = bytes
       heldFlags = sample.flags
     }
+
+    ExportDiagnostics.warn(
+        "pts-normalize-read outputTracks=" + outputTracks.keys.sorted() +
+            " samples=" + distributionOf(readIndices) +
+            " skipped=" + readSkipped +
+            " videoDestination=" + videoDestination +
+            " videoSeen=" + sourceVideoSamples +
+            " audioWritten=" + audioSamples +
+            " emitted=" + emitted +
+            " audioLastUs=" + audioEndUs,
+    )
 
     if (failureReason == null) {
       val last = held
@@ -387,6 +403,11 @@ internal object PtsNormalizer {
   }
 
   private enum class TrackKind { VIDEO, AUDIO, OTHER }
+
+  private fun distributionOf(counts: Map<Int, Int>): String =
+      counts.entries.sortedBy { it.key }.joinToString(separator = ",", prefix = "{", postfix = "}") {
+        it.key.toString() + "=" + it.value
+      }
 
   private fun <F> trackKind(source: SampleSource<F>, index: Int): TrackKind =
       when {

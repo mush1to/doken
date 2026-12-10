@@ -124,68 +124,166 @@ internal class TrackScanner private constructor(
   }
 }
 
-internal class ExtractorSampleSource(
+private class HeldSample(
+    val trackIndex: Int,
+    val presentationTimeUs: Long,
+    val flags: Int,
+    val bytes: ByteArray,
+) {
+  val sample: Sample = Sample(trackIndex, bytes.size, presentationTimeUs, flags)
+}
+
+internal class MediaExtractorTrackReader private constructor(
     private val extractor: MediaExtractor,
-    private val videoTrackIndex: Int,
-) : SampleSource<MediaFormat> {
+    override val trackIndex: Int,
+) : TrackReader {
 
-  override val trackCount: Int
-    get() = extractor.trackCount
+  private var held: HeldSample? = null
 
-  override fun formatAt(index: Int): MediaFormat = extractor.getTrackFormat(index)
+  override fun peek(scratch: ByteBuffer): SampleRead {
+    val cached = held
 
-  override fun isVideo(index: Int): Boolean = index == videoTrackIndex
-
-  override fun isAudio(index: Int): Boolean = index != videoTrackIndex && isAudioTrack(index)
-
-  private fun isAudioTrack(index: Int): Boolean {
-    val mime = extractor.getTrackFormat(index).getString(MediaFormat.KEY_MIME) ?: return false
-
-    return mime.startsWith(MediaTrackKinds.AUDIO_PREFIX)
-  }
-
-  override fun select(index: Int) {
-    extractor.selectTrack(index)
-  }
-
-  override fun read(buffer: ByteBuffer): SampleRead {
-    val sampleTime = extractor.sampleTime
-
-    if (sampleTime < 0L) {
-      return SampleRead.End
+    if (cached != null) {
+      return SampleRead.Data(cached.sample)
     }
 
-    val size = extractor.readSampleData(buffer, 0)
+    return readNext(scratch)
+  }
 
-    if (size < 0) {
-      return SampleRead.Failed(SAMPLE_READ_FAILED)
-    }
+  override fun take(buffer: ByteBuffer): SampleRead {
+    val cached = held ?: return SampleRead.End
 
-    val sample = Sample(
-        trackIndex = extractor.sampleTrackIndex,
-        size = size,
-        presentationTimeUs = sampleTime,
-        flags = extractor.sampleFlags,
-    )
+    held = null
+    buffer.clear()
+    buffer.put(cached.bytes)
+    buffer.position(0)
+    buffer.limit(cached.sample.size)
 
-    extractor.advance()
-
-    return SampleRead.Data(sample)
+    return SampleRead.Data(cached.sample)
   }
 
   override fun release() {
     runCatching { extractor.release() }
   }
 
+  private fun readNext(scratch: ByteBuffer): SampleRead {
+    val sampleTime = extractor.sampleTime
+
+    if (sampleTime < 0L) {
+      return SampleRead.End
+    }
+
+    scratch.clear()
+
+    val size = extractor.readSampleData(scratch, 0)
+
+    if (size < 0) {
+      return SampleRead.Failed(SAMPLE_READ_FAILED)
+    }
+
+    val bytes = ByteArray(size)
+
+    scratch.position(0)
+    scratch.limit(size)
+    scratch.get(bytes)
+
+    held = HeldSample(trackIndex, sampleTime, extractor.sampleFlags, bytes)
+
+    extractor.advance()
+
+    return SampleRead.Data(held!!.sample)
+  }
+
   companion object {
     const val SAMPLE_READ_FAILED = "read-sample-failed"
 
-    fun open(path: String, scan: TrackScan.Result): ExtractorSampleSource {
+    fun open(path: String, trackIndex: Int): MediaExtractorTrackReader {
       val extractor = MediaExtractor()
 
-      extractor.setDataSource(path)
+      try {
+        extractor.setDataSource(path)
+        extractor.selectTrack(trackIndex)
+        extractor.seekTo(0L, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
+      } catch (error: RuntimeException) {
+        runCatching { extractor.release() }
 
-      return ExtractorSampleSource(extractor, scan.videoTrackIndex)
+        throw error
+      }
+
+      return MediaExtractorTrackReader(extractor, trackIndex)
+    }
+  }
+}
+
+internal class ExtractorSampleSource private constructor(
+    private val formats: Map<Int, MediaFormat>,
+    private val trackCountValue: Int,
+    private val videoTrackIndex: Int,
+    private val audioTrackIndex: Int,
+    private val reads: MergedReads,
+) : SampleSource<MediaFormat> {
+
+  override val trackCount: Int
+    get() = trackCountValue
+
+  override fun formatAt(index: Int): MediaFormat =
+      formats[index] ?: throw IllegalArgumentException(MISSING_TRACK_FORMAT + index)
+
+  override fun isVideo(index: Int): Boolean = index == videoTrackIndex
+
+  override fun isAudio(index: Int): Boolean = index == audioTrackIndex
+
+  override fun read(buffer: ByteBuffer): SampleRead = reads.read(buffer)
+
+  override fun release() {
+    reads.release()
+  }
+
+  companion object {
+    const val MISSING_TRACK_FORMAT = "missing-track-format:"
+
+    fun open(path: String, scan: TrackScan.Result): ExtractorSampleSource {
+      val formats = HashMap<Int, MediaFormat>()
+      val probe = MediaExtractor()
+      var tracks = 0
+
+      try {
+        probe.setDataSource(path)
+
+        tracks = probe.trackCount
+
+        for (index in 0 until tracks) {
+          formats[index] = probe.getTrackFormat(index)
+        }
+      } finally {
+        runCatching { probe.release() }
+      }
+
+      val readers = ArrayList<TrackReader>()
+
+      for (index in intArrayOf(scan.videoTrackIndex, scan.audioTrackIndex)) {
+        if (index < 0 || readers.any { it.trackIndex == index }) {
+          continue
+        }
+
+        if (!formats.containsKey(index)) {
+          throw IllegalStateException(MISSING_TRACK_FORMAT + index)
+        }
+
+        readers.add(MediaExtractorTrackReader.open(path, index))
+      }
+
+      ExportDiagnostics.warn(
+          "source-open path=$path tracks=$tracks readers=" + readers.map { it.trackIndex },
+      )
+
+      return ExtractorSampleSource(
+          formats = formats,
+          trackCountValue = tracks,
+          videoTrackIndex = scan.videoTrackIndex,
+          audioTrackIndex = scan.audioTrackIndex,
+          reads = MergedReads(readers),
+      )
     }
   }
 }
