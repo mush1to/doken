@@ -13,7 +13,7 @@ import { useIsFocused, usePreventRemove } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Video from 'react-native-video';
 import HeaderBar from '../components/ui/HeaderBar';
-import { MessageCard } from '../components/ui/MessageCard';
+import MessageCard from '../components/ui/MessageCard';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import SecondaryButton from '../components/ui/SecondaryButton';
 import { describePreviewClip } from '../preview/previewMetadata';
@@ -126,10 +126,9 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="プレビュー" onBack={() => navigation.goBack()} />
-        <MessageCard
+        <MessageCard variant="preview"
           title="動画が見つかりません"
           body="録画した動画ファイルが見つかりませんでした。撮影画面に戻って撮り直してください。"
-          styles={styles}
         >
           <PrimaryButton label="撮影画面に戻る" onPress={() => navigation.goBack()} />
         </MessageCard>
@@ -330,35 +329,5 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     flex: 1,
-  },
-  messageContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  messageCard: {
-    width: '100%',
-    gap: 12,
-    padding: 20,
-    backgroundColor: neo.surface,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
-    boxShadow: SHADOW_CARD,
-  },
-  messageTitle: {
-    fontSize: 20,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
-  },
-  messageBody: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: neo.inkMuted,
-    fontFamily: FORM_UDP_GOTHIC_REGULAR,
-  },
-  messageActions: {
-    gap: 10,
   },
 });

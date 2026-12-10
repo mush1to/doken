@@ -27,7 +27,7 @@ import CommentModal from '../components/CommentModal';
 import TextOverlay from '../components/camera/TextOverlay';
 import ZoomBadge from '../components/camera/ZoomBadge';
 import HeaderBar from '../components/ui/HeaderBar';
-import { MessageCard } from '../components/ui/MessageCard';
+import MessageCard from '../components/ui/MessageCard';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import { useCameraScreenMode } from '../hooks/useCameraScreenMode';
 import { useCameraZoom } from '../hooks/useCameraZoom';
@@ -35,10 +35,10 @@ import { useCapturePermissions } from '../hooks/useCapturePermissions';
 import { useVideoRecorder, type VideoRecording } from '../hooks/useVideoRecorder';
 import { getTextOverlaySettings } from '../storage/settings';
 import { neo } from '../theme/colors';
-import { SHADOW_BUTTON, SHADOW_CARD, SHADOW_PRESSED, SHADOW_STICKER } from '../theme/shadows';
+import { SHADOW_BUTTON, SHADOW_PRESSED, SHADOW_STICKER } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
 import type { TextOverlaySettings } from '../types/settings';
-import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../theme/fonts';
+import { FORM_UDP_GOTHIC_BOLD } from '../theme/fonts';
 import { formatClock } from '../utils/format';
 import {
   CAPTURE_BLOCKED_BODY,
@@ -266,7 +266,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
-        <MessageCard title="準備中" body="カメラとマイクの権限を確認しています。" styles={styles} />
+        <MessageCard variant="capture" title="準備中" body="カメラとマイクの権限を確認しています。" />
       </View>
     );
   }
@@ -276,11 +276,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
-        <MessageCard
-          title={CAPTURE_BLOCKED_TITLE}
-          body={CAPTURE_BLOCKED_BODY}
-          styles={styles}
-        >
+        <MessageCard variant="capture" title={CAPTURE_BLOCKED_TITLE} body={CAPTURE_BLOCKED_BODY}>
           <PrimaryButton label="設定を開く" onPress={() => void Linking.openSettings()} />
         </MessageCard>
       </View>
@@ -292,10 +288,9 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
-        <MessageCard
+        <MessageCard variant="capture"
           title={CAPTURE_UNAVAILABLE_TITLE}
           body={CAPTURE_UNAVAILABLE_BODY}
-          styles={styles}
         />
       </View>
     );
@@ -306,10 +301,9 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
-        <MessageCard
+        <MessageCard variant="capture"
           title={CAPTURE_PERMISSION_TITLE}
           body={CAPTURE_PERMISSION_CAMERA_BODY}
-          styles={styles}
         >
           <PrimaryButton label="許可する" loading={requesting} onPress={() => void request()} />
         </MessageCard>
@@ -322,14 +316,13 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
-        <MessageCard
+        <MessageCard variant="capture"
           title={deviceWaitExpired ? 'カメラが見つかりません' : '準備中'}
           body={
             deviceWaitExpired
               ? '使用できるカメラが見つかりませんでした。端末のカメラを確認してください。'
               : 'カメラを準備しています。'
           }
-          styles={styles}
         >
           {position === 'front' ? (
             <PrimaryButton
@@ -484,37 +477,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: neo.canvas,
-  },
-  messageContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  messageCard: {
-    width: '100%',
-    maxWidth: 360,
-    padding: 24,
-    backgroundColor: neo.surface,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
-    boxShadow: SHADOW_CARD,
-  },
-  messageTitle: {
-    fontSize: 20,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
-    marginBottom: 12,
-  },
-  messageBody: {
-    fontSize: 15,
-    lineHeight: 24,
-    color: neo.inkMuted,
-    fontFamily: FORM_UDP_GOTHIC_REGULAR,
-  },
-  messageActions: {
-    marginTop: 20,
   },
   gestureLayer: {
     position: 'absolute',
