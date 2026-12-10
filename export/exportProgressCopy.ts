@@ -26,7 +26,6 @@ export type ExportModalView =
       kind: 'failure';
       title: string;
       message: string;
-      diagnostic: string | null;
       actions: ExportModalAction[];
     }
   | {
@@ -144,7 +143,6 @@ export function resolveExportModalView(
       kind: 'failure',
       title: EXPORT_FAILURE_TITLE,
       message: state.failure.message,
-      diagnostic: state.failure.reason.length === 0 ? null : state.failure.reason,
       actions: ['retry', 'close'],
     };
   }

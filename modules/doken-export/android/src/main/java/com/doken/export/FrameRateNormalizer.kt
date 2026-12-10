@@ -22,52 +22,24 @@ internal object FrameRateNormalizer {
 
   fun normalize(sourcePath: String, destinationPath: String, fps: Int): Result {
     if (fps <= 0) {
-      warn("invalid-fps", fps, null, null, sourcePath, destinationPath, null)
-
-      return failure(PtsNormalizer.INVALID_PLAN + ":fps=" + fps, null, null)
+      return failure(PtsNormalizer.INVALID_PLAN, null, null)
     }
 
     val scan = try {
       TrackScanner.scanOf(sourcePath)
     } catch (error: Exception) {
-      warn(SCAN_FAILED, fps, null, null, sourcePath, destinationPath, error)
-
-      return failure(
-          SCAN_FAILED + ":" + error.javaClass.simpleName + ":sourceBytes=" +
-              ExportDiagnostics.bytesOf(sourcePath),
-          null,
-          null,
-      )
+      return failure(SCAN_FAILED + ":" + error.javaClass.simpleName, null, null)
     }
 
     if (scan.videoSampleCount <= 0) {
-      warn(PtsNormalizer.NO_VIDEO_SAMPLES, fps, scan, null, sourcePath, destinationPath, null)
-
-      return failure(
-          PtsNormalizer.NO_VIDEO_SAMPLES + ":sourceBytes=" + ExportDiagnostics.bytesOf(sourcePath),
-          null,
-          scan,
-      )
+      return failure(PtsNormalizer.NO_VIDEO_SAMPLES, null, scan)
     }
 
-    val plan = CfrContract.plan(scan, fps)
-
-    if (plan == null) {
-      warn(PtsNormalizer.INVALID_PLAN, fps, scan, null, sourcePath, destinationPath, null)
-
-      return failure(
-          PtsNormalizer.INVALID_PLAN + ":videoSamples=" + scan.videoSampleCount +
-              ":firstUs=" + scan.videoFirstUs + ":lastUs=" + scan.videoLastUs,
-          null,
-          scan,
-      )
-    }
+    val plan = CfrContract.plan(scan, fps) ?: return failure(PtsNormalizer.INVALID_PLAN, null, scan)
 
     val source = try {
       ExtractorSampleSource.open(sourcePath, scan)
     } catch (error: Exception) {
-      warn(SOURCE_OPEN_FAILED, fps, scan, plan, sourcePath, destinationPath, error)
-
       return failure(SOURCE_OPEN_FAILED + ":" + error.javaClass.simpleName, plan, scan)
     }
 
@@ -75,7 +47,6 @@ internal object FrameRateNormalizer {
       MuxerSampleSink(destinationPath)
     } catch (error: Exception) {
       source.release()
-      warn(SINK_OPEN_FAILED, fps, scan, plan, sourcePath, destinationPath, error)
 
       return failure(SINK_OPEN_FAILED + ":" + error.javaClass.simpleName, plan, scan)
     }
@@ -83,8 +54,6 @@ internal object FrameRateNormalizer {
     val normalized = try {
       PtsNormalizer.normalize(source, sink, plan)
     } catch (error: Exception) {
-      warn(NORMALIZE_FAILED, fps, scan, plan, sourcePath, destinationPath, error)
-
       PtsNormalizer.Result(false, NORMALIZE_FAILED + ":" + error.javaClass.simpleName, 0, 0, 0L, 0L, 0L, 0L, 0, 0)
     } finally {
       sink.release()
@@ -93,12 +62,9 @@ internal object FrameRateNormalizer {
 
     if (!normalized.ok) {
       deleteQuietly(destinationPath)
-      warn(normalized.reason, fps, scan, plan, sourcePath, destinationPath, null)
 
       return failure(normalized.reason, plan, scan)
     }
-
-    warn("ok", fps, scan, plan, sourcePath, destinationPath, null)
 
     return Result(
         ok = true,
@@ -113,29 +79,6 @@ internal object FrameRateNormalizer {
         audioEndUs = normalized.audioEndUs,
         duplicatedFrames = normalized.duplicatedFrames,
         droppedVideoSamples = normalized.droppedVideoSamples,
-    )
-  }
-
-  private fun warn(
-      branch: String,
-      fps: Int,
-      scan: TrackScan.Result?,
-      plan: CfrContract.Plan?,
-      sourcePath: String,
-      destinationPath: String,
-      error: Throwable?,
-  ) {
-    ExportDiagnostics.warn(
-        "normalize branch=$branch fps=$fps audioSamples=${scan?.audioSampleCount ?: -1}" +
-            " videoSamples=${scan?.videoSampleCount ?: -1}" +
-            " firstUs=${scan?.videoFirstUs ?: -1} lastUs=${scan?.videoLastUs ?: -1}" +
-            " frames=${plan?.frameCount ?: -1} intervalUs=${plan?.intervalUs ?: -1}" +
-            " startUs=${plan?.startUs ?: -1}" +
-            " sourceBytes=${ExportDiagnostics.bytesOf(sourcePath)}" +
-            " destBytes=${ExportDiagnostics.bytesOf(destinationPath)}" +
-            " dest=$destinationPath" +
-            " error=${error?.javaClass?.simpleName ?: ""}" +
-            " message=${error?.message ?: ""}",
     )
   }
 

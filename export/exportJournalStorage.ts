@@ -39,9 +39,3 @@ export function saveLastFailureReason(reason: string): void {
 
   getJournalStorage().set(EXPORT_LAST_FAILURE_KEY, reason);
 }
-
-export function readLastFailureReason(): string | null {
-  const stored = getJournalStorage().getString(EXPORT_LAST_FAILURE_KEY);
-
-  return stored === undefined || stored.length === 0 ? null : stored;
-}

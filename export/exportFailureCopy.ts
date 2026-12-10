@@ -84,7 +84,7 @@ export function classifyExportFailure(reason: string): ExportFailureKind {
 export function readExportFailure(reason: string): ExportFailureDescription {
   const kind = classifyExportFailure(reason);
 
-  return { kind, message: FAILURE_MESSAGES[kind], reason };
+  return { kind, message: FAILURE_MESSAGES[kind] };
 }
 
 export function isExportBusyReason(reason: string): boolean {
@@ -108,21 +108,19 @@ export function readNativeErrorCode(error: unknown): string {
 export type ExportFailureDescription = {
   kind: ExportFailureKind;
   message: string;
-  reason: string;
 };
 
 export function readExportStartFailure(error: unknown): ExportFailureDescription {
   const code = readNativeErrorCode(error);
   const message = error instanceof Error ? error.message : '';
-  const reason = message.length > 0 ? message : code;
 
   if (isExportBusyReason(code)) {
-    return { kind: 'busy', message: EXPORT_BUSY_NOTICE, reason };
+    return { kind: 'busy', message: EXPORT_BUSY_NOTICE };
   }
 
   if (message.includes('not linked')) {
-    return { kind: 'unknown', message: EXPORT_UNLINKED_NOTICE, reason };
+    return { kind: 'unknown', message: EXPORT_UNLINKED_NOTICE };
   }
 
-  return { kind: 'unknown', message: EXPORT_FAILURE_FALLBACK, reason };
+  return { kind: 'unknown', message: EXPORT_FAILURE_FALLBACK };
 }

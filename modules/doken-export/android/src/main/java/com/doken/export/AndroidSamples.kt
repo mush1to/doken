@@ -42,12 +42,6 @@ internal class TrackScanner private constructor(
     val video = collect(videoTrackIndex)
     val audio = collect(audioTrackIndex)
 
-    ExportDiagnostics.warn(
-        "track-scan videoTrack=$videoTrackIndex audioTrack=$audioTrackIndex" +
-            " videoSamples=${video.size} audioSamples=${audio.size}" +
-            " firstUs=${video.firstOrNull() ?: -1} lastUs=${video.lastOrNull() ?: -1}",
-    )
-
     return TrackScan.Result(
         videoTrackIndex = videoTrackIndex,
         audioTrackIndex = audioTrackIndex,
@@ -98,12 +92,6 @@ internal class TrackScanner private constructor(
       val extractor = MediaExtractor()
 
       extractor.setDataSource(path)
-
-      val mimes = (0 until extractor.trackCount).map { index ->
-        extractor.getTrackFormat(index).getString(MediaFormat.KEY_MIME) ?: "null"
-      }
-
-      ExportDiagnostics.warn("track-scan-open path=$path tracks=${extractor.trackCount} mimes=$mimes")
 
       return TrackScanner(
           extractor = extractor,
@@ -273,10 +261,6 @@ internal class ExtractorSampleSource private constructor(
         readers.add(MediaExtractorTrackReader.open(path, index))
       }
 
-      ExportDiagnostics.warn(
-          "source-open path=$path tracks=$tracks readers=" + readers.map { it.trackIndex },
-      )
-
       return ExtractorSampleSource(
           formats = formats,
           trackCountValue = tracks,
@@ -292,13 +276,8 @@ internal class MuxerSampleSink(path: String) : SampleSink<MediaFormat> {
   private val muxer = MediaMuxer(path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
   private var started = false
 
-  override fun addTrack(format: MediaFormat): Int {
-    val copy = CopyFormats.withCodecConfig(format)
-
-    ExportDiagnostics.warn("muxer addTrack format=$copy")
-
-    return muxer.addTrack(copy)
-  }
+  override fun addTrack(format: MediaFormat): Int =
+      muxer.addTrack(CopyFormats.withCodecConfig(format))
 
   override fun start() {
     muxer.start()
@@ -320,12 +299,6 @@ internal class MuxerSampleSink(path: String) : SampleSink<MediaFormat> {
     try {
       muxer.writeSampleData(trackIndex, buffer, info)
     } catch (error: IllegalArgumentException) {
-      ExportDiagnostics.warn(
-          "muxer write-retry track=$trackIndex flags=$flags sourceFlags=${sample.flags}" +
-              " pts=${sample.presentationTimeUs} size=${sample.size}" +
-              " error=${error.javaClass.simpleName} message=${error.message}",
-      )
-
       buffer.position(0)
       buffer.limit(sample.size)
       info.set(0, sample.size, sample.presentationTimeUs, 0)

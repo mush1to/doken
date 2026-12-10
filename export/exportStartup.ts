@@ -1,5 +1,4 @@
 import { cleanupExportLeftovers } from './exportCleanup';
-import { readLastFailureReason } from './exportJournalStorage';
 import { getExportRunner } from './useExportRun';
 
 export type ExportStartupResult = {
@@ -10,12 +9,6 @@ export type ExportStartupResult = {
 let prepared: Promise<ExportStartupResult> | undefined;
 
 async function runStartup(): Promise<ExportStartupResult> {
-  const lastFailure = readLastFailureReason();
-
-  if (lastFailure !== null) {
-    console.warn('[export] lastFailureReason=' + lastFailure);
-  }
-
   const restored = getExportRunner().restore();
 
   if (restored.phase !== 'idle') {

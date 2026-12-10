@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
 
 class DokenExportService : Service() {
@@ -162,15 +163,7 @@ class DokenExportService : Service() {
     activeTarget = null
 
     if (plan != null) {
-      ExportDiagnostics.warn(
-          "service-finish job=${plan.jobId} intermediate=${plan.intermediatePath}" +
-              " bytes=${ExportDiagnostics.bytesOf(plan.intermediatePath)}" +
-              " keepIntermediate=${ExportDiagnostics.KEEP_INTERMEDIATE}",
-      )
-
-      if (!ExportDiagnostics.KEEP_INTERMEDIATE) {
-        deleteQuietly(plan.intermediatePath)
-      }
+      deleteQuietly(plan.intermediatePath)
     }
 
     val ok = outcome?.ok == true && failureReason == null
@@ -180,7 +173,7 @@ class DokenExportService : Service() {
 
       val reason = failureReason ?: outcome?.reason ?: REASON_FAILED
 
-      ExportDiagnostics.warn("service-failure job=${surface.jobId} reason=$reason")
+      Log.w(TAG, "service-failure job=${surface.jobId} reason=$reason")
 
       ExportBridge.complete(failureOutcome(surface, reason))
       notifyFailure(reason)
@@ -415,6 +408,7 @@ class DokenExportService : Service() {
     const val REASON_OUTPUT_UNAVAILABLE = "output-unavailable"
     const val REASON_FAILED = "export-failed"
 
+    private const val TAG = "DokenExport"
     private const val CHANNEL_ID = "doken.export"
     private const val NOTIFICATION_ID = 7101
     private const val NOTIFICATION_ID_COMPLETE = 7102

@@ -112,7 +112,6 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
     detachProgress();
 
     if (!outcome.ok) {
-      console.warn('[export] ' + outcome.reason);
       deps.recordFailure(outcome.reason);
     }
 

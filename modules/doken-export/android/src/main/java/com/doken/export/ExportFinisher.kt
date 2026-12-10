@@ -26,12 +26,6 @@ internal object ExportFinisher {
       try {
         settle(input, target, hooks)
       } catch (error: Throwable) {
-        ExportDiagnostics.warn(
-            "finish threw error=${error.javaClass.simpleName} message=${error.message}" +
-                " intermediate=${input.intermediatePath}" +
-                " bytes=${ExportDiagnostics.bytesOf(input.intermediatePath)}",
-        )
-
         release(input, target)
 
         failure(input, FINISH_FAILED + error.javaClass.simpleName)
@@ -39,13 +33,6 @@ internal object ExportFinisher {
 
   private fun settle(input: Input, target: ExportTarget, hooks: Hooks): ExportJob.Outcome {
     val intermediate = File(input.intermediatePath)
-
-    ExportDiagnostics.warn(
-        "finish start intermediate=${input.intermediatePath} exists=${intermediate.exists()}" +
-            " bytes=${ExportDiagnostics.bytesOf(input.intermediatePath)}" +
-            " modifiedAt=${ExportDiagnostics.modifiedAtOf(input.intermediatePath)}" +
-            " fps=${input.fps} size=${input.width}x${input.height} part=${target.partPath}",
-    )
 
     if (!intermediate.exists()) {
       release(input, target)
@@ -64,13 +51,6 @@ internal object ExportFinisher {
     val normalized = hooks.normalize(input.intermediatePath, target.partPath, input.fps)
 
     if (!normalized.ok) {
-      ExportDiagnostics.warn(
-          "finish normalize-failed reason=${normalized.reason}" +
-              " intermediateBytes=${ExportDiagnostics.bytesOf(input.intermediatePath)}" +
-              " partBytes=${ExportDiagnostics.bytesOf(target.partPath)}" +
-              " keepIntermediate=${ExportDiagnostics.KEEP_INTERMEDIATE}",
-      )
-
       release(input, target)
 
       return failure(input, ExportJob.REASON_NORMALIZE_FAILED + normalized.reason)
@@ -86,19 +66,12 @@ internal object ExportFinisher {
     val verification = hooks.verify(target.partPath, plan)
 
     if (!verification.ok) {
-      ExportDiagnostics.warn(
-          "finish verify-failed reason=${verification.reason} frames=${verification.frameCount}" +
-              " partBytes=${ExportDiagnostics.bytesOf(target.partPath)}",
-      )
-
       release(input, target)
 
       return failure(input, ExportJob.REASON_CFR_FAILED + verification.reason)
     }
 
-    if (!ExportDiagnostics.KEEP_INTERMEDIATE) {
-      deleteQuietly(intermediate)
-    }
+    deleteQuietly(intermediate)
 
     if (hooks.isCancelled()) {
       release(input, target)
@@ -126,9 +99,7 @@ internal object ExportFinisher {
   }
 
   private fun release(input: Input, target: ExportTarget) {
-    if (!ExportDiagnostics.KEEP_INTERMEDIATE) {
-      deleteQuietly(File(input.intermediatePath))
-    }
+    deleteQuietly(File(input.intermediatePath))
 
     target.release()
   }
@@ -136,7 +107,7 @@ internal object ExportFinisher {
   private fun failure(input: Input, reason: String): ExportJob.Outcome =
       ExportJob.Outcome(
           ok = false,
-          reason = reasonWithIntermediate(reason, input),
+          reason = reason,
           outputPath = "",
           frameCount = 0,
           fps = input.fps,
@@ -146,18 +117,9 @@ internal object ExportFinisher {
           encoderFallback = input.encoderFallback,
       )
 
-  private fun reasonWithIntermediate(reason: String, input: Input): String =
-      if (ExportDiagnostics.ENABLED) {
-        reason + ":" + INTERMEDIATE_MARKER + ExportDiagnostics.bytesOf(input.intermediatePath)
-      } else {
-        reason
-      }
-
   private fun deleteQuietly(file: File) {
     if (file.exists()) {
       file.delete()
     }
   }
-
-  const val INTERMEDIATE_MARKER = "intermediateBytes="
 }

@@ -115,22 +115,12 @@ internal class ExportJob(
       return
     }
 
-    ExportDiagnostics.warn(
-        "encode-start job=${plan.jobId} intermediate=${plan.intermediatePath}" +
-            " fps=${plan.fps} size=${plan.width}x${plan.height}" +
-            " clips=${plan.clips.size} encoder=${plan.encoderName}" +
-            " clipPaths=${plan.clips.joinToString(separator = ",") { it.path }}",
-    )
-
     try {
       val built = buildTransformer()
 
       transformer = built
       built.start(buildComposition(), plan.intermediatePath)
     } catch (error: Throwable) {
-      ExportDiagnostics.warn(
-          "encode-start-failed error=${error.javaClass.simpleName} message=${error.message}",
-      )
       finishOnce(failure(REASON_START_FAILED + (error.message ?: "")))
       return
     }
@@ -220,16 +210,9 @@ internal class ExportJob(
       )
 
   private fun onEncoded() {
-    val intermediateBytes = ExportDiagnostics.bytesOf(plan.intermediatePath)
+    val intermediate = File(plan.intermediatePath)
 
-    ExportDiagnostics.warn(
-        "encode-completed job=${plan.jobId} intermediate=${plan.intermediatePath}" +
-            " bytes=$intermediateBytes" +
-            " modifiedAt=${ExportDiagnostics.modifiedAtOf(plan.intermediatePath)}" +
-            " fps=${plan.fps} size=${plan.width}x${plan.height}",
-    )
-
-    if (intermediateBytes <= 0L) {
+    if (!intermediate.exists() || intermediate.length() <= 0L) {
       finishOnce(failure(REASON_ENCODE_EMPTY))
 
       return
@@ -303,7 +286,7 @@ internal class ExportJob(
   private fun failure(reason: String): Outcome =
       Outcome(
           ok = false,
-          reason = failureReason(reason),
+          reason = reason,
           outputPath = "",
           frameCount = 0,
           fps = plan.fps,
@@ -312,14 +295,6 @@ internal class ExportJob(
           resolutionFallback = plan.resolutionFallback,
           encoderFallback = plan.encoderFallback,
       )
-
-  private fun failureReason(reason: String): String =
-      if (ExportDiagnostics.ENABLED) {
-        reason + ":" + ExportFinisher.INTERMEDIATE_MARKER +
-            ExportDiagnostics.bytesOf(plan.intermediatePath)
-      } else {
-        reason
-      }
 
   private fun deleteQuietly(file: File) {
     if (file.exists()) {

@@ -73,17 +73,6 @@ function renderBody(view: ExportModalView): ReactNode {
     );
   }
 
-  if (view.kind === 'failure') {
-    return (
-      <>
-        <Text style={styles.body}>{view.message}</Text>
-        {view.diagnostic === null ? null : (
-          <Text style={styles.diagnostic}>{`[${view.diagnostic}]`}</Text>
-        )}
-      </>
-    );
-  }
-
   return <Text style={styles.body}>{view.message}</Text>;
 }
 
@@ -215,14 +204,6 @@ const styles = StyleSheet.create({
   },
   saveNoteError: {
     color: neo.ink,
-  },
-  diagnostic: {
-    marginBottom: 12,
-    fontSize: 10,
-    lineHeight: 14,
-    color: neo.inkMuted,
-    fontFamily: 'FORMUDPGothic-Regular',
-    textAlign: 'center',
   },
   hint: {
     marginBottom: 16,
