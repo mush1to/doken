@@ -1,4 +1,10 @@
+import { resolveDocumentPath } from '../storage/files';
+
 export const EXPORTS_DIR_NAME = 'exports';
+
+export function resolveExportsDirectory(): string {
+  return resolveDocumentPath(EXPORTS_DIR_NAME);
+}
 
 export const EXPORT_PART_SUFFIX = '.part';
 

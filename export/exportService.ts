@@ -23,7 +23,7 @@ import { ensureDirectory, resolveDocumentPath } from '../storage/files';
 import { listRecordings } from '../db/daysRepository';
 import { readClipFormatsFor, resolveRecordingPath } from './exportData';
 import { toExportFrameRate } from './exportNative';
-import { EXPORTS_DIR_NAME } from './exportLeftovers';
+import { EXPORTS_DIR_NAME, resolveExportsDirectory } from './exportLeftovers';
 import { EXPORT_REASON_CODES } from './exportFailureCopy';
 import { startExport as startNativeExport, subscribeExportProgress } from 'doken-export';
 
@@ -263,7 +263,7 @@ export async function startExport(
 
   const paths = deps.buildPaths(request.dayId, first.recording.startedAt);
 
-  await deps.ensureDir(resolveDocumentPath(EXPORTS_DIR_NAME));
+  await deps.ensureDir(resolveExportsDirectory());
 
   const clips = buildExportClips(sources);
   const nativeRequest = buildNativeExportRequest(
