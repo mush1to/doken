@@ -23,7 +23,7 @@
 | 設定 | react-native-mmkv 4.3.2 | 設定がバックアップ対象外であることを構造で担保する |
 | 通知 | react-native-notify-kit 10.10.3 | timestamp trigger で正時を予約。正確なアラーム権限は要求せず、inexact alarm で予約する（配信は最大1分程度遅れ得る） |
 | 権限 | react-native-permissions 5.7.1 | カメラ・マイク・通知の状態取得と要求 |
-| ファイル選択・共有 | @react-native-documents/picker 12.1.0、react-native-share 12.3.1 | |
+| ファイル選択・共有 | @react-native-documents/picker 12.1.0 | |
 | 動画プレビュー | react-native-video 6.20.0 | bare RN の autolinking で導入 |
 | ネイティブ橋渡し | Nitro 0.37.2 | VisionCamera 5・Nitro SQLite・MMKV が共通で使う |
 | 画面方向 | 自前ネイティブモジュール | 録画画面の横向き固定と解除に使う |
@@ -36,7 +36,7 @@
 | Android の文字合成 | CanvasOverlay（StaticLayout） | 書き出し時に動画へ結合する |
 | 固定フレームレート | 独自の CFR 検証 | 出力の PTS とフレーム数を検証する |
 | エンコーダー選択 | 独自 EncoderSelector | ハードウェアを優先し、対応がなければソフトウェアを使う |
-| iOS のエンコード | AVAssetReader / AVAssetWriter ＋ VTCompressionSession | |
+| iOS のエンコード | AVAssetReader / AVAssetWriter | エンコーダーは AVAssetWriter 経由で VideoToolbox の既定選択に任せる |
 | iOS の文字合成 | Core Animation のテキストレイヤーを動画トラックへ合成する | Android の StaticLayout 相当。合成の詳細は実装時に確認する |
 | 書き出し形式 | MP4（H.264＋AAC） | 固定する |
 

@@ -15,10 +15,14 @@ import {
 import { useFocusEffect, usePreventRemove } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Bell from 'lucide-react-native/icons/bell';
+import Database from 'lucide-react-native/icons/database';
+import Download from 'lucide-react-native/icons/download';
 import Save from 'lucide-react-native/icons/save';
 import Type from 'lucide-react-native/icons/type';
+import Upload from 'lucide-react-native/icons/upload';
 import type { LucideIcon } from 'lucide-react-native';
 import ConfirmModal from '../components/ConfirmModal';
+import DataActionRow from '../components/settings/DataActionRow';
 import FontSelector from '../components/settings/FontSelector';
 import NumberStepper from '../components/settings/NumberStepper';
 import SettingsPreview from '../components/settings/SettingsPreview';
@@ -26,9 +30,28 @@ import ToggleRow from '../components/settings/ToggleRow';
 import HeaderBar from '../components/ui/HeaderBar';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import SecondaryButton from '../components/ui/SecondaryButton';
+import { exportDoken, importDoken } from '../db/dokenFile';
 import { useNotificationPermission } from '../hooks/useNotificationPermission';
 import { requestHourlyNotificationSync } from '../notifications/hourlyNotifications';
 import { subscribeNotificationSettingsChange } from '../notifications/settingsSignal';
+import {
+  createDokenExportCachePath,
+  pickDokenImportFile,
+  readDokenSaveFn,
+  removeDokenShareCopy,
+  removeDokenTempFile,
+} from '../settings/dokenData';
+import {
+  buildDokenFileName,
+  DOKEN_SAVE_UNLINKED_NOTICE,
+  describeDokenDataError,
+  describeDokenDataStatus,
+  describeDokenImportResult,
+  readDokenSaveError,
+  readDokenSaveNotice,
+  toDokenPercent,
+  type DokenDataMode,
+} from '../settings/dokenDataCopy';
 import {
   notificationPermissionActionLabel,
   notificationPermissionMessage,
@@ -85,6 +108,10 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
   const [saveConfirmVisible, setSaveConfirmVisible] = useState(false);
   const [discardConfirmVisible, setDiscardConfirmVisible] = useState(false);
   const [pendingAction, setPendingAction] = useState<NavigationAction | null>(null);
+  const [dataMode, setDataMode] = useState<DokenDataMode>('idle');
+  const [dataPercent, setDataPercent] = useState(0);
+  const [importConfirmVisible, setImportConfirmVisible] = useState(false);
+  const dataRunningRef = useRef(false);
   const {
     status: notificationStatus,
     refresh: refreshNotificationPermission,
@@ -212,6 +239,119 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
     });
   }, [requestNotificationAccess]);
 
+  const runDokenExport = useCallback(async () => {
+    if (dataRunningRef.current) {
+      return;
+    }
+
+    const save = readDokenSaveFn();
+
+    if (save === null) {
+      Alert.alert('保存できませんでした', DOKEN_SAVE_UNLINKED_NOTICE);
+      return;
+    }
+
+    dataRunningRef.current = true;
+
+    const fileName = buildDokenFileName(new Date());
+    const destinationPath = createDokenExportCachePath();
+    let shareUri = '';
+
+    setDataMode('exporting');
+    setDataPercent(0);
+
+    try {
+      const result = await exportDoken({
+        destinationPath,
+        onProgress: (progress) => setDataPercent(toDokenPercent(progress)),
+      });
+
+      setDataMode('saving');
+
+      try {
+        const saveResult = await save(destinationPath, fileName);
+        shareUri = saveResult.uri;
+
+        const notice = readDokenSaveNotice(saveResult, fileName, result);
+
+        Alert.alert(notice.title, notice.message);
+      } catch (error) {
+        Alert.alert('保存できませんでした', readDokenSaveError(error));
+      }
+    } catch (error) {
+      Alert.alert('書き出しに失敗しました', describeDokenDataError(error));
+    } finally {
+      try {
+        await removeDokenShareCopy(shareUri);
+        await removeDokenTempFile(destinationPath);
+      } finally {
+        dataRunningRef.current = false;
+        setDataMode('idle');
+        setDataPercent(0);
+      }
+    }
+  }, []);
+
+  const runDokenImport = useCallback(async () => {
+    if (dataRunningRef.current) {
+      return;
+    }
+
+    dataRunningRef.current = true;
+
+    setDataMode('picking');
+    setDataPercent(0);
+
+    let sourcePath: string | null = null;
+
+    try {
+      const pickedPath = await pickDokenImportFile();
+
+      if (pickedPath === null) {
+        return;
+      }
+
+      sourcePath = pickedPath;
+      setDataMode('importing');
+
+      const result = await importDoken({
+        sourcePath,
+        onProgress: (progress) => setDataPercent(toDokenPercent(progress)),
+      });
+
+      Alert.alert('取り込みました', describeDokenImportResult(result));
+    } catch (error) {
+      Alert.alert('取り込みに失敗しました', describeDokenDataError(error));
+    } finally {
+      try {
+        if (sourcePath !== null) {
+          await removeDokenTempFile(sourcePath);
+        }
+      } finally {
+        dataRunningRef.current = false;
+        setDataMode('idle');
+        setDataPercent(0);
+      }
+    }
+  }, []);
+
+  const handleExportDoken = useCallback(() => {
+    void runDokenExport();
+  }, [runDokenExport]);
+
+  const handleRequestImportDoken = useCallback(() => {
+    if (dataRunningRef.current) {
+      return;
+    }
+
+    setImportConfirmVisible(true);
+  }, []);
+
+  const handleConfirmImportDoken = useCallback(() => {
+    setImportConfirmVisible(false);
+    void runDokenImport();
+  }, [runDokenImport]);
+
   const handleCancelDiscard = useCallback(() => {
     setPendingAction(null);
     setDiscardConfirmVisible(false);
@@ -230,6 +370,9 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
   const textOverlay = draft.textOverlay;
   const quietStart = draft.notifications.quietHoursStartHour;
   const quietEnd = draft.notifications.quietHoursEndHour;
+  const dataBusy = dataMode !== 'idle';
+  const dataStatus = describeDokenDataStatus(dataMode, dataPercent);
+  const dataProgressVisible = dataMode === 'exporting' || dataMode === 'importing';
 
   return (
     <View style={styles.container}>
@@ -362,6 +505,39 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
           <Text style={styles.sectionNote}>おやすみ時間の開始と終了は、その時刻も停止に含みます。</Text>
         </SectionCard>
 
+        <SectionCard icon={Database} title="データ">
+          <DataActionRow
+            icon={Upload}
+            label="書き出す"
+            description="すべての日付と動画を1つの .doken ファイルにまとめます。"
+            disabled={dataBusy}
+            onPress={handleExportDoken}
+          />
+          <Divider />
+          <DataActionRow
+            icon={Download}
+            label="取り込む"
+            description=".doken ファイルを選び、未登録の日付と動画を追加します。"
+            disabled={dataBusy}
+            onPress={handleRequestImportDoken}
+          />
+          {dataStatus === null ? null : (
+            <>
+              <Divider />
+              <View style={styles.dataStatus}>
+                <Text style={styles.dataStatusText}>{dataStatus}</Text>
+                {dataProgressVisible ? (
+                  <View style={styles.dataProgressTrack}>
+                    <View
+                      style={[styles.dataProgressFill, { width: `${dataPercent}%` as const }]}
+                    />
+                  </View>
+                ) : null}
+              </View>
+            </>
+          )}
+        </SectionCard>
+
         <View style={styles.footer}>
           <PrimaryButton label="保存" icon={Save} disabled={!canSave} onPress={handleRequestSave} />
           <Text style={styles.footerNote}>
@@ -386,6 +562,14 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
         confirmTone="danger"
         onCancel={handleCancelDiscard}
         onConfirm={handleConfirmDiscard}
+      />
+      <ConfirmModal
+        visible={importConfirmVisible}
+        title="バックアップを読み込みますか？"
+        message="既存のデータは残し、未登録の日付と動画だけを追加します。元に戻す操作はありません。"
+        confirmLabel="読み込む"
+        onCancel={() => setImportConfirmVisible(false)}
+        onConfirm={handleConfirmImportDoken}
       />
     </View>
   );
@@ -472,6 +656,28 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: neo.inkMuted,
     fontFamily: 'FORMUDPGothic-Regular',
+  },
+  dataStatus: {
+    gap: 8,
+    paddingVertical: 12,
+  },
+  dataStatusText: {
+    fontSize: 13,
+    lineHeight: 20,
+    color: neo.ink,
+    fontFamily: 'FORMUDPGothic-Bold',
+  },
+  dataProgressTrack: {
+    height: 10,
+    backgroundColor: neo.surfaceMuted,
+    borderWidth: 2,
+    borderColor: neo.ink,
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
+  dataProgressFill: {
+    height: '100%',
+    backgroundColor: neo.mint,
   },
   permissionNotice: {
     gap: 10,
