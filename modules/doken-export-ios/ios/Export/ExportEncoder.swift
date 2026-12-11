@@ -14,6 +14,26 @@ enum DokenExportEncodeError: Error {
   case cancelled
 }
 
+private final class DokenExportFailureBox {
+  private let lock = NSLock()
+  private var failure: Error?
+
+  func record(_ error: Error) {
+    lock.lock()
+    failure = error
+    lock.unlock()
+  }
+
+  var error: Error? {
+    lock.lock()
+    defer {
+      lock.unlock()
+    }
+
+    return failure
+  }
+}
+
 enum DokenExportEncoder {
   static func encode(
     request: DokenExportRequest,
@@ -22,7 +42,7 @@ enum DokenExportEncoder {
     height: Int,
     outputURL: URL,
     progress: (Int, Int) -> Void,
-    isCancelled: () -> Bool
+    isCancelled: @escaping () -> Bool
   ) throws -> DokenExportEncodeResult {
     let fileManager = FileManager.default
 
@@ -89,18 +109,30 @@ enum DokenExportEncoder {
 
     writer.startSession(atSourceTime: .zero)
 
+    let audioGroup = DispatchGroup()
+    let audioFailure = DokenExportFailureBox()
+
     if let audioInput {
-      do {
-        try DokenExportAudio.write(plans: plans, input: audioInput, isCancelled: isCancelled)
-      } catch {
-        if writer.status == .writing {
-          writer.cancelWriting()
+      audioGroup.enter()
+
+      DispatchQueue.global(qos: .userInitiated).async {
+        defer {
+          audioGroup.leave()
         }
 
-        throw error
-      }
+        do {
+          try DokenExportAudio.write(
+            plans: plans,
+            input: audioInput,
+            fps: request.fps,
+            isCancelled: { isCancelled() || writer.status != .writing }
+          )
 
-      audioInput.markAsFinished()
+          audioInput.markAsFinished()
+        } catch {
+          audioFailure.record(error)
+        }
+      }
     }
 
     do {
@@ -120,7 +152,19 @@ enum DokenExportEncoder {
         writer.cancelWriting()
       }
 
+      audioGroup.wait()
+
       throw error
+    }
+
+    audioGroup.wait()
+
+    if let audioError = audioFailure.error {
+      if writer.status == .writing {
+        writer.cancelWriting()
+      }
+
+      throw audioError
     }
 
     videoInput.markAsFinished()
@@ -215,6 +259,13 @@ enum DokenExportEncoder {
 
         while currentTime.isValid == false || CMTimeCompare(currentTime, target) < 0 {
           guard let sample = output.copyNextSampleBuffer() else {
+            if reader.status == .failed {
+              reader.cancelReading()
+              throw DokenExportEncodeError.encoding(
+                "video-read:\(reader.error?.localizedDescription ?? "")"
+              )
+            }
+
             break
           }
 

@@ -103,10 +103,11 @@ enum DokenExportRenderer {
     let scale = rect.width / transformed.width
 
     context.saveGState()
-    context.translateBy(x: rect.minX, y: rect.maxY)
-    context.scaleBy(x: 1, y: -1)
+    context.translateBy(x: rect.minX, y: rect.minY)
     context.scaleBy(x: scale, y: scale)
     context.concatenate(normalized)
+    context.translateBy(x: 0, y: naturalSize.height)
+    context.scaleBy(x: 1, y: -1)
     context.draw(image, in: CGRect(origin: .zero, size: naturalSize))
     context.restoreGState()
   }

@@ -35,6 +35,7 @@ public final class DokenSaveCore: NSObject, DokenSaveCoreBridge {
 
     lock.lock()
     let alreadyBusy = busy
+    busy = alreadyBusy == false
     lock.unlock()
 
     if alreadyBusy {
@@ -47,6 +48,7 @@ public final class DokenSaveCore: NSObject, DokenSaveCoreBridge {
     let sourceSize = (attributes?[.size] as? NSNumber)?.intValue ?? 0
 
     guard sourceSize > 0 else {
+      setBusy(false)
       reject("doken-save-source-missing", "The exported file is not readable.", nil)
       return
     }
@@ -54,19 +56,41 @@ public final class DokenSaveCore: NSObject, DokenSaveCoreBridge {
     let controller = topViewController()
 
     guard let presenting = controller else {
+      setBusy(false)
       reject("doken-save-no-activity", "There is no screen to present the share sheet.", nil)
       return
     }
 
-    let shareURL: URL
+    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+      let prepared = Result {
+        try DokenSaveCore.prepareShareFile(sourceURL: sourceURL, fileName: fileName)
+      }
 
-    do {
-      shareURL = try prepareShareFile(sourceURL: sourceURL, fileName: fileName)
-    } catch {
-      resolve(failure(reason: "copy-failed"))
-      return
+      DispatchQueue.main.async {
+        self?.finishPrepare(prepared, presenting: presenting, resolve: resolve)
+      }
     }
+  }
 
+  private func finishPrepare(
+    _ prepared: Result<URL, Error>,
+    presenting: UIViewController,
+    resolve: @escaping ([String: Any]?) -> Void
+  ) {
+    switch prepared {
+    case .failure:
+      setBusy(false)
+      resolve(failure(reason: "copy-failed"))
+    case .success(let shareURL):
+      present(shareURL: shareURL, presenting: presenting, resolve: resolve)
+    }
+  }
+
+  private func present(
+    shareURL: URL,
+    presenting: UIViewController,
+    resolve: @escaping ([String: Any]?) -> Void
+  ) {
     let activity = UIActivityViewController(activityItems: [shareURL], applicationActivities: nil)
     activity.popoverPresentationController?.sourceView = presenting.view
     activity.popoverPresentationController?.sourceRect = CGRect(
@@ -78,7 +102,6 @@ public final class DokenSaveCore: NSObject, DokenSaveCoreBridge {
     activity.popoverPresentationController?.permittedArrowDirections = []
 
     lock.lock()
-    busy = true
     presenter = presenting
     lock.unlock()
 
@@ -112,7 +135,7 @@ public final class DokenSaveCore: NSObject, DokenSaveCoreBridge {
     presenting.present(activity, animated: true, completion: nil)
   }
 
-  private func prepareShareFile(sourceURL: URL, fileName: String) throws -> URL {
+  private static func prepareShareFile(sourceURL: URL, fileName: String) throws -> URL {
     let fileManager = FileManager.default
     let directory = fileManager.temporaryDirectory.appendingPathComponent("doken-save", isDirectory: true)
 
@@ -130,6 +153,12 @@ public final class DokenSaveCore: NSObject, DokenSaveCoreBridge {
     try fileManager.copyItem(at: sourceURL, to: destination)
 
     return destination
+  }
+
+  private func setBusy(_ value: Bool) {
+    lock.lock()
+    busy = value
+    lock.unlock()
   }
 
   private func failure(reason: String) -> [String: Any] {

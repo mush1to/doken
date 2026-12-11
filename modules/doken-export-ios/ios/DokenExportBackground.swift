@@ -8,7 +8,6 @@ final class DokenExportBackgroundKeeper: NSObject, DokenExportKeeper {
   private let lock = NSLock()
   private var task: BGContinuedProcessingTask?
   private var finished = false
-  private var attached = false
   private var onExpire: (() -> Void)?
 
   static func begin(jobId: String, onExpire: @escaping () -> Void) -> DokenExportKeeper? {
@@ -44,7 +43,7 @@ final class DokenExportBackgroundKeeper: NSObject, DokenExportKeeper {
 
   var hasActiveTask: Bool {
     lock.lock()
-    let value = attached
+    let value = finished == false
     lock.unlock()
 
     return value
@@ -95,7 +94,6 @@ final class DokenExportBackgroundKeeper: NSObject, DokenExportKeeper {
     lock.lock()
     self.task = continued
     let alreadyFinished = finished
-    attached = alreadyFinished == false
     lock.unlock()
 
     if alreadyFinished {
@@ -120,7 +118,6 @@ final class DokenExportBackgroundKeeper: NSObject, DokenExportKeeper {
   func finish(success: Bool) {
     lock.lock()
     finished = true
-    attached = false
     let current = task
     task = nil
     onExpire = nil

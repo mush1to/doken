@@ -15,6 +15,7 @@ enum DokenExportAudio {
   static func write(
     plans: [DokenExportClipPlan],
     input: AVAssetWriterInput,
+    fps: Int,
     isCancelled: () -> Bool
   ) throws {
     let composition = AVMutableComposition()
@@ -30,7 +31,7 @@ enum DokenExportAudio {
     var volumes: [(Float, CMTime)] = []
 
     for plan in plans {
-      let duration = CMTime(seconds: plan.durationSeconds, preferredTimescale: 600)
+      let duration = CMTime(value: CMTimeValue(plan.frameCount), timescale: CMTimeScale(fps))
 
       if let source = plan.asset.tracks(withMediaType: .audio).first {
         let insertDuration = CMTimeMinimum(duration, source.timeRange.duration)
@@ -99,8 +100,13 @@ enum DokenExportAudio {
         throw DokenExportAudioError.cancelled
       }
 
-      guard waitUntilReady(input) else {
+      if waitUntilReady(input, isCancelled: isCancelled) == false {
         reader.cancelReading()
+
+        if isCancelled() {
+          throw DokenExportAudioError.cancelled
+        }
+
         throw DokenExportAudioError.encoding("audio-stall")
       }
 
@@ -114,11 +120,11 @@ enum DokenExportAudio {
     }
   }
 
-  private static func waitUntilReady(_ input: AVAssetWriterInput) -> Bool {
+  private static func waitUntilReady(_ input: AVAssetWriterInput, isCancelled: () -> Bool) -> Bool {
     let deadline = Date().addingTimeInterval(30)
 
     while input.isReadyForMoreMediaData == false {
-      if Date() > deadline {
+      if isCancelled() || Date() > deadline {
         return false
       }
 
