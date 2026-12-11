@@ -651,10 +651,19 @@ export async function exportDoken(
       const missingFileNames: string[] = [];
 
       for (const recording of recordings) {
-        if (
-          !isSafeRecordingFileName(recording.fileName) ||
-          !(await documentFileExists(resolveDocumentPath(recording.fileName)))
-        ) {
+        if (!isSafeRecordingFileName(recording.fileName)) {
+          missingFileNames.push(recording.fileName);
+          continue;
+        }
+
+        if (!hasAllowedRecordingExtension(recording.fileName)) {
+          throw new DokenFileError(
+            "unsupported-video-format",
+            `The recording is in an unsupported format: ${recording.fileName} (allowed: ${RECORDING_CONTAINER_EXTENSIONS.join(", ")})`,
+          );
+        }
+
+        if (!(await documentFileExists(resolveDocumentPath(recording.fileName)))) {
           missingFileNames.push(recording.fileName);
         }
       }

@@ -21,7 +21,7 @@
 | ファイル | react-native-blob-util 1.2.0 | |
 | DB | Nitro SQLite 10.5.0 | |
 | 設定 | react-native-mmkv 4.3.2 | 設定がバックアップ対象外であることを構造で担保する |
-| 通知 | react-native-notify-kit 10.10.3 | timestamp trigger で正時を予約。正確なアラーム権限は要求せず、inexact alarm で予約する（配信は最大1分程度遅れ得る） |
+| 通知 | react-native-notify-kit 10.10.3 | timestamp trigger で正時を予約。正確なアラーム権限は要求せず、権限がない場合は inexact alarm にフォールバックする（配信は OS の制約により遅れ得る） |
 | 権限 | react-native-permissions 5.7.1 | カメラ・マイク・通知の状態取得と要求 |
 | ファイル選択・共有 | @react-native-documents/picker 12.1.0 | |
 | 動画プレビュー | react-native-video 6.20.0 | bare RN の autolinking で導入 |
@@ -75,6 +75,6 @@
 | 色 | `neo` 9色（canvas / surface / surfaceMuted / ink / inkMuted / sun / coral / mint / lilac） | `inkMuted` は本文に使わない。コントラスト不足の組み合わせがあるため装飾と補助に限定する |
 | 影・枠 | React Native の `boxShadow` によるゼロブラー影、2–3px の `#121212` 枠 | 押下で影へ沈む |
 | フォント | 同梱フォント | `fontWeight` を使わずフォントファイルで太さを出す |
-| アイコン | Lucide（`lucide-react-native` 1.88.0、ISC、`react-native-svg` 経由） | 依存として利用するためライセンス本文の同梱は不要 |
+| アイコン | Lucide（`lucide-react-native` 1.88.0、ISC、`react-native-svg` 経由） | ISC の著作権表示と許諾文を `THIRD_PARTY_NOTICES.md` に掲載する |
 
 版は 2026-12 時点。React Native 0.88.1 での実ビルド・実機は未検証（導入時に確認）。

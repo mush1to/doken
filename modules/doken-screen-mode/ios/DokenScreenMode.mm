@@ -10,17 +10,39 @@ static NSString *const DokenScreenModeOrientationLockedKey = @"locked";
 
 RCT_EXPORT_MODULE(DokenScreenMode)
 
-- (void)enterCameraMode
+- (void)applyEnterCameraMode
 {
   [self setStatusBarHidden:YES];
   [self setOrientationLocked:YES];
 }
 
-- (void)exitCameraMode
+- (void)applyExitCameraMode
 {
   [self setStatusBarHidden:NO];
   [self setOrientationLocked:NO];
 }
+
+#ifdef RCT_NEW_ARCH_ENABLED
+- (void)enterCameraMode
+{
+  [self applyEnterCameraMode];
+}
+
+- (void)exitCameraMode
+{
+  [self applyExitCameraMode];
+}
+#else
+RCT_EXPORT_METHOD(enterCameraMode)
+{
+  [self applyEnterCameraMode];
+}
+
+RCT_EXPORT_METHOD(exitCameraMode)
+{
+  [self applyExitCameraMode];
+}
+#endif
 
 - (void)setStatusBarHidden:(BOOL)hidden
 {

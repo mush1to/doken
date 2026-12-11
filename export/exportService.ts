@@ -248,7 +248,7 @@ export async function startExport(
     const recordings = await deps.loadRecordings(request.dayId);
 
     sources = buildExportSources(request, recordings, deps.resolvePath);
-    formats = await deps.readFormats(recordings);
+    formats = await deps.readFormats(sources.map((source) => source.recording));
   } catch {
     return { ok: false, jobId, reason: EXPORT_REASON_CODES.clipUnavailable };
   }

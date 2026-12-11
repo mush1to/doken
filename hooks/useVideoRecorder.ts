@@ -126,13 +126,23 @@ export function useVideoRecorder({
 
       stoppingRef.current = true;
 
+      if (options.discard === true) {
+        await cancelRecorder(recorder);
+        reset();
+
+        return;
+      }
+
       try {
         await recorder.stopRecording();
       } catch {
         stoppingRef.current = false;
+        await cancelRecorder(recorder);
+        reset();
+        onErrorRef.current();
       }
     },
-    [clearElapsedTimer],
+    [cancelRecorder, clearElapsedTimer, reset],
   );
 
   const start = useCallback(async () => {

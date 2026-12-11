@@ -47,7 +47,7 @@ const DOKEN_FILE_ERROR_MESSAGES: Readonly<Record<DokenFileErrorReason, string>> 
   'broken-rows': 'バックアップの内容が不完全です。',
   'broken-videos': 'バックアップ内の動画を読み込めませんでした。',
   'invalid-file-name': 'バックアップ内のファイル名が不正です。',
-  'unsupported-video-format': 'バックアップ内の動画形式に対応していません。',
+  'unsupported-video-format': '対応していない形式の動画が含まれています。',
   'insufficient-storage': '空き容量が足りません。余裕を持って空き容量を確保してください。',
   'archive-too-large': 'バックアップの動画が大きすぎます。',
 };

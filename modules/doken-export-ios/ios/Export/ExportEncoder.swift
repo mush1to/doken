@@ -145,7 +145,8 @@ enum DokenExportEncoder {
         adaptor: adaptor,
         writer: writer,
         progress: progress,
-        isCancelled: isCancelled
+        isCancelled: isCancelled,
+        audioFailure: audioFailure
       )
     } catch {
       if writer.status == .writing {
@@ -197,7 +198,8 @@ enum DokenExportEncoder {
     adaptor: AVAssetWriterInputPixelBufferAdaptor,
     writer: AVAssetWriter,
     progress: (Int, Int) -> Void,
-    isCancelled: () -> Bool
+    isCancelled: () -> Bool,
+    audioFailure: DokenExportFailureBox
   ) throws {
     let timescale = CMTimeScale(request.fps)
     let totalFrames = max(1, DokenExportTimeline.totalFrames(plans: plans))
@@ -207,6 +209,12 @@ enum DokenExportEncoder {
     for (clipIndex, plan) in plans.enumerated() {
       if isCancelled() {
         throw DokenExportEncodeError.cancelled
+      }
+
+      if let audioError = audioFailure.error {
+        writer.cancelWriting()
+
+        throw audioError
       }
 
       let overlay = autoreleasepool {
@@ -310,8 +318,22 @@ enum DokenExportEncoder {
           throw DokenExportEncodeError.encoding("draw")
         }
 
-        guard waitUntilReady(videoInput, writer: writer) else {
+        if let audioError = audioFailure.error {
           reader.cancelReading()
+          writer.cancelWriting()
+
+          throw audioError
+        }
+
+        guard waitUntilReady(videoInput, writer: writer, audioFailure: audioFailure) else {
+          reader.cancelReading()
+
+          if let audioError = audioFailure.error {
+            writer.cancelWriting()
+
+            throw audioError
+          }
+
           throw DokenExportEncodeError.encoding(
             "input-stall:\(writer.error?.localizedDescription ?? "")"
           )
@@ -362,11 +384,15 @@ enum DokenExportEncoder {
     return min(40_000_000, max(1_000_000, requested))
   }
 
-  private static func waitUntilReady(_ input: AVAssetWriterInput, writer: AVAssetWriter) -> Bool {
+  private static func waitUntilReady(
+    _ input: AVAssetWriterInput,
+    writer: AVAssetWriter,
+    audioFailure: DokenExportFailureBox
+  ) -> Bool {
     let deadline = Date().addingTimeInterval(30)
 
     while input.isReadyForMoreMediaData == false {
-      if writer.status == .failed || Date() > deadline {
+      if writer.status == .failed || audioFailure.error != nil || Date() > deadline {
         return false
       }
 

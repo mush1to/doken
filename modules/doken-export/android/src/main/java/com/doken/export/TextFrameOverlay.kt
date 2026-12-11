@@ -72,12 +72,13 @@ internal class TextFrameOverlay(
   private fun buildLayout(text: String, paint: TextPaint, lineHeight: Float): StaticLayout {
     val fontMetrics = paint.fontMetrics
     val naturalLineHeight = fontMetrics.descent - fontMetrics.ascent
-    val extraLineSpacing = Math.max(0f, lineHeight - naturalLineHeight)
+    val lineSpacingMultiplier =
+        if (naturalLineHeight > 0f) lineHeight / naturalLineHeight else 1f
 
     return StaticLayout.Builder.obtain(text, 0, text.length, paint, wrapWidth)
         .setAlignment(Layout.Alignment.ALIGN_CENTER)
         .setIncludePad(false)
-        .setLineSpacing(extraLineSpacing, 1f)
+        .setLineSpacing(0f, lineSpacingMultiplier)
         .build()
   }
 }
