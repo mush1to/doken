@@ -179,6 +179,12 @@ export function useVideoRecorder({
         await cancelRecorder(recorder);
       }
     } catch {
+      const recorder = recorderRef.current;
+
+      if (recorder !== null) {
+        await cancelRecorder(recorder);
+      }
+
       reset();
       onErrorRef.current();
     } finally {

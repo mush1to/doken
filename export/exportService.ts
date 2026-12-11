@@ -274,9 +274,11 @@ export async function startExport(
     overlay,
     paths,
   );
+  const pending = deps.startNative(nativeRequest);
+
   options.onNativeSubmit();
 
-  const event = await deps.startNative(nativeRequest);
+  const event = await pending;
 
   return toExportOutcome(event, jobId);
 }

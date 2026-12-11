@@ -158,6 +158,13 @@ class DokenExportService : Service() {
       outcome: ExportJob.Outcome? = null,
       failureReason: String? = null,
   ) {
+    if (plan != null && activeJob?.jobId != surface.jobId) {
+      deleteQuietly(plan.intermediatePath)
+      target?.release()
+
+      return
+    }
+
     activeJob = null
     activeSurface = null
     activeTarget = null
@@ -206,12 +213,14 @@ class DokenExportService : Service() {
   }
 
   private fun failWithoutSurface(reason: String) {
+    val job = activeJob
     val surface = activeSurface
     val target = activeTarget
 
     activeJob = null
     activeSurface = null
     activeTarget = null
+    job?.cancel()
     target?.release()
 
     ExportBridge.complete(

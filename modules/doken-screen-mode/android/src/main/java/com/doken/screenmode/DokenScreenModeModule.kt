@@ -27,7 +27,7 @@ class DokenScreenModeModule(reactContext: ReactApplicationContext) :
   override fun exitCameraMode() {
     onUiThread {
       val activity = reactApplicationContext.currentActivity ?: return@onUiThread
-      activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+      activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
       showStatusBar(activity)
     }
   }

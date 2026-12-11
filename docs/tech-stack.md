@@ -58,7 +58,7 @@
 
 | 項目 | 採用 | 備考 |
 | --- | --- | --- |
-| Linter | Oxlint 1.96.0 | type-aware を有効にし、型チェックは tsc で行う |
+| Linter | Oxlint 1.96.0 | 型チェックは tsc で行い、oxlint は type-aware を使わない |
 | Markdown・文章 | markdownlint-cli2、textlint | |
 | コンポーネントテスト | Jest 30、React Native Testing Library 14.1.1 | 純関数は Vitest を使ってよい |
 | E2E | Maestro 2.13.0 | |

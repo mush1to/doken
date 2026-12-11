@@ -78,7 +78,6 @@ export function withExportClips(
     ...state,
     clips: normalized,
     selectedIds,
-    format: reconcileFormatDraft(state.format, normalized, selectedIds),
   };
 }
 

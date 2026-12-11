@@ -348,7 +348,9 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
         now: () => readLocalDate(),
       });
 
-      if (outcome !== 'entered' && outcome !== 'dayFailed') {
+      if (outcome === 'dayFailed') {
+        markError();
+      } else if (outcome !== 'entered') {
         showCaptureGuidance(outcome);
       }
     } finally {

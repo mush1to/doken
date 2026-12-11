@@ -812,7 +812,8 @@ export async function importDoken(
         );
         const recordings = recordingsResult.results;
         const skippedRecordings = archiveCount - recordings.length;
-        const dayIds = new Set(recordings.map((row) => readString(row, "day_id")));
+        const daysResult = await transaction.executeAsync(`SELECT id FROM ${alias}.days`);
+        const dayIds = daysResult.results.map((row) => readString(row, "id"));
         let importedDays = 0;
         let importedRecordings = 0;
 

@@ -66,23 +66,14 @@ internal object ClipFormatReader {
       return 0.0
     }
 
-    var deltaSum = 0L
-    var counted = 0
+    val sorted = times.sorted()
+    val span = sorted.last() - sorted.first()
 
-    for (index in 1 until times.size) {
-      val delta = times[index] - times[index - 1]
-
-      if (delta > 0L) {
-        deltaSum += delta
-        counted += 1
-      }
-    }
-
-    if (counted == 0 || deltaSum <= 0L) {
+    if (span <= 0L) {
       return 0.0
     }
 
-    return counted.toDouble() * 1_000_000.0 / deltaSum.toDouble()
+    return (sorted.size - 1).toDouble() * 1_000_000.0 / span.toDouble()
   }
 
   fun readVideoPresentationTimesUs(path: String, limit: Int): List<Long> {

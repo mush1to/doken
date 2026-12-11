@@ -1,6 +1,7 @@
 import type { Recording } from '../db/daysRepository';
 import type { SaveRecordingInput } from '../storage/recordings';
 import type { PreviewParams } from '../types/navigation';
+import { normalizeComment } from '../camera/comment';
 
 export type PreviewSaveStatus = 'idle' | 'saving' | 'saved';
 
@@ -24,7 +25,7 @@ export function buildSaveRecordingInput(
     sourceUri: params.uri,
     startedAt: params.startedAt,
     durationMs: params.durationMs,
-    comment,
+    comment: normalizeComment(comment),
   };
 }
 

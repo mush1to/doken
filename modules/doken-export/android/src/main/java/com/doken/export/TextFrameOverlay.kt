@@ -46,7 +46,7 @@ internal class TextFrameOverlay(
     val frameTop = (canvas.height - metrics.frameHeight) / 2f
     val blockHeight = timeLayout.height.toFloat() +
         (if (commentLayout == null) 0f else metrics.commentMarginTop + commentLayout.height)
-    val top = frameTop + ((metrics.frameHeight - blockHeight) / 2f)
+    val top = frameTop + Math.max(0f, (metrics.frameHeight - blockHeight) / 2f)
 
     canvas.save()
     canvas.clipRect(frameLeft, frameTop, frameLeft + metrics.frameWidth, frameTop + metrics.frameHeight)

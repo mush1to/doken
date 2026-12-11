@@ -12,6 +12,7 @@ import {
 import { useIsFocused, usePreventRemove } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Video from 'react-native-video';
+import { COMMENT_MAX_LENGTH } from '../camera/comment';
 import HeaderBar from '../components/ui/HeaderBar';
 import MessageCard from '../components/ui/MessageCard';
 import PrimaryButton from '../components/ui/PrimaryButton';
@@ -195,7 +196,7 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
             onChangeText={handleChangeComment}
             placeholder="コメント（任意）"
             placeholderTextColor={neo.inkMuted}
-            maxLength={200}
+            maxLength={COMMENT_MAX_LENGTH}
             returnKeyType="done"
             editable={!isSaving}
           />
