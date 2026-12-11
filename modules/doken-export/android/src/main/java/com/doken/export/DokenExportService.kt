@@ -159,9 +159,6 @@ class DokenExportService : Service() {
       failureReason: String? = null,
   ) {
     if (plan != null && activeJob?.jobId != surface.jobId) {
-      deleteQuietly(plan.intermediatePath)
-      target?.release()
-
       return
     }
 
