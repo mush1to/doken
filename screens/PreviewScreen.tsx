@@ -14,7 +14,7 @@ import {
 import { useIsFocused, usePreventRemove } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Video from 'react-native-video';
-import { COMMENT_MAX_LENGTH } from '../camera/comment';
+import { COMMENT_MAX_LENGTH, normalizeComment } from '../camera/comment';
 import TextOverlay from '../components/camera/TextOverlay';
 import HeaderBar from '../components/ui/HeaderBar';
 import MessageCard from '../components/ui/MessageCard';
@@ -161,6 +161,7 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
 
   const details = describePreviewClip(params);
   const textOverlaySettings = getTextOverlaySettings();
+  const overlayComment = normalizeComment(comment);
   const frame = getContainedVideoFrame(layout, naturalSize);
   const overlayScale = getOverlayFrameScale(frame);
 
@@ -173,49 +174,51 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.videoFrame} onLayout={handleFrameLayout}>
-          {sourceState !== 'present' ? (
-            <ActivityIndicator size="large" color={neo.surface} />
-          ) : playbackState === 'error' ? (
-            <View style={styles.videoMessage}>
-              <Text style={styles.overlayTitle}>動画を再生できません</Text>
-              <Text style={styles.overlayText}>
-                ファイルは残っています。保存はできますが、再生内容は確認できません。
-              </Text>
-            </View>
-          ) : (
-            <>
-              <Video
-                source={{ uri: params.uri }}
-                style={styles.video}
-                resizeMode="contain"
-                repeat
-                paused={!isFocused}
-                onLoadStart={handleLoadStart}
-                onLoad={handleLoad}
-                onError={handlePlaybackError}
-              />
-              {playbackState === 'ready' && overlayScale > 0 ? (
-                <View pointerEvents="none" style={styles.overlayHost}>
-                  <View
-                    style={[styles.overlayFrame, { width: frame.width, height: frame.height }]}
-                  >
-                    <TextOverlay
-                      time={formatClipClock(params.startedAt)}
-                      comment={comment}
-                      settings={textOverlaySettings}
-                    />
+        <View style={styles.videoFrame}>
+          <View style={styles.videoStage} onLayout={handleFrameLayout}>
+            {sourceState !== 'present' ? (
+              <ActivityIndicator size="large" color={neo.surface} />
+            ) : playbackState === 'error' ? (
+              <View style={styles.videoMessage}>
+                <Text style={styles.overlayTitle}>動画を再生できません</Text>
+                <Text style={styles.overlayText}>
+                  ファイルは残っています。保存はできますが、再生内容は確認できません。
+                </Text>
+              </View>
+            ) : (
+              <>
+                <Video
+                  source={{ uri: params.uri }}
+                  style={styles.video}
+                  resizeMode="contain"
+                  repeat
+                  paused={!isFocused}
+                  onLoadStart={handleLoadStart}
+                  onLoad={handleLoad}
+                  onError={handlePlaybackError}
+                />
+                {playbackState === 'ready' && overlayScale > 0 ? (
+                  <View pointerEvents="none" style={styles.overlayHost}>
+                    <View
+                      style={[styles.overlayFrame, { width: frame.width, height: frame.height }]}
+                    >
+                      <TextOverlay
+                        time={formatClipClock(params.startedAt)}
+                        comment={overlayComment}
+                        settings={textOverlaySettings}
+                      />
+                    </View>
                   </View>
-                </View>
-              ) : null}
-              {playbackState === 'loading' ? (
-                <View style={styles.videoOverlay}>
-                  <ActivityIndicator size="small" color={neo.ink} />
-                  <Text style={styles.overlayText}>動画を読み込んでいます</Text>
-                </View>
-              ) : null}
-            </>
-          )}
+                ) : null}
+                {playbackState === 'loading' ? (
+                  <View style={styles.videoOverlay}>
+                    <ActivityIndicator size="small" color={neo.ink} />
+                    <Text style={styles.overlayText}>動画を読み込んでいます</Text>
+                  </View>
+                ) : null}
+              </>
+            )}
+          </View>
         </View>
         <View style={styles.detailCard}>
           {details.map((detail) => (
@@ -271,14 +274,18 @@ const styles = StyleSheet.create({
   },
   videoFrame: {
     height: 280,
-    alignItems: 'center',
-    justifyContent: 'center',
     backgroundColor: neo.ink,
     borderWidth: 3,
     borderColor: neo.ink,
     borderRadius: 4,
     boxShadow: SHADOW_CARD,
     overflow: 'hidden',
+  },
+  videoStage: {
+    flex: 1,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   video: {
     width: '100%',

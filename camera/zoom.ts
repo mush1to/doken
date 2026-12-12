@@ -1,4 +1,5 @@
 import type { CameraDevice } from 'react-native-vision-camera';
+import { readErrorMessage } from '../utils/errors';
 
 export type ZoomBounds = {
   min: number;
@@ -41,6 +42,22 @@ export function clampZoom(zoom: number, bounds: ZoomBounds): number {
   return Math.max(bounds.min, Math.min(bounds.max, zoom));
 }
 
+export function readZoomTarget(zoom: number, bounds: ZoomBounds): number | null {
+  const { min, max } = bounds;
+
+  if (!Number.isFinite(zoom) || !Number.isFinite(min) || !Number.isFinite(max)) {
+    return null;
+  }
+
+  if (min <= 0 || max <= 0 || min > max) {
+    return null;
+  }
+
+  const target = clampZoom(zoom, bounds);
+
+  return Number.isFinite(target) && target > 0 ? target : null;
+}
+
 export function roundZoom(zoom: number): number {
   return Math.round(zoom * 10) / 10;
 }
@@ -74,16 +91,4 @@ export function classifyZoomFailure(error: unknown): ZoomFailureKind {
   }
 
   return 'unknown';
-}
-
-function readErrorMessage(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  if (typeof error === 'string') {
-    return error;
-  }
-
-  return '';
 }

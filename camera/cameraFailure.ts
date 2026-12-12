@@ -1,3 +1,5 @@
+import { readErrorMessage } from '../utils/errors';
+
 export const CAMERA_START_FAILURE_MESSAGE = 'カメラを起動できませんでした';
 export const CAMERA_RUNTIME_FAILURE_MESSAGE = 'カメラの動作が中断されました';
 export const CAMERA_IN_USE_FAILURE_MESSAGE =
@@ -25,16 +27,4 @@ export function describeCameraFailure(error: unknown, sessionReady: boolean): st
   }
 
   return CAMERA_START_FAILURE_MESSAGE;
-}
-
-function readErrorMessage(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  if (typeof error === 'string') {
-    return error;
-  }
-
-  return '';
 }

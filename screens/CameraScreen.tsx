@@ -26,6 +26,10 @@ import {
   formatRecordingTimer,
   RECORDING_MAX_DURATION_LABEL,
 } from '../camera/recordingFormat';
+import {
+  CAMERA_OUTPUT_ORIENTATION_SOURCE,
+  pinCameraOutputOrientation,
+} from '../camera/screenMode';
 import { ZOOM_PRESETS } from '../camera/zoom';
 import CommentModal from '../components/CommentModal';
 import TextOverlay from '../components/camera/TextOverlay';
@@ -123,7 +127,10 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     targetResolution: formatPlan.targetResolution,
     enableAudio: true,
   });
-  const cameraOutputs = useMemo(() => [videoOutput], [videoOutput]);
+  const cameraOutputs = useMemo(
+    () => pinCameraOutputOrientation([videoOutput]),
+    [videoOutput],
+  );
 
   const captureAccess = permissions === null ? null : resolveCaptureAccess(permissions);
   const permissionsGranted = captureAccess === 'granted';
@@ -392,7 +399,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
         isActive={cameraActive}
         outputs={cameraOutputs}
         constraints={formatPlan.constraints}
-        orientationSource="interface"
+        orientationSource={CAMERA_OUTPUT_ORIENTATION_SOURCE}
         onSessionConfigSelected={handleSessionConfigSelected}
         onStarted={handleCameraStarted}
         onStopped={handleCameraStopped}

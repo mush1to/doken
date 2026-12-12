@@ -9,6 +9,9 @@ import {
   formatZoomValue,
   getPinchZoom,
   getZoomBounds,
+  readZoomTarget,
+  roundZoom,
+  ZOOM_MIN,
   type ZoomBounds,
 } from '../camera/zoom';
 
@@ -57,8 +60,14 @@ export function useCameraZoom({
   const onErrorRef = useRef(onError);
   const pendingZoomRef = useRef<number | null>(null);
   const sendingRef = useRef(false);
+  const appliedZoomRef = useRef(1);
 
   const bounds: ZoomBounds = useMemo(() => getZoomBounds(device), [device]);
+  const boundsRef = useRef(bounds);
+
+  useEffect(() => {
+    boundsRef.current = bounds;
+  }, [bounds]);
 
   useEffect(() => {
     applyZoomRef.current = applyZoom;
@@ -67,9 +76,15 @@ export function useCameraZoom({
   }, [applyZoom, onError, readAppliedZoom]);
 
   const syncAppliedZoom = useCallback(() => {
-    const applied = readAppliedZoomRef.current();
+    const measured = readAppliedZoomRef.current();
 
-    if (applied === undefined || applied === zoomRef.current) {
+    if (typeof measured === 'number' && Number.isFinite(measured) && measured > 0) {
+      appliedZoomRef.current = clampZoom(measured, boundsRef.current);
+    }
+
+    const applied = appliedZoomRef.current;
+
+    if (applied === zoomRef.current) {
       return;
     }
 
@@ -92,13 +107,15 @@ export function useCameraZoom({
 
           try {
             await applyZoomRef.current(target);
+            appliedZoomRef.current = target;
           } catch (error) {
-            if (classifyZoomFailure(error) === 'cancelled') {
-              continue;
+            if (pendingZoomRef.current === null) {
+              syncAppliedZoom();
             }
 
-            syncAppliedZoom();
-            onErrorRef.current();
+            if (classifyZoomFailure(error) !== 'cancelled') {
+              onErrorRef.current();
+            }
           }
         }
       } finally {
@@ -109,9 +126,13 @@ export function useCameraZoom({
 
   const requestZoom = useCallback(
     (value: number) => {
-      const nextZoom = clampZoom(value, bounds);
+      const nextZoom = clampZoom(roundZoom(value), bounds);
 
-      if (nextZoom === zoomRef.current && pendingZoomRef.current === null) {
+      if (
+        nextZoom === zoomRef.current &&
+        pendingZoomRef.current === null &&
+        appliedZoomRef.current === nextZoom
+      ) {
         return;
       }
 
@@ -124,13 +145,28 @@ export function useCameraZoom({
   );
 
   useEffect(() => {
-    if (!canZoom || zoomRef.current === 1) {
+    if (!canZoom) {
       return;
     }
 
-    pendingZoomRef.current = zoomRef.current;
+    const target = readZoomTarget(zoomRef.current, bounds);
+
+    if (target === null) {
+      return;
+    }
+
+    if (target !== zoomRef.current) {
+      zoomRef.current = target;
+      setZoom(target);
+    }
+
+    if (target <= ZOOM_MIN) {
+      return;
+    }
+
+    pendingZoomRef.current = target;
     queueZoom();
-  }, [canZoom, queueZoom]);
+  }, [bounds, canZoom, queueZoom]);
 
   const clearHideTimer = useCallback(() => {
     if (hideTimerRef.current !== null) {
@@ -231,6 +267,7 @@ export function useCameraZoom({
 
   const resetZoom = useCallback(() => {
     pendingZoomRef.current = null;
+    appliedZoomRef.current = 1;
     zoomRef.current = 1;
     setZoom(1);
   }, []);
