@@ -226,10 +226,10 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const [deleteTarget, setDeleteTarget] = useState<HomeDay | null>(null);
   const [deleting, setDeleting] = useState(false);
   const openingCameraRef = useRef(false);
+  const openingDayRef = useRef(false);
   const { todayId, currentHour } = clock;
   const hasRecordings = days.some((day) => (day.summary?.recordingCount ?? 0) > 0);
-  const todayCardExists =
-    status === 'ready' && days.some((day) => day.id === todayId && day.summary !== undefined);
+  const todayCardExists = status === 'ready' && days.some((day) => day.id === todayId);
 
   const refresh = useCallback(async () => {
     const nextClock = toLocalClock(readLocalDate());
@@ -273,6 +273,24 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
     }
 
     await refresh();
+  };
+
+  const handleOpenDay = async (day: HomeDay) => {
+    if (openingDayRef.current) {
+      return;
+    }
+
+    openingDayRef.current = true;
+
+    try {
+      if (day.summary === undefined && day.id === todayId) {
+        await ensureDay(day.id).catch(() => undefined);
+      }
+
+      navigation.navigate('DayDetail', { dayId: day.id });
+    } finally {
+      openingDayRef.current = false;
+    }
   };
 
   const handleConfirmDelete = async () => {
@@ -394,7 +412,7 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             recordedHours={item.id === todayId ? recordedHours : []}
             isToday={item.id === todayId}
             currentHour={currentHour}
-            onPress={() => navigation.navigate('DayDetail', { dayId: item.id })}
+            onPress={() => void handleOpenDay(item)}
             onDelete={
               item.summary === undefined ? undefined : () => setDeleteTarget(item)
             }
