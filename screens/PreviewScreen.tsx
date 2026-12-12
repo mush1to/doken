@@ -1,3 +1,5 @@
+import type { LayoutChangeEvent } from 'react-native';
+import type { OnLoadData } from 'react-native-video';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -13,10 +15,18 @@ import { useIsFocused, usePreventRemove } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Video from 'react-native-video';
 import { COMMENT_MAX_LENGTH } from '../camera/comment';
+import TextOverlay from '../components/camera/TextOverlay';
 import HeaderBar from '../components/ui/HeaderBar';
 import MessageCard from '../components/ui/MessageCard';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import SecondaryButton from '../components/ui/SecondaryButton';
+import { formatClipClock } from '../dayDetail/dayDetailClips';
+import {
+  getContainedVideoFrame,
+  getOverlayFrameScale,
+  readFiniteSize,
+  type FrameSize,
+} from '../dayDetail/playerFrame';
 import { describePreviewClip } from '../preview/previewMetadata';
 import {
   buildSaveRecordingInput,
@@ -25,6 +35,7 @@ import {
   type PreviewSaveStatus,
 } from '../preview/previewSave';
 import { recordingSourceExists, saveRecordingOnce } from '../storage/recordings';
+import { getTextOverlaySettings } from '../storage/settings';
 import { neo } from '../theme/colors';
 import { SHADOW_CARD, SHADOW_STICKER } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
@@ -41,6 +52,8 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
   const [saveStatus, setSaveStatus] = useState<PreviewSaveStatus>('idle');
   const [sourceState, setSourceState] = useState<SourceState>('checking');
   const [playbackState, setPlaybackState] = useState<PlaybackState>('loading');
+  const [layout, setLayout] = useState<FrameSize>({ width: 0, height: 0 });
+  const [naturalSize, setNaturalSize] = useState<FrameSize | null>(null);
 
   const commentRef = useRef(comment);
   const controllerRef = useRef<PreviewController | null>(null);
@@ -114,8 +127,17 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
     setPlaybackState('loading');
   }, []);
 
-  const handleLoad = useCallback(() => {
+  const handleLoad = useCallback((event: OnLoadData | null | undefined) => {
+    setNaturalSize(readFiniteSize(event?.naturalSize));
     setPlaybackState('ready');
+  }, []);
+
+  const handleFrameLayout = useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+
+    setLayout((current) =>
+      current.width === width && current.height === height ? current : { width, height },
+    );
   }, []);
 
   const handlePlaybackError = useCallback(() => {
@@ -138,6 +160,9 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
   }
 
   const details = describePreviewClip(params);
+  const textOverlaySettings = getTextOverlaySettings();
+  const frame = getContainedVideoFrame(layout, naturalSize);
+  const overlayScale = getOverlayFrameScale(frame);
 
   return (
     <View style={styles.container}>
@@ -148,7 +173,7 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.videoFrame}>
+        <View style={styles.videoFrame} onLayout={handleFrameLayout}>
           {sourceState !== 'present' ? (
             <ActivityIndicator size="large" color={neo.surface} />
           ) : playbackState === 'error' ? (
@@ -170,6 +195,19 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
                 onLoad={handleLoad}
                 onError={handlePlaybackError}
               />
+              {playbackState === 'ready' && overlayScale > 0 ? (
+                <View pointerEvents="none" style={styles.overlayHost}>
+                  <View
+                    style={[styles.overlayFrame, { width: frame.width, height: frame.height }]}
+                  >
+                    <TextOverlay
+                      time={formatClipClock(params.startedAt)}
+                      comment={comment}
+                      settings={textOverlaySettings}
+                    />
+                  </View>
+                </View>
+              ) : null}
               {playbackState === 'loading' ? (
                 <View style={styles.videoOverlay}>
                   <ActivityIndicator size="small" color={neo.ink} />
@@ -245,6 +283,18 @@ const styles = StyleSheet.create({
   video: {
     width: '100%',
     height: '100%',
+  },
+  overlayHost: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  overlayFrame: {
+    overflow: 'hidden',
   },
   videoMessage: {
     alignItems: 'center',

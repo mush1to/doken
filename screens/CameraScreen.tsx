@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { CameraSessionConfig } from 'react-native-vision-camera';
+import type { CameraRef, CameraSessionConfig } from 'react-native-vision-camera';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AppState,
@@ -16,6 +16,10 @@ import MessageSquare from 'lucide-react-native/icons/message-square';
 import SwitchCamera from 'lucide-react-native/icons/switch-camera';
 import X from 'lucide-react-native/icons/x';
 import { Camera, useCameraDevice, useVideoOutput } from 'react-native-vision-camera';
+import {
+  CAMERA_ZOOM_FAILURE_MESSAGE,
+  describeCameraFailure,
+} from '../camera/cameraFailure';
 import {
   createPreviewParams,
   createRecordingFormatPlan,
@@ -51,6 +55,10 @@ import {
 import { resolveCaptureAccess } from '../camera/cameraEntry';
 
 const CAMERA_POSITIONS = ['back', 'front'] as const;
+
+const CONTROLS_EDGE_OFFSET = 16;
+const RECORD_BUTTON_SIZE = 84;
+const RAIL_EDGE_OFFSET = CONTROLS_EDGE_OFFSET + RECORD_BUTTON_SIZE + 12;
 
 const SquareButton = ({
   accessibilityLabel,
@@ -103,6 +111,8 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   const sessionFpsRef = useRef<number | undefined>(undefined);
   const recordingClockRef = useRef(clock);
   const recordingTextOverlaySettingsRef = useRef<TextOverlaySettings | null>(null);
+  const sessionReadyRef = useRef(false);
+  const cameraRef = useRef<CameraRef>(null);
 
   const device = useCameraDevice(position);
   const formatPlan = useMemo(
@@ -123,6 +133,22 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   const canRecord = cameraActive && isSessionReady;
   const canZoom = isSessionReady;
 
+  const applyCameraZoom = useCallback(async (value: number) => {
+    const controller = cameraRef.current?.controller;
+
+    if (controller === undefined) {
+      return;
+    }
+
+    await controller.setZoom(value);
+  }, []);
+
+  const readAppliedZoom = useCallback(() => cameraRef.current?.controller?.zoom, []);
+
+  const handleZoomError = useCallback(() => {
+    setErrorMessage(CAMERA_ZOOM_FAILURE_MESSAGE);
+  }, []);
+
   const {
     zoom,
     zoomBounds,
@@ -135,7 +161,13 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     handleZoomGestureEnd,
     selectZoomPreset,
     resetZoom,
-  } = useCameraZoom({ device, canZoom });
+  } = useCameraZoom({
+    device,
+    canZoom,
+    applyZoom: applyCameraZoom,
+    readAppliedZoom,
+    onError: handleZoomError,
+  });
 
   const handleCommentSubmit = useCallback((value: string) => {
     commentRef.current = value;
@@ -222,17 +254,21 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   }, [isRecording]);
 
   const handleCameraStarted = useCallback(() => {
+    sessionReadyRef.current = true;
     setIsSessionReady(true);
     setErrorMessage(null);
   }, []);
 
   const handleCameraStopped = useCallback(() => {
+    sessionReadyRef.current = false;
     setIsSessionReady(false);
   }, []);
 
-  const handleCameraError = useCallback(() => {
+  const handleCameraError = useCallback((error: Error) => {
+    const sessionReady = sessionReadyRef.current;
+    sessionReadyRef.current = false;
     setIsSessionReady(false);
-    setErrorMessage('カメラを起動できませんでした');
+    setErrorMessage(describeCameraFailure(error, sessionReady));
   }, []);
 
   const handleFlip = useCallback(() => {
@@ -240,6 +276,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       return;
     }
 
+    sessionReadyRef.current = false;
     setIsSessionReady(false);
     sessionFpsRef.current = undefined;
     resetZoom();
@@ -349,16 +386,17 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     <View style={styles.container}>
       <StatusBar barStyle="light-content" />
       <Camera
+        ref={cameraRef}
         style={StyleSheet.absoluteFill}
         device={device}
         isActive={cameraActive}
         outputs={cameraOutputs}
         constraints={formatPlan.constraints}
+        orientationSource="interface"
         onSessionConfigSelected={handleSessionConfigSelected}
         onStarted={handleCameraStarted}
         onStopped={handleCameraStopped}
         onError={handleCameraError}
-        zoom={zoom}
         resizeMode="cover"
         implementationMode="compatible"
       />
@@ -372,19 +410,50 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
         onResponderRelease={handleZoomGestureEnd}
         onResponderTerminate={handleZoomGestureEnd}
       />
-      <TextOverlay time={overlayTime} comment={comment} settings={overlaySettings} />
+      <View
+        pointerEvents="none"
+        style={[
+          styles.overlaySafeArea,
+          {
+            top: insets.top,
+            bottom: insets.bottom,
+            left: insets.left,
+            right: insets.right,
+          },
+        ]}
+      >
+        <TextOverlay time={overlayTime} comment={comment} settings={overlaySettings} />
+      </View>
       {badgeVisible ? (
         <ZoomBadge label={badgeLabel} top={insets.top + 16} opacity={badgeOpacity} />
       ) : null}
-      <View pointerEvents="box-none" style={[styles.topArea, { paddingTop: insets.top + 12 }]}>
+      <View
+        pointerEvents="box-none"
+        style={[
+          styles.topArea,
+          {
+            paddingTop: insets.top + 12,
+            paddingLeft: insets.left + CONTROLS_EDGE_OFFSET,
+            paddingRight: insets.right + CONTROLS_EDGE_OFFSET,
+          },
+        ]}
+      >
         <View style={styles.topRow}>
-          <SquareButton
-            accessibilityLabel="撮影画面を閉じる"
-            onPress={handleClose}
-            disabled={isRecording}
-          >
-            <X size={24} color={neo.ink} />
-          </SquareButton>
+          <View style={styles.topLeft}>
+            <SquareButton
+              accessibilityLabel="撮影画面を閉じる"
+              onPress={handleClose}
+              disabled={isRecording}
+            >
+              <X size={24} color={neo.ink} />
+            </SquareButton>
+            {isRecording ? (
+              <View style={styles.timerChip}>
+                <View style={styles.recordingDot} />
+                <Text style={styles.timerText}>{formatRecordingTimer(elapsedMs)}</Text>
+              </View>
+            ) : null}
+          </View>
           <SquareButton
             accessibilityLabel="コメントを入力"
             onPress={handleOpenComment}
@@ -394,7 +463,12 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
           </SquareButton>
         </View>
       </View>
-      <View style={[styles.rail, { top: insets.top + 72 }]}>
+      <View
+        style={[
+          styles.rail,
+          { top: insets.top + 72, right: insets.right + RAIL_EDGE_OFFSET },
+        ]}
+      >
         <SquareButton
           accessibilityLabel="前後カメラを切り替える"
           onPress={handleFlip}
@@ -422,29 +496,29 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       </View>
       <View
         pointerEvents="box-none"
-        style={[styles.bottomArea, { paddingBottom: insets.bottom + 24 }]}
+        style={[
+          styles.recordDock,
+          {
+            top: insets.top,
+            bottom: insets.bottom,
+            right: insets.right + CONTROLS_EDGE_OFFSET,
+          },
+        ]}
       >
-        {errorMessage !== null ? <Text style={styles.errorChip}>{errorMessage}</Text> : null}
         {isRecording ? (
-          <View style={styles.recordingPanel}>
-            <View style={styles.timerChip}>
-              <View style={styles.recordingDot} />
-              <Text style={styles.timerText}>{formatRecordingTimer(elapsedMs)}</Text>
-            </View>
-            <Pressable
-              accessibilityLabel="録画を停止"
-              accessibilityRole="button"
-              onPress={handleStopRecording}
-              style={({ pressed }) => [
-                styles.stopButton,
-                pressed && styles.captureButtonPressed,
-              ]}
-            >
-              <View style={styles.stopGlyph} />
-            </Pressable>
-          </View>
+          <Pressable
+            accessibilityLabel="録画を停止"
+            accessibilityRole="button"
+            onPress={handleStopRecording}
+            style={({ pressed }) => [
+              styles.stopButton,
+              pressed && styles.captureButtonPressed,
+            ]}
+          >
+            <View style={styles.stopGlyph} />
+          </Pressable>
         ) : (
-          <View style={styles.recordingPanel}>
+          <>
             <Pressable
               accessibilityLabel="録画を開始"
               accessibilityRole="button"
@@ -459,9 +533,24 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
             >
               <View style={styles.recordGlyph} />
             </Pressable>
-            <Text style={styles.captureHint}>{RECORDING_MAX_DURATION_LABEL}</Text>
-          </View>
+            <Text style={[styles.captureHint, styles.captureHintBelow]}>
+              {RECORDING_MAX_DURATION_LABEL}
+            </Text>
+          </>
         )}
+      </View>
+      <View
+        pointerEvents="box-none"
+        style={[
+          styles.errorArea,
+          {
+            bottom: insets.bottom + 24,
+            paddingLeft: insets.left + CONTROLS_EDGE_OFFSET,
+            paddingRight: insets.right + CONTROLS_EDGE_OFFSET,
+          },
+        ]}
+      >
+        {errorMessage !== null ? <Text style={styles.errorChip}>{errorMessage}</Text> : null}
       </View>
       <CommentModal
         visible={commentModalVisible}
@@ -485,21 +574,28 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
   },
+  overlaySafeArea: {
+    position: 'absolute',
+  },
   topArea: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    paddingHorizontal: 16,
   },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  topLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flexShrink: 1,
+  },
   rail: {
     position: 'absolute',
-    right: 16,
     alignItems: 'center',
     gap: 10,
   },
@@ -529,13 +625,11 @@ const styles = StyleSheet.create({
     color: neo.ink,
     fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
-  bottomArea: {
+  errorArea: {
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 0,
     alignItems: 'center',
-    gap: 12,
   },
   errorChip: {
     paddingHorizontal: 12,
@@ -550,9 +644,10 @@ const styles = StyleSheet.create({
     fontFamily: FORM_UDP_GOTHIC_BOLD,
     overflow: 'hidden',
   },
-  recordingPanel: {
+  recordDock: {
+    position: 'absolute',
     alignItems: 'center',
-    gap: 14,
+    justifyContent: 'center',
   },
   timerChip: {
     flexDirection: 'row',
@@ -581,8 +676,8 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   recordButton: {
-    width: 84,
-    height: 84,
+    width: RECORD_BUTTON_SIZE,
+    height: RECORD_BUTTON_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: neo.coral,
@@ -592,8 +687,8 @@ const styles = StyleSheet.create({
     boxShadow: SHADOW_BUTTON,
   },
   stopButton: {
-    width: 84,
-    height: 84,
+    width: RECORD_BUTTON_SIZE,
+    height: RECORD_BUTTON_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: neo.surface,
@@ -636,5 +731,10 @@ const styles = StyleSheet.create({
     color: neo.ink,
     fontFamily: FORM_UDP_GOTHIC_BOLD,
     overflow: 'hidden',
+  },
+  captureHintBelow: {
+    position: 'absolute',
+    top: '50%',
+    marginTop: RECORD_BUTTON_SIZE / 2 + 10,
   },
 });

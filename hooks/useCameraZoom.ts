@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated } from 'react-native';
 import {
   clampZoom,
+  classifyZoomFailure,
   formatZoomValue,
   getPinchZoom,
   getZoomBounds,
@@ -17,6 +18,9 @@ const ZOOM_BADGE_FADE_DURATION_MS = 180;
 type Params = {
   device: CameraDevice | undefined;
   canZoom: boolean;
+  applyZoom: (zoom: number) => Promise<void>;
+  readAppliedZoom: () => number | undefined;
+  onError: () => void;
 };
 
 function getTouchDistance(event: GestureResponderEvent): number | null {
@@ -33,7 +37,13 @@ function getTouchDistance(event: GestureResponderEvent): number | null {
   return Math.sqrt(dx * dx + dy * dy);
 }
 
-export function useCameraZoom({ device, canZoom }: Params) {
+export function useCameraZoom({
+  device,
+  canZoom,
+  applyZoom,
+  readAppliedZoom,
+  onError,
+}: Params) {
   const [zoom, setZoom] = useState(1);
   const [badgeVisible, setBadgeVisible] = useState(false);
 
@@ -42,21 +52,85 @@ export function useCameraZoom({ device, canZoom }: Params) {
   const pinchStartZoomRef = useRef(1);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const badgeOpacity = useRef(new Animated.Value(0)).current;
+  const applyZoomRef = useRef(applyZoom);
+  const readAppliedZoomRef = useRef(readAppliedZoom);
+  const onErrorRef = useRef(onError);
+  const pendingZoomRef = useRef<number | null>(null);
+  const sendingRef = useRef(false);
 
   const bounds: ZoomBounds = useMemo(() => getZoomBounds(device), [device]);
 
-  const applyZoom = useCallback(
+  useEffect(() => {
+    applyZoomRef.current = applyZoom;
+    readAppliedZoomRef.current = readAppliedZoom;
+    onErrorRef.current = onError;
+  }, [applyZoom, onError, readAppliedZoom]);
+
+  const syncAppliedZoom = useCallback(() => {
+    const applied = readAppliedZoomRef.current();
+
+    if (applied === undefined || applied === zoomRef.current) {
+      return;
+    }
+
+    zoomRef.current = applied;
+    setZoom(applied);
+  }, []);
+
+  const queueZoom = useCallback(() => {
+    if (sendingRef.current) {
+      return;
+    }
+
+    sendingRef.current = true;
+
+    void (async () => {
+      try {
+        while (pendingZoomRef.current !== null) {
+          const target = pendingZoomRef.current;
+          pendingZoomRef.current = null;
+
+          try {
+            await applyZoomRef.current(target);
+          } catch (error) {
+            if (classifyZoomFailure(error) === 'cancelled') {
+              continue;
+            }
+
+            syncAppliedZoom();
+            onErrorRef.current();
+          }
+        }
+      } finally {
+        sendingRef.current = false;
+      }
+    })();
+  }, [syncAppliedZoom]);
+
+  const requestZoom = useCallback(
     (value: number) => {
       const nextZoom = clampZoom(value, bounds);
+
+      if (nextZoom === zoomRef.current && pendingZoomRef.current === null) {
+        return;
+      }
+
       zoomRef.current = nextZoom;
       setZoom(nextZoom);
+      pendingZoomRef.current = nextZoom;
+      queueZoom();
     },
-    [bounds],
+    [bounds, queueZoom],
   );
 
   useEffect(() => {
-    applyZoom(zoomRef.current);
-  }, [applyZoom]);
+    if (!canZoom || zoomRef.current === 1) {
+      return;
+    }
+
+    pendingZoomRef.current = zoomRef.current;
+    queueZoom();
+  }, [canZoom, queueZoom]);
 
   const clearHideTimer = useCallback(() => {
     if (hideTimerRef.current !== null) {
@@ -130,7 +204,7 @@ export function useCameraZoom({ device, canZoom }: Params) {
         pinchStartZoomRef.current = zoomRef.current;
       }
 
-      applyZoom(
+      requestZoom(
         getPinchZoom(
           pinchStartZoomRef.current,
           pinchStartDistanceRef.current,
@@ -140,7 +214,7 @@ export function useCameraZoom({ device, canZoom }: Params) {
       );
       showBadge();
     },
-    [applyZoom, bounds, showBadge],
+    [bounds, requestZoom, showBadge],
   );
 
   const handleZoomGestureEnd = useCallback(() => {
@@ -150,14 +224,16 @@ export function useCameraZoom({ device, canZoom }: Params) {
 
   const selectZoomPreset = useCallback(
     (preset: number) => {
-      applyZoom(preset);
+      requestZoom(preset);
     },
-    [applyZoom],
+    [requestZoom],
   );
 
   const resetZoom = useCallback(() => {
-    applyZoom(1);
-  }, [applyZoom]);
+    pendingZoomRef.current = null;
+    zoomRef.current = 1;
+    setZoom(1);
+  }, []);
 
   return {
     zoom,

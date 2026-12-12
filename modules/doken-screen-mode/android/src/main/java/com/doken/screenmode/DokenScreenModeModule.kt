@@ -19,7 +19,7 @@ class DokenScreenModeModule(reactContext: ReactApplicationContext) :
   override fun enterCameraMode() {
     onUiThread {
       val activity = reactApplicationContext.currentActivity ?: return@onUiThread
-      activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+      activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
       hideStatusBar(activity)
     }
   }

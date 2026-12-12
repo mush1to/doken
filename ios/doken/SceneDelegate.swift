@@ -47,7 +47,7 @@ class SceneDelegate: RCTDefaultReactNativeFactoryDelegate, UIWindowSceneDelegate
     supportedInterfaceOrientationsFor window: UIWindow?
   ) -> UIInterfaceOrientationMask {
     if orientationLocked {
-      return .landscape
+      return .landscapeLeft
     }
 
     return UIDevice.current.userInterfaceIdiom == .pad ? .all : .portrait
