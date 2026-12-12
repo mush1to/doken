@@ -64,7 +64,7 @@ import { getAppSettings, setAppSettings } from '../storage/settings';
 import { neo } from '../theme/colors';
 import { SHADOW_STICKER } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
-import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../theme/fonts';
+import { FORM_UDP_GOTHIC_BOLD } from '../theme/fonts';
 import { RETRY_LATER_NOTICE } from '../utils/notices';
 
 const TIME_FONT_SIZE_LIMIT = TEXT_OVERLAY_NUMBER_LIMITS.timeFontSize;
@@ -299,7 +299,7 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
       >
         <View style={styles.notice}>
           <Text style={styles.noticeText}>
-            文字設定は保存後の次の撮影から反映されます。録画中のクリップには適用されません。
+            テキストの設定は次回の撮影から反映されます。
           </Text>
         </View>
 
@@ -308,15 +308,15 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
           <SettingsPreview settings={textOverlay} />
         </View>
 
-        <SectionCard icon={Type} title="時刻の文字">
+        <SectionCard icon={Type} title="時刻テキスト">
           <FontSelector
-            label="時刻"
+            accessibilityName="時刻テキスト"
             value={textOverlay.timeFont}
             onChange={handleChangeTimeFont}
           />
           <Divider />
           <NumberStepper
-            label="文字サイズ"
+            label="サイズ"
             accessibilityName="時刻の文字サイズ"
             value={String(textOverlay.timeFontSize)}
             canDecrease={textOverlay.timeFontSize > TIME_FONT_SIZE_LIMIT.min}
@@ -326,15 +326,15 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
           />
         </SectionCard>
 
-        <SectionCard icon={Type} title="コメントの文字">
+        <SectionCard icon={Type} title="コメント">
           <FontSelector
-            label="コメント"
+            accessibilityName="コメント"
             value={textOverlay.commentFont}
             onChange={handleChangeCommentFont}
           />
           <Divider />
           <NumberStepper
-            label="文字サイズ"
+            label="サイズ"
             accessibilityName="コメントの文字サイズ"
             value={String(textOverlay.commentFontSize)}
             canDecrease={textOverlay.commentFontSize > COMMENT_FONT_SIZE_LIMIT.min}
@@ -417,7 +417,6 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
             onDecrease={() => handleStepField('quietHoursEndHour', -1)}
             onIncrease={() => handleStepField('quietHoursEndHour', 1)}
           />
-          <Text style={styles.sectionNote}>おやすみ時間の開始と終了は、その時刻も停止に含みます。</Text>
         </SectionCard>
 
         <SectionCard icon={Database} title="データ">
@@ -455,9 +454,6 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
 
         <View style={styles.footer}>
           <PrimaryButton label="保存" icon={Save} disabled={!canSave} onPress={handleRequestSave} />
-          <Text style={styles.footerNote}>
-            {canSave ? '未保存の変更があります。' : '保存済みです。'}
-          </Text>
         </View>
       </ScrollView>
       <ConfirmModal
@@ -528,13 +524,6 @@ const styles = StyleSheet.create({
     color: neo.ink,
     fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
-  sectionNote: {
-    marginTop: 12,
-    fontSize: 12,
-    lineHeight: 18,
-    color: neo.inkMuted,
-    fontFamily: FORM_UDP_GOTHIC_REGULAR,
-  },
   dataStatus: {
     gap: 8,
     paddingVertical: 12,
@@ -573,13 +562,6 @@ const styles = StyleSheet.create({
     fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   footer: {
-    gap: 10,
     paddingTop: 4,
-  },
-  footerNote: {
-    fontSize: 12,
-    color: neo.inkMuted,
-    fontFamily: FORM_UDP_GOTHIC_REGULAR,
-    textAlign: 'center',
   },
 });

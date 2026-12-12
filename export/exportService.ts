@@ -20,8 +20,7 @@ import {
 } from '../camera/textOverlayLayout';
 import { formatClipClock } from '../dayDetail/dayDetailClips';
 import { ensureDirectory, resolveDocumentPath } from '../storage/files';
-import { listRecordings } from '../db/daysRepository';
-import { readClipFormatsFor, resolveRecordingPath } from './exportData';
+import { listRecordingsAround, readClipFormatsFor, resolveRecordingPath } from './exportData';
 import { toExportFrameRate } from './exportNative';
 import { EXPORTS_DIR_NAME, resolveExportsDirectory } from './exportLeftovers';
 import { EXPORT_REASON_CODES } from './exportFailureCopy';
@@ -216,7 +215,7 @@ export function subscribeProgress(handler: (progress: ExportProgress) => void): 
 }
 
 const defaultDeps: ExportServiceDeps = {
-  loadRecordings: listRecordings,
+  loadRecordings: listRecordingsAround,
   resolvePath: resolveRecordingPath,
   readFormats: readClipFormatsFor,
   ensureDir: ensureDirectory,

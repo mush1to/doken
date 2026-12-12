@@ -101,10 +101,6 @@ export default function PreviewPlayer({ clip, settings, onClose }: Props) {
         </View>
       )}
       <View pointerEvents="box-none" style={[styles.topBar, { paddingTop: 12 + insets.top }]}>
-        <View style={styles.label}>
-          <Text style={styles.labelText}>{time}</Text>
-          {clip.isMuted ? <Text style={styles.mutedText}>ミュート中</Text> : null}
-        </View>
         <IconButton icon={X} accessibilityLabel="閉じる" color={neo.surface} onPress={onClose} />
       </View>
     </View>
@@ -167,29 +163,8 @@ const styles = StyleSheet.create({
     top: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     paddingHorizontal: 20,
     paddingBottom: 12,
-  },
-  label: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    backgroundColor: neo.surface,
-    borderWidth: 2,
-    borderColor: neo.ink,
-    borderRadius: 3,
-  },
-  labelText: {
-    fontSize: 14,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
-  },
-  mutedText: {
-    fontSize: 12,
-    color: neo.inkMuted,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
 });

@@ -3,10 +3,9 @@ import type { SelectionClip } from '../../export/exportTypes';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Check from 'lucide-react-native/icons/check';
 import { formatClipClock, formatClipLength } from '../../dayDetail/dayDetailClips';
-import { formatClipFormat } from '../../export/exportCopy';
 import { neo } from '../../theme/colors';
 import { SHADOW_PRESSED, SHADOW_STICKER } from '../../theme/shadows';
-import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
+import { FORM_UDP_GOTHIC_BOLD } from '../../theme/fonts';
 
 type Props = {
   clip: SelectionClip;
@@ -37,7 +36,6 @@ export default function ExportClipRow({ clip, index, total, selected, onToggle }
           <Text style={styles.timeText}>{formatClipClock(clip.startedAt)}</Text>
           <Text style={styles.lengthText}>{formatClipLength(clip.durationMs)}</Text>
         </View>
-        <Text style={styles.formatText}>{formatClipFormat(clip.format)}</Text>
       </View>
       <Text style={styles.orderText}>
         {index + 1}/{total}
@@ -81,7 +79,6 @@ const styles = StyleSheet.create({
   },
   body: {
     flex: 1,
-    gap: 4,
   },
   titleRow: {
     flexDirection: 'row',
@@ -99,11 +96,6 @@ const styles = StyleSheet.create({
     color: neo.ink,
     fontFamily: FORM_UDP_GOTHIC_BOLD,
     fontVariant: ['tabular-nums'],
-  },
-  formatText: {
-    fontSize: 12,
-    color: neo.inkMuted,
-    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
   orderText: {
     fontSize: 12,

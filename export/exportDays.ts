@@ -11,26 +11,38 @@ export const TARGET_DAY_OPTIONS: readonly { key: TargetDayOffset; label: string 
 
 export const DEFAULT_TARGET_DAY: TargetDayOffset = 'today';
 
-export function shiftLocalDay(nowMs: number, offsetDays: number): string {
-  const now = new Date(nowMs);
+const DAY_ID_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-  if (Number.isNaN(now.getTime())) {
-    return getLocalDayId(nowMs);
+const LOCAL_NOON_HOUR = 12;
+
+export function shiftDayId(dayId: string, offsetDays: number): string {
+  const match = DAY_ID_PATTERN.exec(dayId);
+
+  if (match === null) {
+    return dayId;
   }
 
-  const shifted = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offsetDays);
+  const [, year, month, day] = match;
+  const shifted = new Date(
+    Number(year),
+    Number(month) - 1,
+    Number(day) + offsetDays,
+    LOCAL_NOON_HOUR,
+  );
 
   return getLocalDayId(shifted);
 }
 
-export function resolveTargetDayIds(nowMs: number): TargetDayIds {
+export function resolveTargetDayIds(baseDayId: string): TargetDayIds {
   return {
-    previous: shiftLocalDay(nowMs, -1),
-    today: shiftLocalDay(nowMs, 0),
-    next: shiftLocalDay(nowMs, 1),
+    previous: shiftDayId(baseDayId, -1),
+    today: baseDayId,
+    next: shiftDayId(baseDayId, 1),
   };
 }
 
-export function resolveTargetDayId(nowMs: number, offset: TargetDayOffset): string {
-  return resolveTargetDayIds(nowMs)[offset];
+export function listTargetDayIds(baseDayId: string): string[] {
+  const ids = resolveTargetDayIds(baseDayId);
+
+  return [...new Set([ids.previous, ids.today, ids.next])];
 }

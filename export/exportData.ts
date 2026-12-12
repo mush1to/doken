@@ -5,6 +5,7 @@ import type { ClipFormatMap, SelectionClip } from './exportTypes';
 export type { ClipFormatMap };
 import { resolveRecordingSource } from '../storage/recordingFile';
 import { readNativeClipFormats } from './exportNative';
+import { listTargetDayIds } from './exportDays';
 
 export function resolveRecordingPath(fileName: string): string | null {
   const source = resolveRecordingSource(fileName);
@@ -36,6 +37,7 @@ export async function readClipFormatsFor(
 export function toSelectionClip(recording: Recording): SelectionClip {
   return {
     id: recording.id,
+    dayId: recording.dayId,
     startedAt: recording.startedAt,
     durationMs: recording.durationMs,
     format: null,
@@ -47,8 +49,16 @@ export type SelectionSnapshot = {
   formats: ClipFormatMap;
 };
 
-export async function loadSelectionSnapshot(dayId: string): Promise<SelectionSnapshot> {
-  const recordings = await listRecordings(dayId);
+export async function listRecordingsAround(baseDayId: string): Promise<Recording[]> {
+  const lists = await Promise.all(
+    listTargetDayIds(baseDayId).map((dayId) => listRecordings(dayId)),
+  );
+
+  return lists.flat();
+}
+
+export async function loadSelectionSnapshot(baseDayId: string): Promise<SelectionSnapshot> {
+  const recordings = await listRecordingsAround(baseDayId);
   const formats = await readClipFormatsFor(recordings);
 
   return { clips: recordings.map(toSelectionClip), formats };

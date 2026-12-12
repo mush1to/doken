@@ -1,10 +1,12 @@
 import { listDays, listRecordings, type Recording } from '../db/daysRepository';
+import { listTargetDayIds } from '../export/exportDays';
 import type { RecordingSourceRejection } from '../storage/recordingFile';
 import { formatClock, formatDurationClock } from '../utils/format';
 
 export type DayDetailData = {
   dayExists: boolean;
   clips: Recording[];
+  hasExportableClips: boolean;
 };
 
 export type PlaybackNotice = {
@@ -30,10 +32,14 @@ const PLAYBACK_REJECTION_NOTICES: Record<RecordingSourceRejection, PlaybackNotic
 
 export async function loadDayDetail(dayId: string): Promise<DayDetailData> {
   const [days, recordings] = await Promise.all([listDays(), listRecordings(dayId)]);
+  const exportDayIds = new Set(listTargetDayIds(dayId));
 
   return {
     dayExists: days.some((day) => day.id === dayId),
     clips: recordings,
+    hasExportableClips:
+      recordings.length > 0 ||
+      days.some((day) => exportDayIds.has(day.id) && day.recordingCount > 0),
   };
 }
 

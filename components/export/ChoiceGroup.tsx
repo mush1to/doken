@@ -3,26 +3,23 @@ import type { ChoiceOption } from '../../export/exportChoices';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { neo } from '../../theme/colors';
 import { SHADOW_PRESSED, SHADOW_STICKER } from '../../theme/shadows';
-import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
+import { FORM_UDP_GOTHIC_BOLD } from '../../theme/fonts';
 
 type Props<T extends string> = {
-  label: string;
+  accessibilityName: string;
   options: readonly ChoiceOption<T>[];
   value: T;
   onChange: (key: T) => void;
 };
 
 export default function ChoiceGroup<T extends string>({
-  label,
+  accessibilityName,
   options,
   value,
   onChange,
 }: Props<T>) {
-  const disabledReason = options.find((option) => option.disabled)?.reason ?? null;
-
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
       <View style={styles.options}>
         {options.map((option) => {
           const selected = option.key === value;
@@ -30,7 +27,7 @@ export default function ChoiceGroup<T extends string>({
           return (
             <Pressable
               key={option.key}
-              accessibilityLabel={`${label} ${option.label}`}
+              accessibilityLabel={`${accessibilityName} ${option.label}`}
               accessibilityRole="radio"
               accessibilityState={{ checked: selected, disabled: option.disabled }}
               disabled={option.disabled}
@@ -55,22 +52,13 @@ export default function ChoiceGroup<T extends string>({
           );
         })}
       </View>
-      {disabledReason === null ? null : (
-        <Text style={styles.reason}>オリジナルは選べません: {disabledReason}</Text>
-      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    gap: 10,
     paddingVertical: 12,
-  },
-  label: {
-    fontSize: 15,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   options: {
     flexDirection: 'row',
@@ -108,11 +96,5 @@ const styles = StyleSheet.create({
   },
   optionTextDisabled: {
     color: neo.inkMuted,
-  },
-  reason: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: neo.inkMuted,
-    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
 });

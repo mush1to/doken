@@ -2,7 +2,7 @@ import type { SelectionClip, TargetDayOffset } from '../export/exportTypes';
 import type { ExportFormatDraft } from '../export/exportChoices';
 import type { ExportModalAction } from '../export/exportProgressCopy';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -18,7 +18,6 @@ import CalendarDays from 'lucide-react-native/icons/calendar-days';
 import Download from 'lucide-react-native/icons/download';
 import Film from 'lucide-react-native/icons/film';
 import Gauge from 'lucide-react-native/icons/gauge';
-import Layers from 'lucide-react-native/icons/layers';
 import Ratio from 'lucide-react-native/icons/ratio';
 import ChoiceGroup from '../components/export/ChoiceGroup';
 import ExportClipRow from '../components/export/ExportClipRow';
@@ -26,7 +25,7 @@ import ExportProgressModal from '../components/export/ExportProgressModal';
 import TargetDaySelector from '../components/export/TargetDaySelector';
 import ConfirmModal from '../components/ConfirmModal';
 import HeaderBar from '../components/ui/HeaderBar';
-import { Divider, SectionCard } from '../components/ui/SectionCard';
+import { SectionCard } from '../components/ui/SectionCard';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import SecondaryButton from '../components/ui/SecondaryButton';
 import { canStartExport } from '../export/exportChoices';
@@ -37,19 +36,21 @@ import {
   formatExportDuration,
 } from '../export/exportCopy';
 import { loadSelectionSnapshot } from '../export/exportData';
-import { DEFAULT_TARGET_DAY, resolveTargetDayIds, TARGET_DAY_OPTIONS } from '../export/exportDays';
 import {
   createExportScreenState,
-  readAllSelected,
+  readAllVisibleSelected,
   readChoiceState,
+  readEffectiveFormat,
   readExportRequest,
   readRunRequest,
-  readSelectedClips,
-  withExportClipFormats,
-  withExportClips,
+  readTargetDayIds,
+  readVisibleClips,
+  readVisibleSelectionCount,
+  withBaseDay,
+  withClearVisible,
+  withExportSnapshot,
   withFormatChoice,
-  withSelectAll,
-  withSelectNone,
+  withSelectVisible,
   withTargetDay,
   withToggleClip,
   type ExportScreenState,
@@ -59,7 +60,7 @@ import { resolveExportModalView } from '../export/exportProgressCopy';
 import { EXPORT_SAVE_UNLINKED_NOTICE } from '../export/exportSave';
 import { readSaveFileFn } from '../export/exportSaveNative';
 import { buildExportSaveFileName, runExportSave } from '../export/exportSave';
-import { describeClipMix, summarizeSelection } from '../export/exportSelection';
+import { summarizeSelection } from '../export/exportSelection';
 import { useExportAppState } from '../export/useExportAppState';
 import { useLoadStatus, type LoadStatus } from '../hooks/useLoadStatus';
 import { cleanupWhenIdle } from '../export/exportStartup';
@@ -68,7 +69,6 @@ import { useExportRun } from '../export/useExportRun';
 import { getTextOverlaySettings } from '../storage/settings';
 import { neo } from '../theme/colors';
 import type { ScreenProps } from '../types/navigation';
-import { formatDayLabel } from '../utils/dayLabel';
 import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../theme/fonts';
 import { RETRY_LATER_NOTICE } from '../utils/notices';
 
@@ -97,56 +97,37 @@ const LoadState = ({ status, onRetry }: { status: LoadStatus; onRetry: () => voi
   return null;
 };
 
-const createInitialExportView = () => {
-  const nowMs = readLocalNowMs();
-
-  return {
-    state: createExportScreenState(nowMs),
-    dayIds: resolveTargetDayIds(nowMs),
-  };
-};
-
-export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
+export default function ExportScreen({ navigation, route }: ScreenProps<'Export'>) {
   useExportAppState();
 
+  const { dayId: baseDayId } = route.params;
   const insets = useSafeAreaInsets();
   const { status, claimRequest, isCurrentRequest, markLoading, markReady, markError } =
     useLoadStatus();
-  const [initial] = useState(createInitialExportView);
-  const [state, setState] = useState<ExportScreenState>(initial.state);
-  const [dayIds, setDayIds] = useState(initial.dayIds);
+  const [state, setState] = useState<ExportScreenState>(() =>
+    createExportScreenState(baseDayId),
+  );
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [cancelConfirmVisible, setCancelConfirmVisible] = useState(false);
   const [clockMs, setClockMs] = useState(readLocalNowMs);
-  const targetDayRef = useRef<TargetDayOffset>(DEFAULT_TARGET_DAY);
   const run = useExportRun();
   const runActive = isRunActive(run);
   const modalView = resolveExportModalView(run, clockMs);
 
-  const load = useCallback(async (targetDay: TargetDayOffset) => {
-    const nowMs = readLocalNowMs();
-    const ids = resolveTargetDayIds(nowMs);
+  const load = useCallback(async () => {
     const request = claimRequest();
-    const dayId = ids[targetDay];
 
-    targetDayRef.current = targetDay;
-    setDayIds(ids);
-    setState((current) => withTargetDay(current, targetDay, nowMs));
+    setState((current) => withBaseDay(current, baseDayId));
     markLoading();
 
     try {
-      const snapshot = await loadSelectionSnapshot(dayId);
+      const snapshot = await loadSelectionSnapshot(baseDayId);
 
       if (!isCurrentRequest(request)) {
         return;
       }
 
-      setState((current) =>
-        withExportClipFormats(
-          withExportClips(withTargetDay(current, targetDay, nowMs), snapshot.clips),
-          snapshot.formats,
-        ),
-      );
+      setState((current) => withExportSnapshot(withBaseDay(current, baseDayId), snapshot));
       markReady();
     } catch {
       if (!isCurrentRequest(request)) {
@@ -155,11 +136,11 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
 
       markError();
     }
-  }, [claimRequest, isCurrentRequest, markLoading, markReady, markError]);
+  }, [baseDayId, claimRequest, isCurrentRequest, markLoading, markReady, markError]);
 
   useFocusEffect(
     useCallback(() => {
-      void load(targetDayRef.current);
+      void load();
       void cleanupWhenIdle();
     }, [load]),
   );
@@ -177,24 +158,18 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
   }, [runActive]);
 
   const choiceState = readChoiceState(state);
+  const format = readEffectiveFormat(state);
   const summary = summarizeSelection(state.clips, state.selectedIds);
-  const selectedMix = describeClipMix(readSelectedClips(state));
-  const allSelected = readAllSelected(state);
+  const dayIds = readTargetDayIds(state);
+  const visibleClips = readVisibleClips(state);
+  const allVisibleSelected = readAllVisibleSelected(state);
+  const visibleSelectionCount = readVisibleSelectionCount(state);
   const request = readExportRequest(state);
   const canExport = status === 'ready' && canStartExport(request);
-  const targetDayLabel =
-    TARGET_DAY_OPTIONS.find((option) => option.key === state.targetDay)?.label ?? '';
 
-  const handleChangeTargetDay = useCallback(
-    (targetDay: TargetDayOffset) => {
-      if (status === 'loading') {
-        return;
-      }
-
-      void load(targetDay);
-    },
-    [load, status],
-  );
+  const handleChangeTargetDay = useCallback((targetDay: TargetDayOffset) => {
+    setState((current) => withTargetDay(current, targetDay));
+  }, []);
 
   const handleToggleClip = useCallback((clip: SelectionClip) => {
     setState((current) => withToggleClip(current, clip.id));
@@ -220,7 +195,7 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
 
     setClockMs(readLocalNowMs());
     getExportRunner().begin(next);
-  }, [state.clips, state.dayId, state.format, state.selectedIds]);
+  }, [state]);
 
   const handleCloseRun = useCallback(() => {
     getExportRunner().reset();
@@ -289,29 +264,26 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
             dayIds={dayIds}
             onChange={handleChangeTargetDay}
           />
-          <Text style={styles.sectionNote}>
-            {targetDayLabel}（{formatDayLabel(state.dayId)}）の録画を撮影時刻の昇順で結合します。
-          </Text>
         </SectionCard>
 
         <SectionCard icon={Film} title="クリップ">
-          {status === 'ready' && state.clips.length === 0 ? (
+          {status === 'ready' && visibleClips.length === 0 ? (
             <Text style={styles.sectionNote}>{EXPORT_EMPTY_DAY_NOTICE}</Text>
           ) : null}
-          {status === 'ready' && state.clips.length > 0 ? (
+          {status === 'ready' && visibleClips.length > 0 ? (
             <>
               <View style={styles.bulkRow}>
                 <SecondaryButton
                   label="全選択"
-                  onPress={() => setState((current) => withSelectAll(current))}
-                  disabled={allSelected}
+                  onPress={() => setState((current) => withSelectVisible(current))}
+                  disabled={allVisibleSelected}
                   style={styles.bulkButton}
                   textStyle={styles.bulkText}
                 />
                 <SecondaryButton
                   label="全解除"
-                  onPress={() => setState((current) => withSelectNone(current))}
-                  disabled={choiceState.selectionCount === 0}
+                  onPress={() => setState((current) => withClearVisible(current))}
+                  disabled={visibleSelectionCount === 0}
                   style={styles.bulkButton}
                   textStyle={styles.bulkText}
                 />
@@ -329,20 +301,14 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
                     </Text>
                   </View>
                 </View>
-                <View style={styles.summaryBreakdown}>
-                  <Text style={styles.summaryLabel}>解像度の内訳</Text>
-                  <Text style={styles.summaryBreakdownValue}>
-                    {summary.resolutionBreakdownLabel}
-                  </Text>
-                </View>
               </View>
               <View style={styles.clipList}>
-                {state.clips.map((clip, index) => (
+                {visibleClips.map((clip, index) => (
                   <ExportClipRow
                     key={clip.id}
                     clip={clip}
                     index={index}
-                    total={state.clips.length}
+                    total={visibleClips.length}
                     selected={state.selectedIds.includes(clip.id)}
                     onToggle={() => handleToggleClip(clip)}
                   />
@@ -350,48 +316,25 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
               </View>
             </>
           ) : null}
-          <LoadState status={status} onRetry={() => void load(state.targetDay)} />
+          <LoadState status={status} onRetry={() => void load()} />
         </SectionCard>
 
         <SectionCard icon={Ratio} title="解像度">
           <ChoiceGroup
-            label="出力の解像度"
+            accessibilityName="出力の解像度"
             options={choiceState.resolutionOptions}
-            value={state.format.resolution}
+            value={format.resolution}
             onChange={(key) => handleFormatChange('resolution', key)}
           />
         </SectionCard>
 
         <SectionCard icon={Gauge} title="フレームレート">
           <ChoiceGroup
-            label="出力のフレームレート"
+            accessibilityName="出力のフレームレート"
             options={choiceState.frameRateOptions}
-            value={state.format.frameRate}
+            value={format.frameRate}
             onChange={(key) => handleFormatChange('frameRate', key)}
           />
-        </SectionCard>
-
-        <SectionCard icon={Layers} title="選択の内訳">
-          <View style={styles.detailRow}>
-            <Text style={styles.detailLabel}>解像度</Text>
-            <Text style={styles.detailValue}>
-              {selectedMix.resolutionLabel}
-              {selectedMix.resolutionMixed ? '（混在）' : ''}
-            </Text>
-          </View>
-          <Divider />
-          <View style={styles.detailRow}>
-            <Text style={styles.detailLabel}>フレームレート</Text>
-            <Text style={styles.detailValue}>
-              {selectedMix.frameRateLabel}
-              {selectedMix.frameRateMixed ? '（混在）' : ''}
-            </Text>
-          </View>
-          <Divider />
-          <View style={styles.detailRow}>
-            <Text style={styles.detailLabel}>この日のクリップ</Text>
-            <Text style={styles.detailValue}>{state.clips.length}件</Text>
-          </View>
         </SectionCard>
 
         <View style={styles.footer}>
@@ -401,13 +344,6 @@ export default function ExportScreen({ navigation }: ScreenProps<'Export'>) {
             disabled={!canExport || runActive}
             onPress={() => setConfirmVisible(true)}
           />
-          <Text style={styles.footerNote}>
-            {runActive
-              ? '書き出しの進捗はモーダルで確認できます。'
-              : canExport
-                ? `${summary.selectedCount}件を1本に結合します。`
-                : EXPORT_EMPTY_SELECTION_NOTICE}
-          </Text>
         </View>
       </ScrollView>
       <ConfirmModal
@@ -494,47 +430,12 @@ const styles = StyleSheet.create({
     fontFamily: FORM_UDP_GOTHIC_BOLD,
     fontVariant: ['tabular-nums'],
   },
-  summaryBreakdown: {
-    gap: 2,
-  },
-  summaryBreakdownValue: {
-    fontSize: 13,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
-  },
   clipList: {
     gap: 10,
     marginTop: 12,
   },
-  detailRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    paddingVertical: 12,
-  },
-  detailLabel: {
-    flexShrink: 1,
-    fontSize: 14,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_REGULAR,
-  },
-  detailValue: {
-    flexShrink: 1,
-    fontSize: 14,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
-    textAlign: 'right',
-  },
   footer: {
-    gap: 10,
     paddingTop: 4,
-  },
-  footerNote: {
-    fontSize: 12,
-    color: neo.inkMuted,
-    fontFamily: FORM_UDP_GOTHIC_REGULAR,
-    textAlign: 'center',
   },
   stateBox: {
     alignItems: 'center',

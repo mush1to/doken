@@ -15,7 +15,7 @@ export type RootStackParamList = {
   Camera: undefined;
   Preview: PreviewParams;
   DayDetail: { dayId: string };
-  Export: undefined;
+  Export: { dayId: string };
   Settings: undefined;
 };
 

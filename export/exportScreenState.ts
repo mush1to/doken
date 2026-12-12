@@ -7,7 +7,7 @@ import type {
   SelectionClip,
   TargetDayOffset,
 } from './exportTypes';
-import { DEFAULT_FRAME_RATE, DEFAULT_RESOLUTION } from './exportTypes';
+import { INITIAL_FRAME_RATE, INITIAL_RESOLUTION } from './exportTypes';
 import type { TextOverlaySettings } from '../types/settings';
 import type { ExportChoiceState, ExportFormatDraft } from './exportChoices';
 import {
@@ -17,7 +17,6 @@ import {
   selectFormatChoice,
 } from './exportChoices';
 import {
-  clearSelection,
   isAllSelected,
   normalizeClips,
   normalizeSelectedIds,
@@ -25,104 +24,89 @@ import {
   selectAllClips,
   toggleClipSelection,
 } from './exportSelection';
-import { DEFAULT_TARGET_DAY, resolveTargetDayId } from './exportDays';
+import { DEFAULT_TARGET_DAY, resolveTargetDayIds, type TargetDayIds } from './exportDays';
 
 export type ExportScreenState = {
+  baseDayId: string;
   targetDay: TargetDayOffset;
-  dayId: string;
   clips: SelectionClip[];
   selectedIds: string[];
+  selectionSeeded: boolean;
   format: ExportFormatDraft;
 };
 
-export type ExportClipFormats = ClipFormatMap;
+export type ExportSnapshot = {
+  clips: readonly SelectionClip[];
+  formats: ClipFormatMap;
+};
 
-export function createExportScreenState(nowMs: number): ExportScreenState {
+export function createExportScreenState(baseDayId: string): ExportScreenState {
   return {
+    baseDayId,
     targetDay: DEFAULT_TARGET_DAY,
-    dayId: resolveTargetDayId(nowMs, DEFAULT_TARGET_DAY),
     clips: [],
     selectedIds: [],
-    format: { resolution: DEFAULT_RESOLUTION, frameRate: DEFAULT_FRAME_RATE },
+    selectionSeeded: false,
+    format: { resolution: INITIAL_RESOLUTION, frameRate: INITIAL_FRAME_RATE },
   };
+}
+
+export function withBaseDay(state: ExportScreenState, baseDayId: string): ExportScreenState {
+  return state.baseDayId === baseDayId ? state : createExportScreenState(baseDayId);
 }
 
 export function withTargetDay(
   state: ExportScreenState,
   targetDay: TargetDayOffset,
-  nowMs: number,
 ): ExportScreenState {
-  const dayId = resolveTargetDayId(nowMs, targetDay);
-
-  if (targetDay === state.targetDay && dayId === state.dayId) {
-    return state;
-  }
-
-  return {
-    targetDay,
-    dayId,
-    clips: [],
-    selectedIds: [],
-    format: state.format,
-  };
+  return targetDay === state.targetDay ? state : { ...state, targetDay };
 }
 
-export function withExportClips(
+export function withExportSnapshot(
   state: ExportScreenState,
-  clips: readonly SelectionClip[],
+  snapshot: ExportSnapshot,
 ): ExportScreenState {
-  const normalized = normalizeClips(clips);
-  const selectedIds = normalizeSelectedIds(state.selectedIds, normalized);
+  const clips = normalizeClips(
+    snapshot.clips.map((clip) => {
+      const format = snapshot.formats[clip.id];
 
-  return {
-    ...state,
-    clips: normalized,
-    selectedIds,
-  };
-}
-
-export function withExportClipFormats(
-  state: ExportScreenState,
-  formats: ExportClipFormats,
-): ExportScreenState {
-  const clips = state.clips.map((clip) => {
-    const format = formats[clip.id];
-
-    return format === undefined ? clip : { ...clip, format };
-  });
+      return format === undefined ? clip : { ...clip, format };
+    }),
+  );
+  const selectedIds = state.selectionSeeded
+    ? normalizeSelectedIds(state.selectedIds, clips)
+    : selectAllClips(clips.filter((clip) => clip.dayId === state.baseDayId));
 
   return {
     ...state,
     clips,
-    format: reconcileFormatDraft(state.format, clips, state.selectedIds),
+    selectedIds,
+    selectionSeeded: true,
   };
 }
 
 export function withToggleClip(state: ExportScreenState, clipId: string): ExportScreenState {
-  const selectedIds = toggleClipSelection(state.selectedIds, clipId, state.clips);
-
   return {
     ...state,
-    selectedIds,
-    format: reconcileFormatDraft(state.format, state.clips, selectedIds),
+    selectedIds: toggleClipSelection(state.selectedIds, clipId, state.clips),
   };
 }
 
-export function withSelectAll(state: ExportScreenState): ExportScreenState {
-  const selectedIds = selectAllClips(state.clips);
+export function withSelectVisible(state: ExportScreenState): ExportScreenState {
+  const visibleIds = selectAllClips(readVisibleClips(state));
 
   return {
     ...state,
-    selectedIds,
-    format: reconcileFormatDraft(state.format, state.clips, selectedIds),
+    selectedIds: normalizeSelectedIds([...state.selectedIds, ...visibleIds], state.clips),
   };
 }
 
-export function withSelectNone(state: ExportScreenState): ExportScreenState {
+export function withClearVisible(state: ExportScreenState): ExportScreenState {
+  const visibleIds = new Set(selectAllClips(readVisibleClips(state)));
+
   return {
     ...state,
-    selectedIds: clearSelection(),
-    format: reconcileFormatDraft(state.format, state.clips, []),
+    selectedIds: state.selectedIds.filter((id) => !visibleIds.has(id)),
   };
 }
 
@@ -136,6 +120,28 @@ export function withFormatChoice(
   return format === state.format ? state : { ...state, format };
 }
 
+export function readTargetDayIds(state: ExportScreenState): TargetDayIds {
+  return resolveTargetDayIds(state.baseDayId);
+}
+
+export function readVisibleClips(state: ExportScreenState): SelectionClip[] {
+  const visibleDayId = readTargetDayIds(state)[state.targetDay];
+
+  return state.clips.filter((clip) => clip.dayId === visibleDayId);
+}
+
+export function readVisibleSelectionCount(state: ExportScreenState): number {
+  return normalizeSelectedIds(state.selectedIds, readVisibleClips(state)).length;
+}
+
+export function readAllVisibleSelected(state: ExportScreenState): boolean {
+  return isAllSelected(readVisibleClips(state), state.selectedIds);
+}
+
+export function readEffectiveFormat(state: ExportScreenState): ExportFormatDraft {
+  return reconcileFormatDraft(state.format, state.clips, state.selectedIds);
+}
+
 export function readChoiceState(state: ExportScreenState): ExportChoiceState {
   return describeExportChoices(state.clips, state.selectedIds);
 }
@@ -144,12 +150,8 @@ export function readSelectedClips(state: ExportScreenState): SelectionClip[] {
   return resolveSelectedClips(state.clips, state.selectedIds);
 }
 
-export function readAllSelected(state: ExportScreenState): boolean {
-  return isAllSelected(state.clips, state.selectedIds);
-}
-
 export function readExportRequest(state: ExportScreenState): ExportRequest | null {
-  return buildExportRequest(state.dayId, state.clips, state.selectedIds, state.format);
+  return buildExportRequest(state.baseDayId, state.clips, state.selectedIds, state.format);
 }
 
 export function readRunRequest(

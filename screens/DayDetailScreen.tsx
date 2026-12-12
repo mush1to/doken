@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Download from 'lucide-react-native/icons/download';
 import MessageSquare from 'lucide-react-native/icons/message-square';
 import Play from 'lucide-react-native/icons/play';
 import Timer from 'lucide-react-native/icons/timer';
@@ -23,7 +24,6 @@ import PreviewPlayer from '../components/dayDetail/PreviewPlayer';
 import HeaderBar from '../components/ui/HeaderBar';
 import IconButton from '../components/ui/IconButton';
 import PrimaryButton from '../components/ui/PrimaryButton';
-import SecondaryButton from '../components/ui/SecondaryButton';
 import { loadDayDetail, formatClipClock, formatClipLength } from '../dayDetail/dayDetailClips';
 import { useLoadStatus, type LoadStatus } from '../hooks/useLoadStatus';
 import type { Recording } from '../db/daysRepository';
@@ -32,7 +32,7 @@ import { DeleteWhileJobRunningError } from '../db/jobLock';
 import { getTextOverlaySettings } from '../storage/settings';
 import { RecordingRemovalError, removeRecording } from '../storage/recordings';
 import { neo } from '../theme/colors';
-import { SHADOW_CARD, SHADOW_STICKER } from '../theme/shadows';
+import { SHADOW_BUTTON, SHADOW_CARD, SHADOW_STICKER } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
 import { formatDayLabel } from '../utils/dayLabel';
 import { EXPORT_EMPTY_DAY_NOTICE } from '../export/exportCopy';
@@ -51,66 +51,61 @@ const ClipCard = ({
   onEditComment: () => void;
   onToggleMute: () => void;
   onDelete: () => void;
-}) => (
-  <View style={styles.card}>
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${formatClipClock(clip.startedAt)} のクリップを再生`}
-      onPress={onPlay}
-      style={({ pressed }) => [styles.playArea, pressed && styles.cardPressed]}
-    >
-      <View style={styles.cardHeader}>
-        <Text style={styles.timeText}>{formatClipClock(clip.startedAt)}</Text>
-        <View style={styles.lengthRow}>
-          <Timer size={18} color={neo.ink} />
-          <Text style={styles.lengthText}>{formatClipLength(clip.durationMs)}</Text>
-        </View>
-      </View>
-      <Text
-        numberOfLines={2}
-        style={clip.comment.length > 0 ? styles.commentText : styles.commentPlaceholder}
+}) => {
+  const time = formatClipClock(clip.startedAt);
+
+  return (
+    <View style={styles.card}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${time} のクリップを再生`}
+        onPress={onPlay}
+        style={({ pressed }) => [styles.info, pressed && styles.cardPressed]}
       >
-        {clip.comment.length > 0 ? clip.comment : 'コメントなし'}
-      </Text>
-      <View style={styles.cardFooter}>
-        {clip.isMuted ? (
-          <View style={styles.mutedBadge}>
-            <Text style={styles.mutedBadgeText}>ミュート中</Text>
-          </View>
-        ) : (
-          <View />
-        )}
-        <View style={styles.playHint}>
-          <Play size={16} color={neo.ink} />
-          <Text style={styles.playHintText}>再生</Text>
+        <View style={styles.timeRow}>
+          <Timer size={16} color={neo.ink} />
+          <Text style={styles.timeText}>{time}</Text>
         </View>
+        {clip.comment.length > 0 ? (
+          <Text numberOfLines={2} style={styles.commentText}>
+            {clip.comment}
+          </Text>
+        ) : null}
+        <Text style={styles.lengthText}>録画時間: {formatClipLength(clip.durationMs)}</Text>
+      </Pressable>
+      <View style={styles.actions}>
+        <IconButton
+          icon={MessageSquare}
+          accessibilityLabel="コメント"
+          onPress={onEditComment}
+          size={23}
+          style={[styles.actionButton, styles.framedAction]}
+        />
+        <IconButton
+          icon={clip.isMuted ? VolumeX : Volume2}
+          accessibilityLabel={clip.isMuted ? 'ミュート解除' : 'ミュート'}
+          onPress={onToggleMute}
+          size={24}
+          style={[styles.actionButton, styles.framedAction]}
+        />
+        <IconButton
+          icon={Play}
+          accessibilityLabel="再生"
+          onPress={onPlay}
+          size={28}
+          style={styles.actionButton}
+        />
+        <IconButton
+          icon={Trash2}
+          accessibilityLabel="クリップを削除"
+          onPress={onDelete}
+          size={24}
+          style={[styles.actionButton, styles.deleteButton]}
+        />
       </View>
-    </Pressable>
-    <View style={styles.actions}>
-      <SecondaryButton
-        label="コメント"
-        icon={MessageSquare}
-        onPress={onEditComment}
-        style={styles.actionButton}
-        textStyle={styles.actionText}
-      />
-      <SecondaryButton
-        label={clip.isMuted ? 'ミュート解除' : 'ミュート'}
-        icon={clip.isMuted ? VolumeX : Volume2}
-        onPress={onToggleMute}
-        style={styles.actionButton}
-        textStyle={styles.actionText}
-      />
-      <IconButton
-        icon={Trash2}
-        accessibilityLabel="クリップを削除"
-        onPress={onDelete}
-        size={20}
-        style={styles.deleteButton}
-      />
     </View>
-  </View>
-);
+  );
+};
 
 const LoadState = ({
   status,
@@ -170,12 +165,14 @@ export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayD
     useLoadStatus();
   const [dayExists, setDayExists] = useState(true);
   const [clips, setClips] = useState<Recording[]>([]);
+  const [hasExportableClips, setHasExportableClips] = useState(true);
   const [commentTarget, setCommentTarget] = useState<Recording | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Recording | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [playerId, setPlayerId] = useState<string | null>(null);
   const textOverlaySettings = getTextOverlaySettings();
   const playing = playerId === null ? null : clips.find((clip) => clip.id === playerId) ?? null;
+  const exportDisabled = status === 'ready' && !hasExportableClips;
 
   const refresh = useCallback(async () => {
     const request = claimRequest();
@@ -190,6 +187,7 @@ export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayD
 
       setDayExists(data.dayExists);
       setClips(data.clips);
+      setHasExportableClips(data.hasExportableClips);
       markReady();
     } catch {
       if (!isCurrentRequest(request)) {
@@ -275,7 +273,19 @@ export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayD
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" />
-      <HeaderBar title={formatDayLabel(dayId)} onBack={() => navigation.goBack()} />
+      <HeaderBar
+        title={formatDayLabel(dayId)}
+        onBack={() => navigation.goBack()}
+        right={
+          <IconButton
+            icon={Download}
+            accessibilityLabel="書き出しを開く"
+            disabled={exportDisabled}
+            onPress={() => navigation.navigate('Export', { dayId })}
+            style={exportDisabled ? styles.headerActionDisabled : undefined}
+          />
+        }
+      />
       <FlatList
         data={status === 'ready' && dayExists ? clips : []}
         keyExtractor={(item) => item.id}
@@ -333,7 +343,9 @@ const styles = StyleSheet.create({
     paddingTop: 20,
   },
   card: {
-    marginBottom: 22,
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
     padding: 16,
     backgroundColor: neo.surface,
     borderWidth: 3,
@@ -341,105 +353,61 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     boxShadow: SHADOW_CARD,
   },
-  playArea: {
-    gap: 10,
+  info: {
+    flex: 1,
   },
   cardPressed: {
     transform: [{ translateX: 4 }, { translateY: 4 }],
   },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  timeText: {
-    fontSize: 28,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
-  },
-  lengthRow: {
+  timeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    marginBottom: 4,
+  },
+  timeText: {
+    fontSize: 16,
+    color: neo.ink,
+    fontFamily: FORM_UDP_GOTHIC_BOLD,
+  },
+  commentText: {
+    marginTop: 2,
+    fontSize: 13,
+    color: neo.ink,
+    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
   lengthText: {
-    fontSize: 18,
+    marginTop: 4,
+    fontSize: 12,
     color: neo.ink,
     fontFamily: FORM_UDP_GOTHIC_BOLD,
     fontVariant: ['tabular-nums'],
   },
-  commentText: {
-    fontSize: 16,
-    lineHeight: 22,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_REGULAR,
-  },
-  commentPlaceholder: {
-    fontSize: 16,
-    lineHeight: 22,
-    color: neo.inkMuted,
-    fontFamily: FORM_UDP_GOTHIC_REGULAR,
-  },
-  cardFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 12,
-    borderTopWidth: 2,
-    borderTopColor: neo.ink,
-  },
-  mutedBadge: {
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    backgroundColor: neo.lilac,
-    borderWidth: 2,
-    borderColor: neo.ink,
-    borderRadius: 3,
-    boxShadow: SHADOW_STICKER,
-  },
-  mutedBadgeText: {
-    fontSize: 12,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
-  },
-  playHint: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  playHintText: {
-    fontSize: 14,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
-  },
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    marginTop: 14,
-    paddingTop: 14,
-    borderTopWidth: 2,
-    borderTopColor: neo.ink,
+    gap: 12,
+    marginLeft: 8,
   },
   actionButton: {
-    flex: 1,
-    minHeight: 44,
-    paddingHorizontal: 8,
+    padding: 6,
   },
-  actionText: {
-    fontSize: 13,
+  framedAction: {
+    backgroundColor: neo.surface,
+    borderWidth: 3,
+    borderColor: neo.ink,
+    borderRadius: 4,
+    boxShadow: SHADOW_BUTTON,
   },
   deleteButton: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
     backgroundColor: neo.coral,
     borderWidth: 2,
     borderColor: neo.ink,
     borderRadius: 4,
     boxShadow: SHADOW_STICKER,
+  },
+  headerActionDisabled: {
+    opacity: 0.6,
   },
   stateBox: {
     alignItems: 'center',

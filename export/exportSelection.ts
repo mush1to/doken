@@ -15,14 +15,10 @@ export type ClipMix = {
 export type SelectionSummary = {
   selectedCount: number;
   totalDurationMs: number;
-  resolutionBreakdown: { label: string; count: number }[];
-  resolutionBreakdownLabel: string;
-  unknownFormatCount: number;
 };
 
 const UNKNOWN_RESOLUTION_LABEL = '解像度不明';
 const UNKNOWN_FRAME_RATE_LABEL = 'fps不明';
-const EMPTY_BREAKDOWN_LABEL = '—';
 
 export function isValidClipFormat(format: ClipFormat | null): format is ClipFormat {
   return isUsableClipFormat(format, 'finite');
@@ -119,10 +115,6 @@ export function selectAllClips(clips: readonly SelectionClip[]): string[] {
   return normalizeClips(clips).map((clip) => clip.id);
 }
 
-export function clearSelection(): string[] {
-  return [];
-}
-
 export function isAllSelected(
   clips: readonly SelectionClip[],
   selectedIds: readonly string[],
@@ -183,24 +175,9 @@ export function summarizeSelection(
   selectedIds: readonly string[],
 ): SelectionSummary {
   const selected = resolveSelectedClips(clips, selectedIds);
-  const mix = describeClipMix(selected);
-  const breakdown = mix.resolutions.map((item) => ({
-    label: `${item.width}×${item.height}`,
-    count: item.count,
-  }));
-
-  if (mix.unknownFormatCount > 0) {
-    breakdown.push({ label: UNKNOWN_RESOLUTION_LABEL, count: mix.unknownFormatCount });
-  }
 
   return {
     selectedCount: selected.length,
     totalDurationMs: totalSelectedDurationMs(selected),
-    resolutionBreakdown: breakdown,
-    resolutionBreakdownLabel:
-      breakdown.length === 0
-        ? EMPTY_BREAKDOWN_LABEL
-        : breakdown.map((item) => `${item.label} ×${item.count}`).join(' / '),
-    unknownFormatCount: mix.unknownFormatCount,
   };
 }

@@ -5,8 +5,8 @@ import type {
   SelectionClip,
 } from './exportTypes';
 import {
-  DEFAULT_FRAME_RATE,
-  DEFAULT_RESOLUTION,
+  FALLBACK_FRAME_RATE,
+  FALLBACK_RESOLUTION,
   FIXED_FRAME_RATES,
   FIXED_RESOLUTIONS,
   FRAME_RATE_OPTIONS,
@@ -19,7 +19,6 @@ export type ChoiceOption<T extends string> = {
   key: T;
   label: string;
   disabled: boolean;
-  reason: string | null;
 };
 
 export type ExportChoiceState = {
@@ -27,7 +26,6 @@ export type ExportChoiceState = {
   resolutionMixed: boolean;
   frameRateMixed: boolean;
   originalDisabled: boolean;
-  originalReason: string | null;
   resolutionOptions: ChoiceOption<ResolutionChoice>[];
   frameRateOptions: ChoiceOption<FrameRateChoice>[];
 };
@@ -37,45 +35,32 @@ export type ExportFormatDraft = {
   frameRate: FrameRateChoice;
 };
 
-const MIXED_ORIGINAL_REASON = '選択したクリップで解像度またはフレームレートが混在しているため選べません';
-
-const UNKNOWN_FORMAT_REASON = '解像度とフレームレートを取得できないクリップがあるため選べません';
-
-const EMPTY_SELECTION_REASON = 'クリップを選ぶと選べます';
-
-export function describeOriginalUnavailable(
-  mix: ClipMix,
-  selectionCount: number,
-): string | null {
-  if (selectionCount === 0) {
-    return EMPTY_SELECTION_REASON;
-  }
-
-  if (mix.unknownFormatCount > 0) {
-    return UNKNOWN_FORMAT_REASON;
-  }
-
-  return mix.resolutionMixed || mix.frameRateMixed ? MIXED_ORIGINAL_REASON : null;
+export function isOriginalUnavailable(mix: ClipMix, selectionCount: number): boolean {
+  return (
+    selectionCount === 0 ||
+    mix.unknownFormatCount > 0 ||
+    mix.resolutionMixed ||
+    mix.frameRateMixed
+  );
 }
 
 function buildChoiceOptions<T extends string>(
   options: readonly { key: T; label: string }[],
-  reason: string | null,
+  originalDisabled: boolean,
 ): ChoiceOption<T>[] {
   return options.map((option) => ({
     key: option.key,
     label: option.label,
-    disabled: option.key === 'original' && reason !== null,
-    reason: option.key === 'original' ? reason : null,
+    disabled: option.key === 'original' && originalDisabled,
   }));
 }
 
-export function buildResolutionOptions(reason: string | null): ChoiceOption<ResolutionChoice>[] {
-  return buildChoiceOptions(RESOLUTION_OPTIONS, reason);
+export function buildResolutionOptions(originalDisabled: boolean): ChoiceOption<ResolutionChoice>[] {
+  return buildChoiceOptions(RESOLUTION_OPTIONS, originalDisabled);
 }
 
-export function buildFrameRateOptions(reason: string | null): ChoiceOption<FrameRateChoice>[] {
-  return buildChoiceOptions(FRAME_RATE_OPTIONS, reason);
+export function buildFrameRateOptions(originalDisabled: boolean): ChoiceOption<FrameRateChoice>[] {
+  return buildChoiceOptions(FRAME_RATE_OPTIONS, originalDisabled);
 }
 
 export function describeExportChoices(
@@ -84,16 +69,15 @@ export function describeExportChoices(
 ): ExportChoiceState {
   const selected = resolveSelectedClips(clips, selectedIds);
   const mix = describeClipMix(selected);
-  const originalReason = describeOriginalUnavailable(mix, selected.length);
+  const originalDisabled = isOriginalUnavailable(mix, selected.length);
 
   return {
     selectionCount: selected.length,
     resolutionMixed: mix.resolutionMixed,
     frameRateMixed: mix.frameRateMixed,
-    originalDisabled: originalReason !== null,
-    originalReason,
-    resolutionOptions: buildResolutionOptions(originalReason),
-    frameRateOptions: buildFrameRateOptions(originalReason),
+    originalDisabled,
+    resolutionOptions: buildResolutionOptions(originalDisabled),
+    frameRateOptions: buildFrameRateOptions(originalDisabled),
   };
 }
 
@@ -112,10 +96,10 @@ export function reconcileFormatDraft(
   const choices = describeExportChoices(clips, selectedIds);
   const resolution = isOptionSelectable(choices.resolutionOptions, draft.resolution)
     ? draft.resolution
-    : DEFAULT_RESOLUTION;
+    : FALLBACK_RESOLUTION;
   const frameRate = isOptionSelectable(choices.frameRateOptions, draft.frameRate)
     ? draft.frameRate
-    : DEFAULT_FRAME_RATE;
+    : FALLBACK_FRAME_RATE;
 
   return { resolution, frameRate };
 }

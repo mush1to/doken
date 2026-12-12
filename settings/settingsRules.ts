@@ -51,9 +51,9 @@ export const TEXT_OVERLAY_FONT_OPTIONS: readonly {
 
 export const DEFAULT_TEXT_OVERLAY_SETTINGS: TextOverlaySettings = {
   timeFont: 'rounded-mgenplus-1p-heavy',
-  timeFontSize: 48,
+  timeFontSize: 96,
   commentFont: 'FORMUDPGothic-Regular',
-  commentFontSize: 24,
+  commentFontSize: 48,
   textGap: 0,
 };
 

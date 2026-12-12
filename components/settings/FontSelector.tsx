@@ -7,15 +7,14 @@ import { SHADOW_PRESSED, SHADOW_STICKER } from '../../theme/shadows';
 import { FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
 
 type Props = {
-  label: string;
+  accessibilityName: string;
   value: TextOverlayFont;
   onChange: (font: TextOverlayFont) => void;
 };
 
-export default function FontSelector({ label, value, onChange }: Props) {
+export default function FontSelector({ accessibilityName, value, onChange }: Props) {
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
       <View style={styles.options}>
         {TEXT_OVERLAY_FONT_OPTIONS.map((option) => {
           const selected = option.key === value;
@@ -23,7 +22,7 @@ export default function FontSelector({ label, value, onChange }: Props) {
           return (
             <Pressable
               key={option.key}
-              accessibilityLabel={`${label}の書体 ${option.label}`}
+              accessibilityLabel={`${accessibilityName}の書体 ${option.label}`}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
               onPress={() => onChange(option.key)}
@@ -56,12 +55,6 @@ export default function FontSelector({ label, value, onChange }: Props) {
 const styles = StyleSheet.create({
   container: {
     paddingVertical: 10,
-  },
-  label: {
-    marginBottom: 10,
-    fontSize: 15,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_REGULAR,
   },
   options: {
     flexDirection: 'row',

@@ -52,6 +52,7 @@ export function isUsableClipFormat(
 
 export type SelectionClip = {
   id: string;
+  dayId: string;
   startedAt: number;
   durationMs: number;
   format: ClipFormat | null;
@@ -108,6 +109,10 @@ export const FRAME_RATE_OPTIONS: readonly { key: FrameRateChoice; label: string 
   { key: 'original', label: 'オリジナル' },
 ];
 
-export const DEFAULT_RESOLUTION: ResolutionChoice = '1080p';
+export const INITIAL_RESOLUTION: ResolutionChoice = 'original';
 
-export const DEFAULT_FRAME_RATE: FrameRateChoice = '30fps';
+export const INITIAL_FRAME_RATE: FrameRateChoice = 'original';
+
+export const FALLBACK_RESOLUTION: ResolutionChoice = '1080p';
+
+export const FALLBACK_FRAME_RATE: FrameRateChoice = '30fps';

@@ -1,4 +1,4 @@
-import type { ClipFormat, ExportRequest } from './exportTypes';
+import type { ExportRequest } from './exportTypes';
 import { formatDurationClock, formatFrameRate } from '../utils/format';
 
 export { formatFrameRate };
@@ -6,14 +6,6 @@ export { formatFrameRate };
 export const EXPORT_EMPTY_SELECTION_NOTICE = 'クリップを1件以上選ぶと書き出せます';
 
 export const EXPORT_EMPTY_DAY_NOTICE = 'この日の録画はありません';
-
-export function formatClipFormat(format: ClipFormat | null): string {
-  if (format === null) {
-    return '解像度・fps 不明';
-  }
-
-  return `${format.width}×${format.height} / ${formatFrameRate(format.fps)}`;
-}
 
 export function formatExportDuration(durationMs: number): string {
   return formatDurationClock(durationMs, '00:00', 'round');

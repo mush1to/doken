@@ -13,7 +13,6 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Camera from 'lucide-react-native/icons/camera';
-import Download from 'lucide-react-native/icons/download';
 import Film from 'lucide-react-native/icons/film';
 import Plus from 'lucide-react-native/icons/plus';
 import Settings from 'lucide-react-native/icons/settings';
@@ -57,9 +56,6 @@ const toLocalClock = (now: Date) => ({
   currentHour: getLocalHour(now),
 });
 
-const getDayDisplayLabel = (dayId: string, isToday: boolean) =>
-  isToday ? `${formatDayLabel(dayId)}（今日）` : formatDayLabel(dayId);
-
 const HourTile = ({
   hour,
   current,
@@ -85,19 +81,24 @@ const HeaderAction = ({
   tint,
   accessibilityLabel,
   onPress,
+  disabled = false,
 }: {
   icon: LucideIcon;
   tint: string;
   accessibilityLabel: string;
   onPress: () => void;
+  disabled?: boolean;
 }) => (
   <Pressable
     accessibilityLabel={accessibilityLabel}
     accessibilityRole="button"
+    accessibilityState={{ disabled }}
+    disabled={disabled}
     onPress={onPress}
     style={({ pressed }) => [
       styles.headerActionButton,
       { backgroundColor: tint },
+      disabled && styles.headerActionDisabled,
       pressed && styles.buttonPressed,
     ]}
   >
@@ -120,7 +121,7 @@ const DayCard = ({
   onPress: () => void;
   onDelete?: () => void;
 }) => {
-  const dateLabel = getDayDisplayLabel(day.id, isToday);
+  const dateLabel = formatDayLabel(day.id);
   const recordedHourSet = new Set(recordedHours);
 
   return (
@@ -227,6 +228,8 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const openingCameraRef = useRef(false);
   const { todayId, currentHour } = clock;
   const hasRecordings = days.some((day) => (day.summary?.recordingCount ?? 0) > 0);
+  const todayCardExists =
+    status === 'ready' && days.some((day) => day.id === todayId && day.summary !== undefined);
 
   const refresh = useCallback(async () => {
     const nextClock = toLocalClock(readLocalDate());
@@ -366,15 +369,10 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
           <Text style={styles.headerTitle}>doken</Text>
           <View style={styles.headerActions}>
             <HeaderAction
-              icon={Download}
-              tint={neo.mint}
-              accessibilityLabel="書き出しを開く"
-              onPress={() => navigation.navigate('Export')}
-            />
-            <HeaderAction
               icon={Plus}
               tint={neo.sun}
               accessibilityLabel="日付カードを追加"
+              disabled={todayCardExists}
               onPress={() => setAddDayVisible(true)}
             />
             <HeaderAction
@@ -495,6 +493,9 @@ const styles = StyleSheet.create({
     height: 3,
     marginTop: 18,
     backgroundColor: neo.ink,
+  },
+  headerActionDisabled: {
+    opacity: 0.6,
   },
   buttonPressed: {
     transform: [{ translateX: 4 }, { translateY: 4 }],
