@@ -1,0 +1,22 @@
+{
+  "name": "doken-screen-mode",
+  "version": "0.1.0",
+  "description": "Controls screen orientation and status bar visibility for the doken camera screen",
+  "homepage": "https://github.com/mush1to/doken",
+  "license": "ISC",
+  "author": "mush1to",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "peerDependencies": {
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "DokenScreenModeSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "com.doken.screenmode"
+    }
+  }
+}

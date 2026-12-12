@@ -10,6 +10,13 @@ updates:
       timezone: Asia/Tokyo
     commit-message:
       prefix: build
+    groups:
+      npm-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: github-actions
     directory: "/"
@@ -20,3 +27,7 @@ updates:
       timezone: Asia/Tokyo
     commit-message:
       prefix: ci
+    groups:
+      github-actions:
+        patterns:
+          - "*"

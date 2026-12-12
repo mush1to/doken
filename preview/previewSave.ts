@@ -1,0 +1,65 @@
+import type { Recording } from '../db/daysRepository';
+import type { SaveRecordingInput } from '../storage/recordings';
+import type { PreviewParams } from '../types/navigation';
+import { normalizeComment } from '../camera/comment';
+
+export type PreviewSaveStatus = 'idle' | 'saving' | 'saved';
+
+export type PreviewControllerDeps = {
+  save: (input: SaveRecordingInput) => Promise<Recording>;
+  onStatusChange: (status: PreviewSaveStatus) => void;
+  onFailed: (error: unknown) => void;
+  onDiscard: () => void;
+};
+
+export type PreviewController = {
+  save: (input: SaveRecordingInput) => Promise<void>;
+  discard: () => void;
+};
+
+export function buildSaveRecordingInput(
+  params: PreviewParams,
+  comment: string,
+): SaveRecordingInput {
+  return {
+    sourceUri: params.uri,
+    startedAt: params.startedAt,
+    durationMs: params.durationMs,
+    comment: normalizeComment(comment),
+  };
+}
+
+export function createPreviewController(deps: PreviewControllerDeps): PreviewController {
+  let status: PreviewSaveStatus = 'idle';
+
+  const setStatus = (next: PreviewSaveStatus) => {
+    status = next;
+    deps.onStatusChange(next);
+  };
+
+  return {
+    async save(input) {
+      if (status !== 'idle') {
+        return;
+      }
+
+      setStatus('saving');
+
+      try {
+        await deps.save(input);
+        setStatus('saved');
+      } catch (error) {
+        setStatus('idle');
+        deps.onFailed(error);
+      }
+    },
+
+    discard() {
+      if (status === 'saving') {
+        return;
+      }
+
+      deps.onDiscard();
+    },
+  };
+}
