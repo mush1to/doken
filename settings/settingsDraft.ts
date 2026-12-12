@@ -22,11 +22,11 @@ export function stepTextOverlayNumber(
 ): number {
   const { step } = TEXT_OVERLAY_NUMBER_LIMITS[field];
 
-  return clampTextOverlayNumber(field, value + step * direction);
+  return value + step * direction;
 }
 
 export function stepQuietHour(hour: number, direction: StepDirection): number {
-  return normalizeQuietHour(hour + direction);
+  return hour + direction;
 }
 
 export function formatQuietHour(hour: number): string {
