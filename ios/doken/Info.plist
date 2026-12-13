@@ -41,7 +41,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string></string>
 	<key>NSCameraUsageDescription</key>
-	<string>5秒のクリップを撮影するためにカメラを使用する</string>
+	<string>動画を撮影するためにカメラを使用する</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>クリップに音声を録音するためにマイクを使用する</string>
 	<key>RCTNewArchEnabled</key>
