@@ -10,4 +10,4 @@ appId: com.doken
     visible: '録画時間: .*|この日の録画はありません'
     timeout: 20000
 - tapOn: "戻る"
-- assertVisible: '\d{4}/\d{2}/\d{2}'
+- assertVisible: "設定を開く"
