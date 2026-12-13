@@ -83,10 +83,24 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          compile_sdk=$(sed -n 's/^doken.compileSdkVersion=//p' android/gradle.properties)
-          build_tools=$(sed -n 's/^doken.buildToolsVersion=//p' android/gradle.properties)
-          ndk=$(sed -n 's/^doken.ndkVersion=//p' android/gradle.properties)
-          sdkmanager "platforms;android-$compile_sdk" "build-tools;$build_tools" "ndk;$ndk"
+          read_property() {
+            key=$1
+            value=$(sed -n "s/^${key}=//p" android/gradle.properties)
+            if [ -z "$value" ]; then
+              echo "Missing or empty key: $key" >&2
+              return 1
+            fi
+            echo "$value"
+          }
+          compile_sdk=$(read_property doken.compileSdkVersion) || exit 1
+          build_tools=$(read_property doken.buildToolsVersion) || exit 1
+          ndk=$(read_property doken.ndkVersion) || exit 1
+          platform=$(read_property doken.sdkPlatformPackage) || exit 1
+          echo "compileSdk=$compile_sdk"
+          echo "buildTools=$build_tools"
+          echo "ndk=$ndk"
+          echo "platform=$platform"
+          sdkmanager "$platform" "build-tools;$build_tools" "ndk;$ndk"
 
       - name: Install dependencies
         run: npm ci
