@@ -2,7 +2,6 @@ import ReactNativeBlobUtil from 'react-native-blob-util';
 import type { NitroSQLiteConnection, SQLiteValue } from 'react-native-nitro-sqlite';
 import {
   RECORDINGS_DIR,
-  RECORDINGS_DIR_NAME,
   describeError,
   documentFileExists,
   ensureDirectory,
@@ -11,10 +10,12 @@ import {
 } from '../storage/files';
 import {
   RECORDING_CONTAINER_EXTENSIONS,
+  createRecordingFileName,
   getRecordingFileExtension,
   hasAllowedRecordingExtension,
   isSafeRecordingFileName,
 } from '../storage/recordingFile';
+import { createRandomSuffix } from '../utils/random';
 import {
   inspectContainerDataReferencesFrom,
   type ChunkReader,
@@ -45,7 +46,6 @@ export type ExportDokenInput = {
 
 export type ExportDokenResult = {
   recordingCount: number;
-  videoBytes: number;
 };
 
 export type ImportDokenInput = {
@@ -57,7 +57,6 @@ export type ImportDokenResult = {
   importedDays: number;
   importedRecordings: number;
   skippedRecordings: number;
-  restoredFiles: number;
 };
 
 export type DokenFileErrorReason =
@@ -102,10 +101,6 @@ export class DokenMissingVideoError extends Error {
   }
 }
 
-function createSuffix(): string {
-  return Math.random().toString(36).slice(2, 10);
-}
-
 function assertAbsolutePath(path: string, description: string): void {
   if (!path.startsWith('/')) {
     throw new Error(`${description} must be an absolute path.`);
@@ -119,15 +114,15 @@ function getParentPath(path: string): string {
 }
 
 function createExportTempPath(destinationPath: string): string {
-  return `${destinationPath}.partial-${createSuffix()}`;
+  return `${destinationPath}.partial-${createRandomSuffix()}`;
 }
 
 function createImportTempPath(): string {
-  return `${fs.dirs.CacheDir}/doken-import-${createSuffix()}.db`;
+  return `${fs.dirs.CacheDir}/doken-import-${createRandomSuffix()}.db`;
 }
 
 function createAttachAlias(prefix: string): string {
-  return `${prefix}_${createSuffix()}`;
+  return `${prefix}_${createRandomSuffix()}`;
 }
 
 function toArrayBuffer(value: Uint8Array, copyView: boolean): ArrayBuffer;
@@ -175,7 +170,7 @@ function reportProgress(callback: DokenProgressCallback | undefined, progress: n
 function createRestoredFileName(fileName: string, startedAt: number): string {
   const timestamp = Number.isFinite(startedAt) ? Math.trunc(startedAt) : Date.now();
 
-  return `${RECORDINGS_DIR_NAME}/${timestamp}-${createSuffix()}.${getRecordingFileExtension(fileName)}`;
+  return createRecordingFileName(timestamp, getRecordingFileExtension(fileName));
 }
 
 async function claimFreeFileName(
@@ -641,8 +636,6 @@ export async function exportDoken(input: ExportDokenInput): Promise<ExportDokenR
 
       reportProgress(input.onProgress, EXPORT_PREPARE_PROGRESS);
 
-      let videoBytes = 0;
-
       for (let index = 0; index < recordings.length; index += 1) {
         const recording = recordings[index];
         const bytes = await fs.readFile(resolveDocumentPath(recording.fileName), 'bytes');
@@ -652,8 +645,6 @@ export async function exportDoken(input: ExportDokenInput): Promise<ExportDokenR
           `INSERT INTO ${alias}.videos (recording_id, data, byte_length) VALUES (?, ?, ?)`,
           [recording.id, data, data.byteLength],
         );
-
-        videoBytes += data.byteLength;
 
         reportProgress(
           input.onProgress,
@@ -672,7 +663,7 @@ export async function exportDoken(input: ExportDokenInput): Promise<ExportDokenR
 
       reportProgress(input.onProgress, 1);
 
-      return { recordingCount: recordings.length, videoBytes };
+      return { recordingCount: recordings.length };
     } catch (error) {
       const cleanupFailures: string[] = [];
 
@@ -847,12 +838,7 @@ export async function importDoken(input: ImportDokenInput): Promise<ImportDokenR
           );
         }
 
-        return {
-          importedDays,
-          importedRecordings,
-          skippedRecordings,
-          restoredFiles: importedRecordings,
-        };
+        return { importedDays, importedRecordings, skippedRecordings };
       });
 
       merged = true;

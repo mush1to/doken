@@ -3,7 +3,6 @@ import { addRecording, deleteDay, deleteRecording } from '../db/daysRepository';
 import { runJob } from '../db/jobLock';
 import {
   RECORDINGS_DIR,
-  RECORDINGS_DIR_NAME,
   copyDocumentFile,
   describeError,
   documentFileExists,
@@ -11,6 +10,7 @@ import {
   removeFileIfPresent,
   resolveDocumentPath,
 } from './files';
+import { createRecordingFileName, getRecordingFileExtension } from './recordingFile';
 
 export type SaveRecordingInput = {
   sourceUri: string;
@@ -25,24 +25,15 @@ const SOURCE_EXTENSION_PATTERN = /^[a-z0-9]+$/;
 
 const pendingSaves = new Map<string, Promise<Recording>>();
 
+type FileRemovalFailure = {
+  fileName: string;
+  error: unknown;
+};
+
 function getSourceExtension(sourceUri: string): string {
-  const withoutQuery = sourceUri.split(/[?#]/)[0];
-  const lastSegment = withoutQuery.slice(withoutQuery.lastIndexOf('/') + 1);
-  const dotIndex = lastSegment.lastIndexOf('.');
-
-  if (dotIndex <= 0) {
-    return DEFAULT_EXTENSION;
-  }
-
-  const extension = lastSegment.slice(dotIndex + 1).toLowerCase();
+  const extension = getRecordingFileExtension(sourceUri.split(/[?#]/)[0]);
 
   return SOURCE_EXTENSION_PATTERN.test(extension) ? extension : DEFAULT_EXTENSION;
-}
-
-function createRecordingFileName(startedAt: number, sourceUri: string): string {
-  const random = Math.random().toString(36).slice(2, 10);
-
-  return `${RECORDINGS_DIR_NAME}/${startedAt}-${random}.${getSourceExtension(sourceUri)}`;
 }
 
 async function failWithCleanup(error: unknown, absolutePath: string): Promise<never> {
@@ -58,19 +49,40 @@ async function failWithCleanup(error: unknown, absolutePath: string): Promise<ne
   throw error;
 }
 
+async function removeRowsOrThrow<Result>(
+  removeRows: () => Promise<Result>,
+  createError: (cause: unknown) => Error,
+): Promise<Result> {
+  try {
+    return await removeRows();
+  } catch (error) {
+    throw createError(error);
+  }
+}
+
+async function removeFiles(fileNames: readonly string[]): Promise<FileRemovalFailure[]> {
+  const failures: FileRemovalFailure[] = [];
+
+  for (const fileName of fileNames) {
+    try {
+      await removeFileIfPresent(resolveDocumentPath(fileName));
+    } catch (error) {
+      failures.push({ fileName, error });
+    }
+  }
+
+  return failures;
+}
+
 export async function saveRecording(input: SaveRecordingInput): Promise<Recording> {
-  const fileName = createRecordingFileName(input.startedAt, input.sourceUri);
+  const fileName = createRecordingFileName(input.startedAt, getSourceExtension(input.sourceUri));
   const absolutePath = resolveDocumentPath(fileName);
 
   await ensureDirectory(RECORDINGS_DIR);
 
   try {
     await copyDocumentFile(input.sourceUri, absolutePath);
-  } catch (error) {
-    return failWithCleanup(error, absolutePath);
-  }
 
-  try {
     return await addRecording({
       startedAt: input.startedAt,
       durationMs: input.durationMs,
@@ -90,17 +102,14 @@ export function saveRecordingOnce(input: SaveRecordingInput): Promise<Recording>
     return pending;
   }
 
+  const clearPendingSave = () => {
+    pendingSaves.delete(input.sourceUri);
+  };
+
   const task = runJob(() => saveRecording(input));
   pendingSaves.set(input.sourceUri, task);
 
-  void task.then(
-    () => {
-      pendingSaves.delete(input.sourceUri);
-    },
-    () => {
-      pendingSaves.delete(input.sourceUri);
-    },
-  );
+  void task.then(clearPendingSave, clearPendingSave);
 
   return task;
 }
@@ -134,29 +143,29 @@ export class RecordingRemovalError extends RemovalError {
 }
 
 export async function removeRecording(dayId: string, recordingId: string): Promise<void> {
-  let fileName: string | null;
-
-  try {
-    fileName = await deleteRecording(dayId, recordingId);
-  } catch (error) {
-    throw new RecordingRemovalError(
+  const createRowsError = (cause: unknown) =>
+    new RecordingRemovalError(
       'rows',
-      `The recording ${recordingId} could not be deleted: ${describeError(error)}`,
-      { cause: error },
+      `The recording ${recordingId} could not be deleted: ${describeError(cause)}`,
+      { cause },
     );
-  }
+
+  const fileName = await removeRowsOrThrow(
+    () => deleteRecording(dayId, recordingId),
+    createRowsError,
+  );
 
   if (fileName === null) {
     return;
   }
 
-  try {
-    await removeFileIfPresent(resolveDocumentPath(fileName));
-  } catch (error) {
+  const [failure] = await removeFiles([fileName]);
+
+  if (failure !== undefined) {
     throw new RecordingRemovalError(
       'files',
-      `The recording row was deleted, but the file ${fileName} could not be removed: ${describeError(error)}`,
-      { cause: error },
+      `The recording row was deleted, but the file ${failure.fileName} could not be removed: ${describeError(failure.error)}`,
+      { cause: failure.error },
     );
   }
 }
@@ -170,32 +179,19 @@ export class DayRemovalError extends RemovalError {
 }
 
 export async function removeDay(dayId: string): Promise<void> {
-  let fileNames: string[];
+  const createRowsError = (cause: unknown) =>
+    new DayRemovalError('rows', `The day ${dayId} could not be deleted: ${describeError(cause)}`, {
+      cause,
+    });
 
-  try {
-    fileNames = await deleteDay(dayId);
-  } catch (error) {
-    throw new DayRemovalError(
-      'rows',
-      `The day ${dayId} could not be deleted: ${describeError(error)}`,
-      { cause: error },
-    );
-  }
+  const fileNames = await removeRowsOrThrow(() => deleteDay(dayId), createRowsError);
 
-  const remainingFileNames: string[] = [];
+  const failures = await removeFiles(fileNames);
 
-  for (const fileName of fileNames) {
-    try {
-      await removeFileIfPresent(resolveDocumentPath(fileName));
-    } catch (error) {
-      remainingFileNames.push(`${fileName} (${describeError(error)})`);
-    }
-  }
-
-  if (remainingFileNames.length > 0) {
+  if (failures.length > 0) {
     throw new DayRemovalError(
       'files',
-      `The day rows were deleted, but these files could not be removed: ${remainingFileNames.join('; ')}`,
+      `The day rows were deleted, but these files could not be removed: ${failures.map((failure) => `${failure.fileName} (${describeError(failure.error)})`).join('; ')}`,
     );
   }
 }

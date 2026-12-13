@@ -187,7 +187,6 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const openingDayRef = useRef(false);
   const { todayId, currentHour } = clock;
   const hasRecordings = days.some((day) => (day.summary?.recordingCount ?? 0) > 0);
-  const todayCardExists = status === 'ready' && days.some((day) => day.id === todayId);
 
   const refresh = useCallback(async () => {
     const nextClock = toLocalClock(readLocalDate());
@@ -339,7 +338,7 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
               icon={Plus}
               tint={neo.sun}
               accessibilityLabel="日付カードを追加"
-              disabled={todayCardExists}
+              disabled={status === 'ready'}
               onPress={() => setAddDayVisible(true)}
             />
             <HeaderAction

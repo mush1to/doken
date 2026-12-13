@@ -1,4 +1,5 @@
-import { RECORDINGS_DIR, RECORDINGS_DIR_NAME, resolveDocumentPath } from './files';
+import { createRandomSuffix } from '../utils/random';
+import { RECORDINGS_DIR_NAME, resolveDocumentPath } from './files';
 
 export const RECORDING_CONTAINER_EXTENSIONS = ['mp4', 'm4v', 'mov', '3gp'] as const;
 
@@ -30,6 +31,10 @@ function isBasicSegment(segment: string): boolean {
   return segment.length > 0 && segment !== '.' && segment !== '..';
 }
 
+function isInsideRecordingDirectory(segments: readonly string[]): boolean {
+  return segments.length >= 2 && segments[0] === RECORDINGS_DIR_NAME;
+}
+
 function isPlaybackSegment(segment: string): boolean {
   if (!isBasicSegment(segment) || segment.includes('\\') || hasControlCharacter(segment)) {
     return false;
@@ -42,6 +47,10 @@ function isPlaybackSegment(segment: string): boolean {
   }
 
   return !decoded.includes('/') && !decoded.includes('\\') && !hasControlCharacter(decoded);
+}
+
+export function createRecordingFileName(startedAt: number, extension: string): string {
+  return `${RECORDINGS_DIR_NAME}/${startedAt}-${createRandomSuffix()}.${extension}`;
 }
 
 export function getRecordingFileExtension(fileName: string): string {
@@ -64,21 +73,13 @@ export function hasAllowedRecordingExtension(fileName: string): boolean {
 export function isSafeRecordingFileName(fileName: string): boolean {
   const segments = fileName.split('/');
 
-  if (segments.length < 2 || segments[0] !== RECORDINGS_DIR_NAME) {
-    return false;
-  }
-
-  return segments.every(isBasicSegment);
+  return isInsideRecordingDirectory(segments) && segments.every(isBasicSegment);
 }
 
 export function resolveRecordingSource(fileName: string): RecordingSource {
   const segments = fileName.split('/');
 
-  if (
-    segments.length < 2 ||
-    segments[0] !== RECORDINGS_DIR_NAME ||
-    !segments.every(isPlaybackSegment)
-  ) {
+  if (!isInsideRecordingDirectory(segments) || !segments.every(isPlaybackSegment)) {
     return { ok: false, reason: 'unsafe-path' };
   }
 
@@ -87,10 +88,6 @@ export function resolveRecordingSource(fileName: string): RecordingSource {
   }
 
   const absolutePath = resolveDocumentPath(...segments);
-
-  if (!absolutePath.startsWith(`${RECORDINGS_DIR}/`)) {
-    return { ok: false, reason: 'unsafe-path' };
-  }
 
   return { ok: true, uri: `file://${absolutePath.split('/').map(encodeURIComponent).join('/')}` };
 }

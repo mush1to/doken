@@ -4,8 +4,6 @@ import {
   DEFAULT_TEXT_OVERLAY_SETTINGS,
   normalizeNotificationSettings,
   normalizeTextOverlaySettings,
-  type NotificationSettingsInput,
-  type TextOverlaySettingsInput,
 } from '../settings/settingsRules';
 import type { AppSettings, NotificationSettings, TextOverlaySettings } from '../types/settings';
 
@@ -13,20 +11,37 @@ export { isTextOverlayFont } from '../settings/settingsRules';
 
 const SETTINGS_STORAGE_ID = 'doken.settings';
 
-const TEXT_OVERLAY_SETTING_KEYS = {
-  timeFont: 'textOverlay.timeFont',
-  timeFontSize: 'textOverlay.timeFontSize',
-  commentFont: 'textOverlay.commentFont',
-  commentFontSize: 'textOverlay.commentFontSize',
-  textGap: 'textOverlay.textGap',
-} as const;
+type SettingKind = 'boolean' | 'number' | 'string';
 
-const NOTIFICATION_SETTING_KEYS = {
-  hourlyEnabled: 'notification.hourlyEnabled',
-  quietHoursEnabled: 'notification.quietHoursEnabled',
-  quietHoursStartHour: 'notification.quietHoursStartHour',
-  quietHoursEndHour: 'notification.quietHoursEndHour',
-} as const;
+type SettingKindOf<Value> = Value extends boolean
+  ? 'boolean'
+  : Value extends number
+    ? 'number'
+    : 'string';
+
+type SettingField<Value> = {
+  readonly key: string;
+  readonly kind: SettingKindOf<Value>;
+};
+
+type SettingFields<Settings> = {
+  readonly [K in keyof Settings]: SettingField<Settings[K]>;
+};
+
+const TEXT_OVERLAY_SETTING_FIELDS: SettingFields<TextOverlaySettings> = {
+  timeFont: { key: 'textOverlay.timeFont', kind: 'string' },
+  timeFontSize: { key: 'textOverlay.timeFontSize', kind: 'number' },
+  commentFont: { key: 'textOverlay.commentFont', kind: 'string' },
+  commentFontSize: { key: 'textOverlay.commentFontSize', kind: 'number' },
+  textGap: { key: 'textOverlay.textGap', kind: 'number' },
+};
+
+const NOTIFICATION_SETTING_FIELDS: SettingFields<NotificationSettings> = {
+  hourlyEnabled: { key: 'notification.hourlyEnabled', kind: 'boolean' },
+  quietHoursEnabled: { key: 'notification.quietHoursEnabled', kind: 'boolean' },
+  quietHoursStartHour: { key: 'notification.quietHoursStartHour', kind: 'number' },
+  quietHoursEndHour: { key: 'notification.quietHoursEndHour', kind: 'number' },
+};
 
 let settingsStorage: MMKV | undefined;
 
@@ -36,74 +51,77 @@ export function getSettingsStorage(): MMKV {
   return settingsStorage;
 }
 
-export function getStringSetting(key: string): string | undefined {
-  return getSettingsStorage().getString(key);
+function writeSettingValue(key: string, value: string | number | boolean): void {
+  getSettingsStorage().set(key, value);
 }
 
 export function setStringSetting(key: string, value: string): void {
-  getSettingsStorage().set(key, value);
+  writeSettingValue(key, value);
+}
+
+export function setBooleanSetting(key: string, value: boolean): void {
+  writeSettingValue(key, value);
+}
+
+export function setNumberSetting(key: string, value: number): void {
+  writeSettingValue(key, value);
+}
+
+export function getStringSetting(key: string): string | undefined {
+  return getSettingsStorage().getString(key);
 }
 
 export function getBooleanSetting(key: string): boolean | undefined {
   return getSettingsStorage().getBoolean(key);
 }
 
-export function setBooleanSetting(key: string, value: boolean): void {
-  getSettingsStorage().set(key, value);
-}
-
 export function getNumberSetting(key: string): number | undefined {
   return getSettingsStorage().getNumber(key);
 }
 
-export function setNumberSetting(key: string, value: number): void {
-  getSettingsStorage().set(key, value);
+function readSettingValue(key: string, kind: SettingKind): string | number | boolean | undefined {
+  if (kind === 'boolean') {
+    return getBooleanSetting(key);
+  }
+
+  if (kind === 'number') {
+    return getNumberSetting(key);
+  }
+
+  return getStringSetting(key);
 }
 
-function readTextOverlaySettingsInput(): TextOverlaySettingsInput {
-  return {
-    timeFont: getStringSetting(TEXT_OVERLAY_SETTING_KEYS.timeFont),
-    timeFontSize: getNumberSetting(TEXT_OVERLAY_SETTING_KEYS.timeFontSize),
-    commentFont: getStringSetting(TEXT_OVERLAY_SETTING_KEYS.commentFont),
-    commentFontSize: getNumberSetting(TEXT_OVERLAY_SETTING_KEYS.commentFontSize),
-    textGap: getNumberSetting(TEXT_OVERLAY_SETTING_KEYS.textGap),
-  };
+function readSettingsInput<Settings>(fields: SettingFields<Settings>): {
+  [K in keyof Settings]: Settings[K] | undefined;
+} {
+  const input: Record<string, string | number | boolean | undefined> = {};
+
+  for (const name of Object.keys(fields) as Extract<keyof Settings, string>[]) {
+    input[name] = readSettingValue(fields[name].key, fields[name].kind);
+  }
+
+  return input as { [K in keyof Settings]: Settings[K] | undefined };
 }
 
-function readNotificationSettingsInput(): NotificationSettingsInput {
-  return {
-    hourlyEnabled: getBooleanSetting(NOTIFICATION_SETTING_KEYS.hourlyEnabled),
-    quietHoursEnabled: getBooleanSetting(NOTIFICATION_SETTING_KEYS.quietHoursEnabled),
-    quietHoursStartHour: getNumberSetting(NOTIFICATION_SETTING_KEYS.quietHoursStartHour),
-    quietHoursEndHour: getNumberSetting(NOTIFICATION_SETTING_KEYS.quietHoursEndHour),
-  };
-}
-
-function writeTextOverlaySettings(settings: TextOverlaySettings): void {
-  setStringSetting(TEXT_OVERLAY_SETTING_KEYS.timeFont, settings.timeFont);
-  setNumberSetting(TEXT_OVERLAY_SETTING_KEYS.timeFontSize, settings.timeFontSize);
-  setStringSetting(TEXT_OVERLAY_SETTING_KEYS.commentFont, settings.commentFont);
-  setNumberSetting(TEXT_OVERLAY_SETTING_KEYS.commentFontSize, settings.commentFontSize);
-  setNumberSetting(TEXT_OVERLAY_SETTING_KEYS.textGap, settings.textGap);
-}
-
-function writeNotificationSettings(settings: NotificationSettings): void {
-  setBooleanSetting(NOTIFICATION_SETTING_KEYS.hourlyEnabled, settings.hourlyEnabled);
-  setBooleanSetting(NOTIFICATION_SETTING_KEYS.quietHoursEnabled, settings.quietHoursEnabled);
-  setNumberSetting(NOTIFICATION_SETTING_KEYS.quietHoursStartHour, settings.quietHoursStartHour);
-  setNumberSetting(NOTIFICATION_SETTING_KEYS.quietHoursEndHour, settings.quietHoursEndHour);
+function writeSettings<Settings extends Record<keyof Settings, string | number | boolean>>(
+  fields: SettingFields<Settings>,
+  settings: Settings,
+): void {
+  for (const name of Object.keys(fields) as Extract<keyof Settings, string>[]) {
+    writeSettingValue(fields[name].key, settings[name]);
+  }
 }
 
 export function getTextOverlaySettings(): TextOverlaySettings {
   return normalizeTextOverlaySettings(
-    readTextOverlaySettingsInput(),
+    readSettingsInput(TEXT_OVERLAY_SETTING_FIELDS),
     DEFAULT_TEXT_OVERLAY_SETTINGS,
   );
 }
 
 export function getNotificationSettings(): NotificationSettings {
   return normalizeNotificationSettings(
-    readNotificationSettingsInput(),
+    readSettingsInput(NOTIFICATION_SETTING_FIELDS),
     DEFAULT_NOTIFICATION_SETTINGS,
   );
 }
@@ -116,14 +134,19 @@ export function getAppSettings(): AppSettings {
 }
 
 export function setNotificationSettings(settings: NotificationSettings): void {
-  writeNotificationSettings(normalizeNotificationSettings(settings, DEFAULT_NOTIFICATION_SETTINGS));
+  writeSettings(
+    NOTIFICATION_SETTING_FIELDS,
+    normalizeNotificationSettings(settings, DEFAULT_NOTIFICATION_SETTINGS),
+  );
 }
 
 export function setAppSettings(settings: AppSettings): void {
-  writeTextOverlaySettings(
+  writeSettings(
+    TEXT_OVERLAY_SETTING_FIELDS,
     normalizeTextOverlaySettings(settings.textOverlay, DEFAULT_TEXT_OVERLAY_SETTINGS),
   );
-  writeNotificationSettings(
+  writeSettings(
+    NOTIFICATION_SETTING_FIELDS,
     normalizeNotificationSettings(settings.notifications, DEFAULT_NOTIFICATION_SETTINGS),
   );
 }

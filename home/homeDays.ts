@@ -8,7 +8,6 @@ export type HomeDay = {
 };
 
 export type HomeDayData = {
-  summaries: DaySummary[];
   days: HomeDay[];
   recordedHours: number[];
 };
@@ -46,7 +45,6 @@ export async function loadHomeDays(todayId: string): Promise<HomeDayData> {
   const [summaries, todayRecordings] = await Promise.all([listDays(), listRecordings(todayId)]);
 
   return {
-    summaries,
     days: buildHomeDays(summaries, todayId),
     recordedHours: collectRecordedHours(todayRecordings),
   };

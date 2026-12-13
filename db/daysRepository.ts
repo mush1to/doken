@@ -1,3 +1,4 @@
+import { createRandomSuffix } from '../utils/random';
 import type { QueryRow } from './sqliteRows';
 import { RECORDING_COLUMNS, readNumber, readString } from './sqliteRows';
 import { getDatabase } from './database';
@@ -6,7 +7,6 @@ import { assertNoJobRunning } from './jobLock';
 
 export type DaySummary = {
   id: string;
-  createdAt: number;
   recordingCount: number;
   totalDurationMs: number;
 };
@@ -20,8 +20,6 @@ export type Recording = {
   comment: string;
   fileName: string;
   isMuted: boolean;
-  createdAt: number;
-  updatedAt: number;
 };
 
 export type NewRecordingInput = {
@@ -37,9 +35,7 @@ let recordingSequence = 0;
 function createRecordingId(startedAt: number): string {
   recordingSequence += 1;
 
-  const random = Math.random().toString(36).slice(2, 10);
-
-  return `rec_${startedAt.toString(36)}_${recordingSequence.toString(36)}_${random}`;
+  return `rec_${startedAt.toString(36)}_${recordingSequence.toString(36)}_${createRandomSuffix()}`;
 }
 
 function normalizeStartedAt(startedAt: number): number {
@@ -77,7 +73,6 @@ function normalizeFileName(fileName: string): string {
 function mapDaySummaryRow(row: QueryRow): DaySummary {
   return {
     id: readString(row, 'id'),
-    createdAt: readNumber(row, 'created_at'),
     recordingCount: readNumber(row, 'recording_count'),
     totalDurationMs: readNumber(row, 'total_duration_ms'),
   };
@@ -93,8 +88,6 @@ function mapRecordingRow(row: QueryRow): Recording {
     comment: readString(row, 'comment'),
     fileName: readString(row, 'file_name'),
     isMuted: readNumber(row, 'is_muted') === 1,
-    createdAt: readNumber(row, 'created_at'),
-    updatedAt: readNumber(row, 'updated_at'),
   };
 }
 
@@ -168,8 +161,6 @@ export async function addRecording(input: NewRecordingInput): Promise<Recording>
     comment,
     fileName,
     isMuted,
-    createdAt: now,
-    updatedAt: now,
   };
 }
 

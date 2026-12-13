@@ -81,12 +81,6 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
   }, [navigation, saveStatus]);
 
   useEffect(() => {
-    if (params.uri.length === 0) {
-      setSourceState('missing');
-
-      return undefined;
-    }
-
     let active = true;
 
     void recordingSourceExists(params.uri).then(

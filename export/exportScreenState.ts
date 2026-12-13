@@ -20,7 +20,6 @@ import {
   isAllSelected,
   normalizeClips,
   normalizeSelectedIds,
-  resolveSelectedClips,
   selectAllClips,
   toggleClipSelection,
 } from './exportSelection';
@@ -144,10 +143,6 @@ export function readEffectiveFormat(state: ExportScreenState): ExportFormatDraft
 
 export function readChoiceState(state: ExportScreenState): ExportChoiceState {
   return describeExportChoices(state.clips, state.selectedIds);
-}
-
-export function readSelectedClips(state: ExportScreenState): SelectionClip[] {
-  return resolveSelectedClips(state.clips, state.selectedIds);
 }
 
 export function readExportRequest(state: ExportScreenState): ExportRequest | null {
