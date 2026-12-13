@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
 import type { CameraRef, CameraSessionConfig } from 'react-native-vision-camera';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -65,8 +64,7 @@ const RECORD_BUTTON_SIZE = 84;
 const SQUARE_BUTTON_SIZE = 44;
 const CONTROL_GAP = 10;
 const TOP_AREA_PADDING_TOP = 12;
-const COMMENT_MARGIN_RIGHT = 20;
-const COMMENT_EDGE_OFFSET = CONTROLS_EDGE_OFFSET + COMMENT_MARGIN_RIGHT;
+const COMMENT_MARGIN_RIGHT = (RECORD_BUTTON_SIZE - SQUARE_BUTTON_SIZE) / 2;
 const RAIL_EDGE_OFFSET = CONTROLS_EDGE_OFFSET + RECORD_BUTTON_SIZE + 12;
 
 const SquareButton = ({
@@ -74,14 +72,12 @@ const SquareButton = ({
   onPress,
   disabled = false,
   active = false,
-  style,
   children,
 }: {
   accessibilityLabel: string;
   onPress: () => void;
   disabled?: boolean;
   active?: boolean;
-  style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) => (
   <Pressable
@@ -95,7 +91,6 @@ const SquareButton = ({
       active && styles.squareButtonActive,
       disabled && styles.squareButtonDisabled,
       pressed && styles.squareButtonPressed,
-      style,
     ]}
   >
     {children}
@@ -124,6 +119,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   const sessionFpsRef = useRef<number | undefined>(undefined);
   const recordingClockRef = useRef(clock);
   const recordingTextOverlaySettingsRef = useRef<TextOverlaySettings | null>(null);
+  const unlimitedAtStartRef = useRef(false);
   const sessionReadyRef = useRef(false);
   const cameraRef = useRef<CameraRef>(null);
 
@@ -257,7 +253,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     setErrorMessage('録画に失敗しました');
   }, []);
 
-  const { isRecording, elapsedMs, start, stop } = useVideoRecorder({
+  const { isRecording, isStarting, elapsedMs, start, stop } = useVideoRecorder({
     videoOutput,
     canRecord,
     isFocused,
@@ -313,8 +309,9 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     recordingClockRef.current = formatClock(new Date());
     recordingTextOverlaySettingsRef.current = getTextOverlaySettings();
     setErrorMessage(null);
+    unlimitedAtStartRef.current = unlimitedRecording;
 
-    if (unlimitedRecording) {
+    if (unlimitedAtStartRef.current) {
       void start();
     } else {
       void start(RECORDING_MAX_DURATION_SECONDS);
@@ -406,6 +403,8 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     );
   }
 
+  const recordingBusy = isRecording || isStarting;
+  const displayUnlimited = recordingBusy ? unlimitedAtStartRef.current : unlimitedRecording;
   const overlayTime = isRecording ? recordingClockRef.current : clock;
   const recordingTextOverlaySettings = recordingTextOverlaySettingsRef.current;
   const overlaySettings =
@@ -469,8 +468,8 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
           },
         ]}
       >
-        <View style={styles.topRow}>
-          <View style={styles.topLeft}>
+        <View pointerEvents="box-none" style={styles.topRow}>
+          <View pointerEvents="box-none" style={styles.topLeft}>
             <SquareButton
               accessibilityLabel="撮影画面を閉じる"
               onPress={handleClose}
@@ -478,49 +477,36 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
             >
               <X size={24} color={neo.ink} />
             </SquareButton>
+            <View pointerEvents="none" style={styles.timerChip}>
+              {isRecording ? <View style={styles.recordingDot} /> : null}
+              <Text style={styles.timerText}>
+                {formatRecordingTimer(elapsedMs, displayUnlimited)}
+              </Text>
+            </View>
           </View>
-          <SquareButton
-            accessibilityLabel="コメントを入力"
-            onPress={handleOpenComment}
-            disabled={!canRecord}
-            style={styles.commentButton}
-          >
-            <MessageSquare size={24} color={neo.ink} />
-          </SquareButton>
+          <View pointerEvents="box-none" style={styles.topRight}>
+            <SquareButton
+              accessibilityLabel="コメントを入力"
+              onPress={handleOpenComment}
+              disabled={!canRecord}
+            >
+              <MessageSquare size={24} color={neo.ink} />
+            </SquareButton>
+            <SquareButton
+              accessibilityLabel={`無制限録画 ${unlimitedRecording ? 'オン' : 'オフ'}`}
+              onPress={handleToggleUnlimited}
+              disabled={recordingBusy}
+              active={unlimitedRecording}
+            >
+              <Text style={styles.controlText}>
+                {unlimitedRecording ? '∞' : `${RECORDING_MAX_DURATION_SECONDS}s`}
+              </Text>
+            </SquareButton>
+          </View>
         </View>
       </View>
       <View
-        pointerEvents="none"
-        style={[
-          styles.timerChip,
-          styles.timerChipBelow,
-          {
-            top: insets.top + TOP_AREA_PADDING_TOP + SQUARE_BUTTON_SIZE + CONTROL_GAP,
-            left: insets.left + CONTROLS_EDGE_OFFSET,
-          },
-        ]}
-      >
-        {isRecording ? <View style={styles.recordingDot} /> : null}
-        <Text style={styles.timerText}>
-          {formatRecordingTimer(elapsedMs, unlimitedRecording)}
-        </Text>
-      </View>
-      <SquareButton
-        accessibilityLabel={`無制限録画 ${unlimitedRecording ? 'オン' : 'オフ'}`}
-        onPress={handleToggleUnlimited}
-        disabled={isRecording}
-        active={unlimitedRecording}
-        style={[
-          styles.unlimitedButton,
-          {
-            top: insets.top + TOP_AREA_PADDING_TOP + SQUARE_BUTTON_SIZE + CONTROL_GAP,
-            right: insets.right + COMMENT_EDGE_OFFSET,
-          },
-        ]}
-      >
-        <Text style={styles.controlText}>{unlimitedRecording ? '∞' : '5s'}</Text>
-      </SquareButton>
-      <View
+        pointerEvents="box-none"
         style={[
           styles.rail,
           {
@@ -641,14 +627,18 @@ const styles = StyleSheet.create({
   },
   topRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
   },
   topLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: CONTROL_GAP,
     flexShrink: 1,
+  },
+  topRight: {
+    alignItems: 'center',
+    gap: CONTROL_GAP,
+    marginRight: COMMENT_MARGIN_RIGHT,
   },
   rail: {
     position: 'absolute',
@@ -674,12 +664,6 @@ const styles = StyleSheet.create({
   },
   squareButtonPressed: {
     opacity: 0.6,
-  },
-  commentButton: {
-    marginRight: COMMENT_MARGIN_RIGHT,
-  },
-  unlimitedButton: {
-    position: 'absolute',
   },
   controlText: {
     fontSize: 15,
@@ -708,9 +692,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  timerChipBelow: {
-    position: 'absolute',
   },
   timerChip: {
     flexDirection: 'row',

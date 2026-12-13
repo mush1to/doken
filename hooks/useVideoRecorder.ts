@@ -28,6 +28,7 @@ export function useVideoRecorder({
   onError,
 }: Params) {
   const [isRecording, setIsRecording] = useState(false);
+  const [isStarting, setIsStarting] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
 
   const mountedRef = useRef(true);
@@ -150,6 +151,7 @@ export function useVideoRecorder({
     }
 
     startingRef.current = true;
+    setIsStarting(true);
 
     try {
       const recorder = await videoOutput.createRecorder(
@@ -198,6 +200,7 @@ export function useVideoRecorder({
       onErrorRef.current();
     } finally {
       startingRef.current = false;
+      setIsStarting(false);
     }
   }, [canRecord, canStartRecording, cancelRecorder, finish, reset, videoOutput]);
 
@@ -230,5 +233,5 @@ export function useVideoRecorder({
     };
   }, [stop]);
 
-  return { isRecording, elapsedMs, start, stop };
+  return { isRecording, isStarting, elapsedMs, start, stop };
 }
