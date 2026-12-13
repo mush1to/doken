@@ -291,7 +291,7 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" />
-      <HeaderBar title="設定" onBack={() => navigation.goBack()} />
+      <HeaderBar variant="page" title="設定" onBack={() => navigation.goBack()} />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}
         showsVerticalScrollIndicator={false}
