@@ -34,6 +34,7 @@ import {
   type PreviewSaveStatus,
 } from '../preview/previewSave';
 import { recordingSourceExists, saveRecordingOnce } from '../storage/recordings';
+import { removeFileQuietly } from '../storage/files';
 import { useMeasuredSize } from '../hooks/useMeasuredSize';
 import { getTextOverlaySettings } from '../storage/settings';
 import { neo } from '../theme/colors';
@@ -61,6 +62,7 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
   if (controllerRef.current === null) {
     controllerRef.current = createPreviewController({
       save: saveRecordingOnce,
+      removeSource: removeFileQuietly,
       onStatusChange: setSaveStatus,
       onFailed: () => {
         Alert.alert('保存できませんでした', 'もう一度保存するか、破棄して撮り直してください。');
@@ -111,8 +113,8 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
   }, [controller, params]);
 
   const handleDiscard = useCallback(() => {
-    controller.discard();
-  }, [controller]);
+    controller.discard(params.uri);
+  }, [controller, params.uri]);
 
   const handleLoadStart = useCallback(() => {
     setPlaybackState('loading');

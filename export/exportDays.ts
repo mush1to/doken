@@ -15,6 +15,25 @@ const DAY_ID_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 const LOCAL_NOON_HOUR = 12;
 
+export function assertDayId(dayId: string): void {
+  const match = DAY_ID_PATTERN.exec(dayId);
+
+  if (match === null) {
+    throw new Error(`Invalid day id: ${dayId}`);
+  }
+
+  const [, year, month, day] = match;
+  const date = new Date(Number(year), Number(month) - 1, Number(day), LOCAL_NOON_HOUR);
+
+  if (
+    date.getFullYear() !== Number(year) ||
+    date.getMonth() !== Number(month) - 1 ||
+    date.getDate() !== Number(day)
+  ) {
+    throw new Error(`Invalid day id: ${dayId}`);
+  }
+}
+
 function shiftDayId(dayId: string, offsetDays: number): string {
   const match = DAY_ID_PATTERN.exec(dayId);
 

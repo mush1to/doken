@@ -1,4 +1,5 @@
 import type { NitroSQLiteConnection, Transaction } from 'react-native-nitro-sqlite';
+import { readNumber } from './sqliteRows';
 
 type Migration = (transaction: Transaction) => void;
 
@@ -33,11 +34,19 @@ const MIGRATIONS: readonly Migration[] = [
 function readUserVersion(connection: NitroSQLiteConnection): number {
   const [row] = connection.execute('PRAGMA user_version').results;
 
-  return typeof row?.user_version === 'number' ? row.user_version : 0;
+  return readNumber(row, 'user_version');
 }
 
 export async function applyMigrations(connection: NitroSQLiteConnection): Promise<void> {
   const appliedVersion = readUserVersion(connection);
+
+  if (
+    !Number.isInteger(appliedVersion) ||
+    appliedVersion < 0 ||
+    appliedVersion > MIGRATIONS.length
+  ) {
+    throw new Error(`Unsupported database version: ${appliedVersion}`);
+  }
 
   for (let version = appliedVersion; version < MIGRATIONS.length; version += 1) {
     await connection.transaction(async (transaction) => {

@@ -7,6 +7,7 @@ export type PreviewSaveStatus = 'idle' | 'saving' | 'saved';
 
 type PreviewControllerDeps = {
   save: (input: SaveRecordingInput) => Promise<Recording>;
+  removeSource: (sourceUri: string) => Promise<void>;
   onStatusChange: (status: PreviewSaveStatus) => void;
   onFailed: (error: unknown) => void;
   onDiscard: () => void;
@@ -14,7 +15,7 @@ type PreviewControllerDeps = {
 
 export type PreviewController = {
   save: (input: SaveRecordingInput) => Promise<void>;
-  discard: () => void;
+  discard: (sourceUri: string) => void;
 };
 
 export function buildSaveRecordingInput(
@@ -31,6 +32,7 @@ export function buildSaveRecordingInput(
 
 export function createPreviewController(deps: PreviewControllerDeps): PreviewController {
   let status: PreviewSaveStatus = 'idle';
+  let discarded = false;
 
   const setStatus = (next: PreviewSaveStatus) => {
     status = next;
@@ -54,9 +56,15 @@ export function createPreviewController(deps: PreviewControllerDeps): PreviewCon
       }
     },
 
-    discard() {
-      if (status === 'saving') {
+    discard(sourceUri) {
+      if (status === 'saving' || discarded) {
         return;
+      }
+
+      discarded = true;
+
+      if (status !== 'saved') {
+        void deps.removeSource(sourceUri).catch(() => undefined);
       }
 
       deps.onDiscard();

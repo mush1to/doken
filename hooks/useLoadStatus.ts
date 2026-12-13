@@ -43,7 +43,10 @@ export function useLoadStatus(): {
     }
   }, []);
 
-  const markError = useCallback(() => setStatus('error'), []);
+  const markError = useCallback(() => {
+    requestRef.current += 1;
+    setStatus('error');
+  }, []);
 
   return { status, runLoad, markError };
 }
