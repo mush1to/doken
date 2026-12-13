@@ -79,6 +79,8 @@ export default function PreviewPlayer({ clip, settings, onClose }: Props) {
       setAppActive(state === 'active');
     });
 
+    setAppActive(AppState.currentState === 'active');
+
     return () => subscription.remove();
   }, []);
 
