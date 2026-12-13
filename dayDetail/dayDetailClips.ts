@@ -16,17 +16,17 @@ export type PlaybackNotice = {
 
 export const PLAYBACK_FAILURE_NOTICE: PlaybackNotice = {
   title: '動画を再生できません',
-  body: '録画ファイルが見つからないか、再生できない形式です。一覧の削除から片付けてください。',
+  body: '録画ファイルが見つからないか、再生できない形式です。',
 };
 
 const PLAYBACK_REJECTION_NOTICES: Record<RecordingSourceRejection, PlaybackNotice> = {
   'unsafe-path': {
     title: '動画を再生できません',
-    body: '録画ファイルの保存場所を確認できないため再生できません。一覧の削除から片付けてください。',
+    body: '録画ファイルの保存場所を確認できないため再生できません。',
   },
   'unsupported-format': {
     title: '動画を再生できません',
-    body: 'このアプリが対応していない形式のため再生できません。一覧の削除から片付けてください。',
+    body: 'このアプリが対応していない形式のため再生できません。',
   },
 };
 

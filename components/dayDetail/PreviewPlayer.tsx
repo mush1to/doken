@@ -2,8 +2,8 @@ import type { LayoutChangeEvent } from 'react-native';
 import type { OnLoadData } from 'react-native-video';
 import type { TextOverlaySettings } from '../../types/settings';
 
-import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import X from 'lucide-react-native/icons/x';
 import Video from 'react-native-video';
@@ -38,6 +38,9 @@ export default function PreviewPlayer({ clip, settings, onClose }: Props) {
   const [layout, setLayout] = useState<FrameSize>({ width: 0, height: 0 });
   const [naturalSize, setNaturalSize] = useState<FrameSize | null>(null);
   const [playbackState, setPlaybackState] = useState<PlaybackState>('loading');
+  const [appActive, setAppActive] = useState(() => AppState.currentState === 'active');
+  const [retryKey, setRetryKey] = useState(0);
+  const retriedRef = useRef(false);
   const source = useMemo(() => resolveRecordingSource(clip.fileName), [clip.fileName]);
   const notice = source.ok
     ? playbackState === 'error'
@@ -54,12 +57,29 @@ export default function PreviewPlayer({ clip, settings, onClose }: Props) {
   }, []);
 
   const handleLoad = useCallback((event: OnLoadData | null | undefined) => {
+    retriedRef.current = false;
     setNaturalSize(readFiniteSize(event?.naturalSize));
     setPlaybackState('ready');
   }, []);
 
   const handlePlaybackError = useCallback(() => {
+    if (!retriedRef.current) {
+      retriedRef.current = true;
+      setPlaybackState('loading');
+      setRetryKey((current) => current + 1);
+
+      return;
+    }
+
     setPlaybackState('error');
+  }, []);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      setAppActive(state === 'active');
+    });
+
+    return () => subscription.remove();
   }, []);
 
   const frame = getContainedVideoFrame(layout, naturalSize);
@@ -71,11 +91,12 @@ export default function PreviewPlayer({ clip, settings, onClose }: Props) {
       <StatusBar barStyle="light-content" />
       {source.ok && playbackState !== 'error' ? (
         <Video
+          key={retryKey}
           source={{ uri: source.uri }}
           style={styles.video}
           resizeMode="contain"
           repeat
-          paused={false}
+          paused={!appActive}
           muted={clip.isMuted}
           onLoad={handleLoad}
           onError={handlePlaybackError}
