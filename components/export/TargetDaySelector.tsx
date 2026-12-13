@@ -2,7 +2,6 @@ import type { TargetDayOffset } from '../../export/exportTypes';
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { neo } from '../../theme/colors';
-import { SHADOW_PRESSED, SHADOW_STICKER } from '../../theme/shadows';
 import { TARGET_DAY_OPTIONS } from '../../export/exportDays';
 import { formatDayLabel } from '../../utils/dayLabel';
 import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
@@ -57,14 +56,12 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: neo.ink,
     borderRadius: 3,
-    boxShadow: SHADOW_STICKER,
   },
   optionSelected: {
     backgroundColor: neo.sun,
   },
   optionPressed: {
-    transform: [{ translateX: 2 }, { translateY: 2 }],
-    boxShadow: SHADOW_PRESSED,
+    opacity: 0.6,
   },
   optionLabel: {
     fontSize: 15,

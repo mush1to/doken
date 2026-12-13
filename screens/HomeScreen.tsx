@@ -17,9 +17,9 @@ import Film from 'lucide-react-native/icons/film';
 import Plus from 'lucide-react-native/icons/plus';
 import Settings from 'lucide-react-native/icons/settings';
 import Timer from 'lucide-react-native/icons/timer';
-import type { LucideIcon } from 'lucide-react-native';
 import { enterCamera, type CameraEntryFailure } from '../camera/cameraEntry';
 import ConfirmModal from '../components/ConfirmModal';
+import HeaderAction from '../components/ui/HeaderAction';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import { getLocalDayId, getLocalHour } from '../db/dates';
 import { ensureDay } from '../db/daysRepository';
@@ -40,7 +40,7 @@ import {
 } from '../permissions';
 import { DayRemovalError, removeDay } from '../storage/recordings';
 import { neo } from '../theme/colors';
-import { SHADOW_BUTTON, SHADOW_PRESSED, SHADOW_STICKER } from '../theme/shadows';
+import { SHADOW_CARD } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
 import { formatDayLabel } from '../utils/dayLabel';
 import { FORM_UDP_GOTHIC_BOLD } from '../theme/fonts';
@@ -74,36 +74,6 @@ const HourTile = ({
   >
     <Text style={styles.hourTileText}>{String(hour).padStart(2, '0')}</Text>
   </View>
-);
-
-const HeaderAction = ({
-  icon: Icon,
-  tint,
-  accessibilityLabel,
-  onPress,
-  disabled = false,
-}: {
-  icon: LucideIcon;
-  tint: string;
-  accessibilityLabel: string;
-  onPress: () => void;
-  disabled?: boolean;
-}) => (
-  <Pressable
-    accessibilityLabel={accessibilityLabel}
-    accessibilityRole="button"
-    accessibilityState={{ disabled }}
-    disabled={disabled}
-    onPress={onPress}
-    style={({ pressed }) => [
-      styles.headerActionButton,
-      { backgroundColor: tint },
-      disabled && styles.headerActionDisabled,
-      pressed && styles.buttonPressed,
-    ]}
-  >
-    <Icon size={24} color={neo.ink} />
-  </Pressable>
 );
 
 const DayCard = ({
@@ -497,27 +467,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  headerActionButton: {
-    width: 46,
-    height: 46,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
-    boxShadow: SHADOW_BUTTON,
-  },
   headerRule: {
     height: 3,
     marginTop: 18,
     backgroundColor: neo.ink,
-  },
-  headerActionDisabled: {
-    opacity: 0.6,
-  },
-  buttonPressed: {
-    transform: [{ translateX: 4 }, { translateY: 4 }],
-    boxShadow: SHADOW_PRESSED,
   },
   listContent: {
     paddingHorizontal: 20,
@@ -546,9 +499,10 @@ const styles = StyleSheet.create({
     borderColor: neo.ink,
     padding: 16,
     marginBottom: 22,
+    boxShadow: SHADOW_CARD,
   },
   cardPressed: {
-    transform: [{ translateX: 4 }, { translateY: 4 }],
+    opacity: 0.6,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -567,7 +521,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: neo.ink,
     borderRadius: 3,
-    boxShadow: SHADOW_STICKER,
   },
   badgeInProgress: {
     backgroundColor: neo.coral,
@@ -663,6 +616,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   fabPressed: {
-    transform: [{ translateX: 6 }, { translateY: 6 }],
+    opacity: 0.6,
   },
 });

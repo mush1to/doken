@@ -37,7 +37,7 @@ import {
 import { recordingSourceExists, saveRecordingOnce } from '../storage/recordings';
 import { getTextOverlaySettings } from '../storage/settings';
 import { neo } from '../theme/colors';
-import { SHADOW_CARD, SHADOW_STICKER } from '../theme/shadows';
+import { SHADOW_CARD } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
 import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../theme/fonts';
 
@@ -339,7 +339,7 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: neo.ink,
     borderRadius: 4,
-    boxShadow: SHADOW_STICKER,
+    boxShadow: SHADOW_CARD,
   },
   detailRow: {
     flexDirection: 'row',
@@ -376,7 +376,6 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: neo.ink,
     borderRadius: 4,
-    boxShadow: SHADOW_STICKER,
     fontSize: 16,
     color: neo.ink,
     fontFamily: FORM_UDP_GOTHIC_REGULAR,

@@ -2,7 +2,6 @@ import type { ChoiceOption } from '../../export/exportChoices';
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { neo } from '../../theme/colors';
-import { SHADOW_PRESSED, SHADOW_STICKER } from '../../theme/shadows';
 import { FORM_UDP_GOTHIC_BOLD } from '../../theme/fonts';
 
 type Props<T extends string> = {
@@ -74,7 +73,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: neo.ink,
     borderRadius: 3,
-    boxShadow: SHADOW_STICKER,
   },
   optionSelected: {
     backgroundColor: neo.sun,
@@ -83,8 +81,7 @@ const styles = StyleSheet.create({
     backgroundColor: neo.surfaceMuted,
   },
   optionPressed: {
-    transform: [{ translateX: 2 }, { translateY: 2 }],
-    boxShadow: SHADOW_PRESSED,
+    opacity: 0.6,
   },
   optionText: {
     fontSize: 15,

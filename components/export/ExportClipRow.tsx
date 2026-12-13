@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Check from 'lucide-react-native/icons/check';
 import { formatClipClock, formatClipLength } from '../../dayDetail/dayDetailClips';
 import { neo } from '../../theme/colors';
-import { SHADOW_PRESSED, SHADOW_STICKER } from '../../theme/shadows';
 import { FORM_UDP_GOTHIC_BOLD } from '../../theme/fonts';
 
 type Props = {
@@ -55,14 +54,12 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: neo.ink,
     borderRadius: 4,
-    boxShadow: SHADOW_STICKER,
   },
   rowSelected: {
     backgroundColor: neo.surface,
   },
   rowPressed: {
-    transform: [{ translateX: 2 }, { translateY: 2 }],
-    boxShadow: SHADOW_PRESSED,
+    opacity: 0.6,
   },
   checkbox: {
     width: 28,

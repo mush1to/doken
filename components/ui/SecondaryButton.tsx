@@ -3,7 +3,6 @@ import type { LucideIcon } from 'lucide-react-native';
 
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { neo } from '../../theme/colors';
-import { SHADOW_BUTTON, SHADOW_PRESSED } from '../../theme/shadows';
 import { FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
 
 interface Props {
@@ -56,14 +55,12 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: neo.ink,
     borderRadius: 4,
-    boxShadow: SHADOW_BUTTON,
   },
   disabled: {
     opacity: 0.6,
   },
   pressed: {
-    transform: [{ translateX: 4 }, { translateY: 4 }],
-    boxShadow: SHADOW_PRESSED,
+    opacity: 0.6,
   },
   text: {
     fontSize: 16,

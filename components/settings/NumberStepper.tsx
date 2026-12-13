@@ -2,7 +2,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Minus from 'lucide-react-native/icons/minus';
 import Plus from 'lucide-react-native/icons/plus';
 import { neo } from '../../theme/colors';
-import { SHADOW_PRESSED, SHADOW_STICKER } from '../../theme/shadows';
 import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
 
 type Props = {
@@ -96,11 +95,9 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: neo.ink,
     borderRadius: 3,
-    boxShadow: SHADOW_STICKER,
   },
   stepButtonPressed: {
-    transform: [{ translateX: 2 }, { translateY: 2 }],
-    boxShadow: SHADOW_PRESSED,
+    opacity: 0.6,
   },
   stepButtonDisabled: {
     opacity: 0.4,

@@ -62,7 +62,6 @@ import {
 } from '../settings/settingsDraft';
 import { getAppSettings, setAppSettings } from '../storage/settings';
 import { neo } from '../theme/colors';
-import { SHADOW_STICKER } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
 import { FORM_UDP_GOTHIC_BOLD } from '../theme/fonts';
 import { RETRY_LATER_NOTICE } from '../utils/notices';
@@ -503,7 +502,6 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: neo.ink,
     borderRadius: 4,
-    boxShadow: SHADOW_STICKER,
   },
   noticeText: {
     fontSize: 13,

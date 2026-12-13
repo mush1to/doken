@@ -3,7 +3,7 @@ import type { LucideIcon } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';
 import { neo } from '../../theme/colors';
 import { FORM_UDP_GOTHIC_BOLD } from '../../theme/fonts';
-import { SHADOW_CARD, SHADOW_STICKER } from '../../theme/shadows';
+import { SHADOW_CARD } from '../../theme/shadows';
 
 const styles = StyleSheet.create({
   card: {
@@ -29,7 +29,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: neo.ink,
     borderRadius: 3,
-    boxShadow: SHADOW_STICKER,
   },
   cardTitle: {
     fontSize: 18,
