@@ -1,4 +1,3 @@
-import type { LayoutChangeEvent } from 'react-native';
 import type { OnLoadData } from 'react-native-video';
 import type { TextOverlaySettings } from '../../types/settings';
 
@@ -8,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import X from 'lucide-react-native/icons/x';
 import Video from 'react-native-video';
 import TextOverlay from '../camera/TextOverlay';
+import { useMeasuredSize } from '../../hooks/useMeasuredSize';
 import IconButton from '../ui/IconButton';
 import {
   describePlaybackFailure,
@@ -35,8 +35,8 @@ type Props = {
 
 export default function PreviewPlayer({ clip, settings, onClose }: Props) {
   const insets = useSafeAreaInsets();
-  const [layout, setLayout] = useState<FrameSize>({ width: 0, height: 0 });
   const [naturalSize, setNaturalSize] = useState<FrameSize | null>(null);
+  const { size: layout, handleLayout } = useMeasuredSize();
   const [playbackState, setPlaybackState] = useState<PlaybackState>('loading');
   const [appActive, setAppActive] = useState(() => AppState.currentState === 'active');
   const [retryKey, setRetryKey] = useState(0);
@@ -47,14 +47,6 @@ export default function PreviewPlayer({ clip, settings, onClose }: Props) {
       ? PLAYBACK_FAILURE_NOTICE
       : null
     : describePlaybackFailure(source.reason);
-
-  const handleLayout = useCallback((event: LayoutChangeEvent) => {
-    const { width, height } = event.nativeEvent.layout;
-
-    setLayout((current) =>
-      current.width === width && current.height === height ? current : { width, height },
-    );
-  }, []);
 
   const handleLoad = useCallback((event: OnLoadData | null | undefined) => {
     retriedRef.current = false;

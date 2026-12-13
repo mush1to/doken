@@ -115,16 +115,6 @@ export function selectAllClips(clips: readonly SelectionClip[]): string[] {
   return normalizeClips(clips).map((clip) => clip.id);
 }
 
-export function isAllSelected(
-  clips: readonly SelectionClip[],
-  selectedIds: readonly string[],
-): boolean {
-  const total = normalizeClips(clips).length;
-  const selected = normalizeSelectedIds(selectedIds, clips).length;
-
-  return selected > 0 && selected === total;
-}
-
 export function describeClipMix(clips: readonly SelectionClip[]): ClipMix {
   const resolutionCounts = new Map<string, { width: number; height: number; count: number }>();
   const frameRateCounts = new Map<number, number>();
@@ -170,12 +160,7 @@ export function describeClipMix(clips: readonly SelectionClip[]): ClipMix {
   };
 }
 
-export function summarizeSelection(
-  clips: readonly SelectionClip[],
-  selectedIds: readonly string[],
-): SelectionSummary {
-  const selected = resolveSelectedClips(clips, selectedIds);
-
+export function summarizeSelectedClips(selected: readonly SelectionClip[]): SelectionSummary {
   return {
     selectedCount: selected.length,
     totalDurationMs: totalSelectedDurationMs(selected),

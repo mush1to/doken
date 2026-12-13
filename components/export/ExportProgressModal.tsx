@@ -2,9 +2,8 @@ import type { ReactNode } from 'react';
 import type { ExportModalAction, ExportModalView } from '../../export/exportProgressCopy';
 
 import { Modal, StyleSheet, Text, View } from 'react-native';
+import ModalCard, { MODAL_ACTION_STYLE, ModalActions } from '../ui/ModalCard';
 import { neo } from '../../theme/colors';
-import { OVERLAY_COLOR } from '../../theme/overlay';
-import { SHADOW_CARD } from '../../theme/shadows';
 import PrimaryButton from '../ui/PrimaryButton';
 import SecondaryButton from '../ui/SecondaryButton';
 import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
@@ -91,61 +90,36 @@ export default function ExportProgressModal({ view, onAction }: Props) {
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={() => undefined}>
-      <View style={styles.overlay}>
-        <View style={styles.card} accessibilityLabel={view.title}>
-          <Text style={styles.title}>{view.title}</Text>
-          {renderBody(view)}
-          {view.actions.length === 0 ? null : (
-            <View style={styles.buttonRow}>
-              {secondaryActions.map((action) => (
-                <SecondaryButton
-                  key={action}
-                  label={ACTION_LABELS[action]}
-                  onPress={() => onAction(action)}
-                  style={styles.button}
-                />
-              ))}
-              {primaryAction === null ? null : (
-                <PrimaryButton
-                  label={ACTION_LABELS[primaryAction]}
-                  tone={primaryAction === 'cancel' ? 'danger' : 'primary'}
-                  onPress={() => onAction(primaryAction)}
-                  style={styles.button}
-                />
-              )}
-            </View>
-          )}
-        </View>
-      </View>
+      <ModalCard title={view.title} titleStyle={styles.title} accessibilityLabel={view.title}>
+        {renderBody(view)}
+        {view.actions.length === 0 ? null : (
+          <ModalActions>
+            {secondaryActions.map((action) => (
+              <SecondaryButton
+                key={action}
+                label={ACTION_LABELS[action]}
+                onPress={() => onAction(action)}
+                style={MODAL_ACTION_STYLE}
+              />
+            ))}
+            {primaryAction === null ? null : (
+              <PrimaryButton
+                label={ACTION_LABELS[primaryAction]}
+                tone={primaryAction === 'cancel' ? 'danger' : 'primary'}
+                onPress={() => onAction(primaryAction)}
+                style={MODAL_ACTION_STYLE}
+              />
+            )}
+          </ModalActions>
+        )}
+      </ModalCard>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-    backgroundColor: OVERLAY_COLOR,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 360,
-    padding: 24,
-    backgroundColor: neo.surface,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
-    boxShadow: SHADOW_CARD,
-  },
   title: {
     marginBottom: 14,
-    fontSize: 20,
-    lineHeight: 26,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
-    textAlign: 'center',
   },
   body: {
     marginBottom: 12,
@@ -211,12 +185,5 @@ const styles = StyleSheet.create({
     color: neo.inkMuted,
     fontFamily: FORM_UDP_GOTHIC_REGULAR,
     textAlign: 'center',
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  button: {
-    flex: 1,
   },
 });

@@ -62,11 +62,7 @@ export function buildFrameRateOptions(originalDisabled: boolean): ChoiceOption<F
   return buildChoiceOptions(FRAME_RATE_OPTIONS, originalDisabled);
 }
 
-export function describeExportChoices(
-  clips: readonly SelectionClip[],
-  selectedIds: readonly string[],
-): ExportChoiceState {
-  const selected = resolveSelectedClips(clips, selectedIds);
+export function describeSelectedChoices(selected: readonly SelectionClip[]): ExportChoiceState {
   const mix = describeClipMix(selected);
   const originalDisabled = isOriginalUnavailable(mix, selected.length);
 
@@ -80,6 +76,13 @@ export function describeExportChoices(
   };
 }
 
+export function describeExportChoices(
+  clips: readonly SelectionClip[],
+  selectedIds: readonly string[],
+): ExportChoiceState {
+  return describeSelectedChoices(resolveSelectedClips(clips, selectedIds));
+}
+
 function isOptionSelectable<T extends string>(
   options: readonly ChoiceOption<T>[],
   key: T,
@@ -87,12 +90,10 @@ function isOptionSelectable<T extends string>(
   return options.some((option) => option.key === key && !option.disabled);
 }
 
-export function reconcileFormatDraft(
+export function reconcileFormatDraftWithChoices(
   draft: ExportFormatDraft,
-  clips: readonly SelectionClip[],
-  selectedIds: readonly string[],
+  choices: ExportChoiceState,
 ): ExportFormatDraft {
-  const choices = describeExportChoices(clips, selectedIds);
   const resolution = isOptionSelectable(choices.resolutionOptions, draft.resolution)
     ? draft.resolution
     : FALLBACK_RESOLUTION;
@@ -101,6 +102,14 @@ export function reconcileFormatDraft(
     : FALLBACK_FRAME_RATE;
 
   return { resolution, frameRate };
+}
+
+export function reconcileFormatDraft(
+  draft: ExportFormatDraft,
+  clips: readonly SelectionClip[],
+  selectedIds: readonly string[],
+): ExportFormatDraft {
+  return reconcileFormatDraftWithChoices(draft, describeExportChoices(clips, selectedIds));
 }
 
 export function selectFormatChoice(
@@ -122,20 +131,16 @@ export function selectFormatChoice(
     : { ...draft, frameRate: key as FrameRateChoice };
 }
 
-export function buildExportRequest(
+export function buildExportRequestFromSelection(
   dayId: string,
-  clips: readonly SelectionClip[],
-  selectedIds: readonly string[],
-  draft: ExportFormatDraft,
+  selected: readonly SelectionClip[],
+  format: ExportFormatDraft,
 ): ExportRequest | null {
-  const selected = resolveSelectedClips(clips, selectedIds);
-
   if (selected.length === 0) {
     return null;
   }
 
   const [first] = selected;
-  const format = reconcileFormatDraft(draft, clips, selectedIds);
   const original = first.format;
   const fixedResolution =
     format.resolution === 'original' ? null : FIXED_RESOLUTIONS[format.resolution];
@@ -157,6 +162,25 @@ export function buildExportRequest(
       fps: fixedFrameRate ?? original?.fps ?? 0,
     },
   };
+}
+
+export function buildExportRequest(
+  dayId: string,
+  clips: readonly SelectionClip[],
+  selectedIds: readonly string[],
+  draft: ExportFormatDraft,
+): ExportRequest | null {
+  const selected = resolveSelectedClips(clips, selectedIds);
+
+  if (selected.length === 0) {
+    return null;
+  }
+
+  return buildExportRequestFromSelection(
+    dayId,
+    selected,
+    reconcileFormatDraft(draft, clips, selectedIds),
+  );
 }
 
 export function canStartExport(request: ExportRequest | null): boolean {

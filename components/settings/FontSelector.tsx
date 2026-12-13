@@ -1,6 +1,7 @@
 import type { TextOverlayFont } from '../../types/settings';
 
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import ChoiceCard from '../ui/ChoiceCard';
 import { TEXT_OVERLAY_FONT_OPTIONS } from '../../settings/settingsRules';
 import { neo } from '../../theme/colors';
 import { FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
@@ -19,17 +20,13 @@ export default function FontSelector({ accessibilityName, value, onChange }: Pro
           const selected = option.key === value;
 
           return (
-            <Pressable
+            <ChoiceCard
               key={option.key}
               accessibilityLabel={`${accessibilityName}の書体 ${option.label}`}
-              accessibilityRole="radio"
               accessibilityState={{ selected }}
+              selected={selected}
               onPress={() => onChange(option.key)}
-              style={({ pressed }) => [
-                styles.option,
-                selected && styles.optionSelected,
-                pressed && styles.optionPressed,
-              ]}
+              style={styles.option}
             >
               <Text
                 style={[
@@ -43,7 +40,7 @@ export default function FontSelector({ accessibilityName, value, onChange }: Pro
               <Text style={[styles.optionLabel, selected && styles.optionTextSelected]}>
                 {option.label}
               </Text>
-            </Pressable>
+            </ChoiceCard>
           );
         })}
       </View>
@@ -63,19 +60,8 @@ const styles = StyleSheet.create({
   option: {
     flexBasis: '47%',
     flexGrow: 1,
-    alignItems: 'center',
     paddingVertical: 10,
     paddingHorizontal: 8,
-    backgroundColor: neo.surface,
-    borderWidth: 2,
-    borderColor: neo.ink,
-    borderRadius: 3,
-  },
-  optionSelected: {
-    backgroundColor: neo.sun,
-  },
-  optionPressed: {
-    opacity: 0.6,
   },
   optionText: {
     fontSize: 20,

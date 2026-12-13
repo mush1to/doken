@@ -1,9 +1,8 @@
-import type { LayoutChangeEvent } from 'react-native';
 import type { TextOverlaySettings } from '../../types/settings';
 
-import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { createTextOverlayMetrics } from '../../camera/textOverlayLayout';
+import { useMeasuredSize } from '../../hooks/useMeasuredSize';
 import { OVERLAY_TEXT_COLOR, OVERLAY_TEXT_SHADOW_COLOR } from '../../theme/overlay';
 
 type Props = {
@@ -13,22 +12,12 @@ type Props = {
 };
 
 export default function TextOverlay({ time, comment, settings }: Props) {
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-
-  const handleLayout = useCallback((event: LayoutChangeEvent) => {
-    const { width, height } = event.nativeEvent.layout;
-
-    setSize((current) =>
-      current?.width === width && current?.height === height ? current : { width, height },
-    );
-  }, []);
-
-  const metrics =
-    size === null ? null : createTextOverlayMetrics(settings, size.width, size.height);
+  const { size, handleLayout } = useMeasuredSize();
+  const metrics = createTextOverlayMetrics(settings, size.width, size.height);
 
   return (
     <View pointerEvents="none" style={styles.overlay} onLayout={handleLayout}>
-      {metrics !== null && metrics.scale > 0 ? (
+      {metrics.scale > 0 ? (
         <View
           style={[
             styles.frame,

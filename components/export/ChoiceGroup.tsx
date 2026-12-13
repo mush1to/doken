@@ -1,8 +1,7 @@
 import type { ChoiceOption } from '../../export/exportChoices';
 
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { neo } from '../../theme/colors';
-import { FORM_UDP_GOTHIC_BOLD } from '../../theme/fonts';
+import { StyleSheet, View } from 'react-native';
+import ChoiceCard, { ChoiceLabel } from '../ui/ChoiceCard';
 
 type Props<T extends string> = {
   accessibilityName: string;
@@ -24,30 +23,17 @@ export default function ChoiceGroup<T extends string>({
           const selected = option.key === value;
 
           return (
-            <Pressable
+            <ChoiceCard
               key={option.key}
               accessibilityLabel={`${accessibilityName} ${option.label}`}
-              accessibilityRole="radio"
               accessibilityState={{ checked: selected, disabled: option.disabled }}
+              selected={selected}
               disabled={option.disabled}
               onPress={() => onChange(option.key)}
-              style={({ pressed }) => [
-                styles.option,
-                selected && styles.optionSelected,
-                option.disabled && styles.optionDisabled,
-                pressed && styles.optionPressed,
-              ]}
+              style={styles.option}
             >
-              <Text
-                style={[
-                  styles.optionText,
-                  selected && styles.optionTextSelected,
-                  option.disabled && styles.optionTextDisabled,
-                ]}
-              >
-                {option.label}
-              </Text>
-            </Pressable>
+              <ChoiceLabel disabled={option.disabled}>{option.label}</ChoiceLabel>
+            </ChoiceCard>
           );
         })}
       </View>
@@ -65,33 +51,8 @@ const styles = StyleSheet.create({
   },
   option: {
     flex: 1,
-    alignItems: 'center',
     justifyContent: 'center',
     minHeight: 46,
     paddingHorizontal: 8,
-    backgroundColor: neo.surface,
-    borderWidth: 2,
-    borderColor: neo.ink,
-    borderRadius: 3,
-  },
-  optionSelected: {
-    backgroundColor: neo.sun,
-  },
-  optionDisabled: {
-    backgroundColor: neo.surfaceMuted,
-  },
-  optionPressed: {
-    opacity: 0.6,
-  },
-  optionText: {
-    fontSize: 15,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
-  },
-  optionTextSelected: {
-    color: neo.ink,
-  },
-  optionTextDisabled: {
-    color: neo.inkMuted,
   },
 });

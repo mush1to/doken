@@ -1,14 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Pressable,
-  StatusBar,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, FlatList, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Download from 'lucide-react-native/icons/download';
@@ -24,7 +15,7 @@ import PreviewPlayer from '../components/dayDetail/PreviewPlayer';
 import HeaderAction from '../components/ui/HeaderAction';
 import HeaderBar from '../components/ui/HeaderBar';
 import IconButton from '../components/ui/IconButton';
-import PrimaryButton from '../components/ui/PrimaryButton';
+import LoadState, { StateBox } from '../components/ui/LoadState';
 import { loadDayDetail, formatClipClock, formatClipLength } from '../dayDetail/dayDetailClips';
 import { useLoadStatus, type LoadStatus } from '../hooks/useLoadStatus';
 import type { Recording } from '../db/daysRepository';
@@ -108,7 +99,7 @@ const ClipCard = ({
   );
 };
 
-const LoadState = ({
+const EmptyState = ({
   status,
   dayExists,
   onRetry,
@@ -119,40 +110,23 @@ const LoadState = ({
   onRetry: () => void;
   onBackToList: () => void;
 }) => {
-  if (status === 'loading') {
-    return (
-      <View style={styles.stateBox} accessibilityLabel="読込中">
-        <ActivityIndicator size="small" color={neo.ink} />
-        <Text style={styles.stateText}>読み込み中</Text>
-      </View>
-    );
-  }
-
-  if (status === 'error') {
-    return (
-      <View style={styles.stateBox} accessibilityLabel="読込失敗">
-        <Text style={styles.stateText}>読み込みに失敗しました</Text>
-        <Text style={styles.stateBody}>{RETRY_LATER_NOTICE}</Text>
-        <PrimaryButton label="再試行" onPress={onRetry} style={styles.stateButton} />
-      </View>
-    );
+  if (status !== 'ready') {
+    return <LoadState status={status} onRetry={onRetry} body={RETRY_LATER_NOTICE} />;
   }
 
   if (!dayExists) {
     return (
-      <View style={styles.stateBox} accessibilityLabel="日付なし">
-        <Text style={styles.stateText}>日付カードがありません</Text>
-        <Text style={styles.stateBody}>この日付は一覧にありません。</Text>
-        <PrimaryButton label="一覧へ戻る" onPress={onBackToList} style={styles.stateButton} />
-      </View>
+      <StateBox
+        accessibilityLabel="日付なし"
+        title="日付カードがありません"
+        body="この日付は一覧にありません。"
+        actionLabel="一覧へ戻る"
+        onAction={onBackToList}
+      />
     );
   }
 
-  return (
-    <View style={styles.stateBox} accessibilityLabel="録画なし">
-      <Text style={styles.stateText}>{EXPORT_EMPTY_DAY_NOTICE}</Text>
-    </View>
-  );
+  return <StateBox accessibilityLabel="録画なし" title={EXPORT_EMPTY_DAY_NOTICE} />;
 };
 
 const isJobRunningFailure = (error: unknown): boolean =>
@@ -162,8 +136,7 @@ const isJobRunningFailure = (error: unknown): boolean =>
 export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayDetail'>) {
   const { dayId } = route.params;
   const insets = useSafeAreaInsets();
-  const { status, claimRequest, isCurrentRequest, markLoading, markReady, markError } =
-    useLoadStatus();
+  const { status, runLoad } = useLoadStatus();
   const [dayExists, setDayExists] = useState(true);
   const [clips, setClips] = useState<Recording[]>([]);
   const [hasExportableClips, setHasExportableClips] = useState(true);
@@ -177,28 +150,15 @@ export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayD
   const exportDisabled = status === 'ready' && !hasExportableClips;
 
   const refresh = useCallback(async () => {
-    const request = claimRequest();
-    markLoading();
-
-    try {
-      const data = await loadDayDetail(dayId);
-
-      if (!isCurrentRequest(request)) {
-        return;
-      }
-
-      setDayExists(data.dayExists);
-      setClips(data.clips);
-      setHasExportableClips(data.hasExportableClips);
-      markReady();
-    } catch {
-      if (!isCurrentRequest(request)) {
-        return;
-      }
-
-      markError();
-    }
-  }, [dayId, claimRequest, isCurrentRequest, markLoading, markReady, markError]);
+    await runLoad({
+      load: () => loadDayDetail(dayId),
+      apply: (data) => {
+        setDayExists(data.dayExists);
+        setClips(data.clips);
+        setHasExportableClips(data.hasExportableClips);
+      },
+    });
+  }, [dayId, runLoad]);
 
   const applyClipMute = useCallback((recordingId: string, isMuted: boolean) => {
     setClips((current) =>
@@ -319,7 +279,7 @@ export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayD
           />
         )}
         ListEmptyComponent={
-          <LoadState
+          <EmptyState
             status={status}
             dayExists={dayExists}
             onRetry={() => void refresh()}
@@ -423,26 +383,5 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: neo.ink,
     borderRadius: 4,
-  },
-  stateBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-    paddingVertical: 32,
-  },
-  stateText: {
-    fontSize: 16,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
-    textAlign: 'center',
-  },
-  stateBody: {
-    fontSize: 14,
-    color: neo.inkMuted,
-    fontFamily: FORM_UDP_GOTHIC_REGULAR,
-    textAlign: 'center',
-  },
-  stateButton: {
-    minWidth: 160,
   },
 });

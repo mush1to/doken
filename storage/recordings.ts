@@ -17,7 +17,6 @@ export type SaveRecordingInput = {
   startedAt: number;
   durationMs: number;
   comment?: string;
-  isMuted?: boolean;
 };
 
 const DEFAULT_EXTENSION = 'mp4';
@@ -88,7 +87,6 @@ export async function saveRecording(input: SaveRecordingInput): Promise<Recordin
       durationMs: input.durationMs,
       comment: input.comment,
       fileName,
-      isMuted: input.isMuted,
     });
   } catch (error) {
     return failWithCleanup(error, absolutePath);

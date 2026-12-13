@@ -1,4 +1,3 @@
-import type { LayoutChangeEvent } from 'react-native';
 import type { OnLoadData } from 'react-native-video';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -35,6 +34,7 @@ import {
   type PreviewSaveStatus,
 } from '../preview/previewSave';
 import { recordingSourceExists, saveRecordingOnce } from '../storage/recordings';
+import { useMeasuredSize } from '../hooks/useMeasuredSize';
 import { getTextOverlaySettings } from '../storage/settings';
 import { neo } from '../theme/colors';
 import { SHADOW_CARD } from '../theme/shadows';
@@ -52,8 +52,8 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
   const [saveStatus, setSaveStatus] = useState<PreviewSaveStatus>('idle');
   const [sourceState, setSourceState] = useState<SourceState>('checking');
   const [playbackState, setPlaybackState] = useState<PlaybackState>('loading');
-  const [layout, setLayout] = useState<FrameSize>({ width: 0, height: 0 });
   const [naturalSize, setNaturalSize] = useState<FrameSize | null>(null);
+  const { size: layout, handleLayout: handleFrameLayout } = useMeasuredSize();
 
   const commentRef = useRef(comment);
   const controllerRef = useRef<PreviewController | null>(null);
@@ -121,14 +121,6 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
   const handleLoad = useCallback((event: OnLoadData | null | undefined) => {
     setNaturalSize(readFiniteSize(event?.naturalSize));
     setPlaybackState('ready');
-  }, []);
-
-  const handleFrameLayout = useCallback((event: LayoutChangeEvent) => {
-    const { width, height } = event.nativeEvent.layout;
-
-    setLayout((current) =>
-      current.width === width && current.height === height ? current : { width, height },
-    );
   }, []);
 
   const handlePlaybackError = useCallback(() => {

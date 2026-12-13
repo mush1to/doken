@@ -84,6 +84,14 @@ const SquareButton = ({
   </Pressable>
 );
 
+const CaptureNotice = ({ onBack, children }: { onBack: () => void; children: ReactNode }) => (
+  <View style={styles.container}>
+    <StatusBar barStyle="dark-content" />
+    <HeaderBar title="撮影" onBack={onBack} />
+    {children}
+  </View>
+);
+
 export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   useCameraScreenMode();
 
@@ -317,49 +325,41 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
 
   if (permissions === null) {
     return (
-      <View style={styles.container}>
-        <StatusBar barStyle="dark-content" />
-        <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
+      <CaptureNotice onBack={handleClose}>
         <MessageCard
           variant="capture"
           title="準備中"
           body="カメラとマイクの権限を確認しています。"
         />
-      </View>
+      </CaptureNotice>
     );
   }
 
   if (permissionsBlocked) {
     return (
-      <View style={styles.container}>
-        <StatusBar barStyle="dark-content" />
-        <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
+      <CaptureNotice onBack={handleClose}>
         <MessageCard variant="capture" title={CAPTURE_BLOCKED_TITLE} body={CAPTURE_BLOCKED_BODY}>
           <PrimaryButton label="設定を開く" onPress={() => void Linking.openSettings()} />
         </MessageCard>
-      </View>
+      </CaptureNotice>
     );
   }
 
   if (permissionsUnavailable) {
     return (
-      <View style={styles.container}>
-        <StatusBar barStyle="dark-content" />
-        <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
+      <CaptureNotice onBack={handleClose}>
         <MessageCard
           variant="capture"
           title={CAPTURE_UNAVAILABLE_TITLE}
           body={CAPTURE_UNAVAILABLE_BODY}
         />
-      </View>
+      </CaptureNotice>
     );
   }
 
   if (!permissionsGranted) {
     return (
-      <View style={styles.container}>
-        <StatusBar barStyle="dark-content" />
-        <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
+      <CaptureNotice onBack={handleClose}>
         <MessageCard
           variant="capture"
           title={CAPTURE_PERMISSION_TITLE}
@@ -367,15 +367,13 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
         >
           <PrimaryButton label="許可する" loading={requesting} onPress={() => void request()} />
         </MessageCard>
-      </View>
+      </CaptureNotice>
     );
   }
 
   if (device === undefined) {
     return (
-      <View style={styles.container}>
-        <StatusBar barStyle="dark-content" />
-        <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
+      <CaptureNotice onBack={handleClose}>
         <MessageCard
           variant="capture"
           title={deviceWaitExpired ? 'カメラが見つかりません' : '準備中'}
@@ -395,7 +393,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
             />
           ) : null}
         </MessageCard>
-      </View>
+      </CaptureNotice>
     );
   }
 

@@ -2,29 +2,48 @@ import { useCallback, useRef, useState } from 'react';
 
 export type LoadStatus = 'loading' | 'ready' | 'error';
 
+export type LoadOptions<T> = {
+  load: () => Promise<T>;
+  apply: (value: T) => void;
+  before?: () => void;
+};
+
+export type RunLoad = <T>(options: LoadOptions<T>) => Promise<void>;
+
 export function useLoadStatus(): {
   status: LoadStatus;
-  claimRequest: () => number;
-  isCurrentRequest: (request: number) => boolean;
-  markLoading: () => void;
-  markReady: () => void;
+  runLoad: RunLoad;
   markError: () => void;
 } {
   const [status, setStatus] = useState<LoadStatus>('loading');
   const requestRef = useRef(0);
 
-  const claimRequest = useCallback(() => {
+  const runLoad = useCallback<RunLoad>(async ({ load, apply, before }) => {
     const request = requestRef.current + 1;
 
     requestRef.current = request;
+    before?.();
+    setStatus('loading');
 
-    return request;
+    try {
+      const value = await load();
+
+      if (requestRef.current !== request) {
+        return;
+      }
+
+      apply(value);
+      setStatus('ready');
+    } catch {
+      if (requestRef.current !== request) {
+        return;
+      }
+
+      setStatus('error');
+    }
   }, []);
 
-  const isCurrentRequest = useCallback((request: number) => requestRef.current === request, []);
-  const markLoading = useCallback(() => setStatus('loading'), []);
-  const markReady = useCallback(() => setStatus('ready'), []);
   const markError = useCallback(() => setStatus('error'), []);
 
-  return { status, claimRequest, isCurrentRequest, markLoading, markReady, markError };
+  return { status, runLoad, markError };
 }

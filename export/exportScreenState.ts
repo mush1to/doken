@@ -12,15 +12,17 @@ import type { TextOverlaySettings } from '../types/settings';
 import type { ExportChoiceState, ExportFormatDraft } from './exportChoices';
 import {
   buildExportRequest,
-  describeExportChoices,
-  reconcileFormatDraft,
+  buildExportRequestFromSelection,
+  describeSelectedChoices,
+  reconcileFormatDraftWithChoices,
   selectFormatChoice,
 } from './exportChoices';
+import type { SelectionSummary } from './exportSelection';
 import {
-  isAllSelected,
   normalizeClips,
   normalizeSelectedIds,
   selectAllClips,
+  summarizeSelectedClips,
   toggleClipSelection,
 } from './exportSelection';
 import { DEFAULT_TARGET_DAY, resolveTargetDayIds, type TargetDayIds } from './exportDays';
@@ -129,20 +131,33 @@ export function readVisibleClips(state: ExportScreenState): SelectionClip[] {
   return state.clips.filter((clip) => clip.dayId === visibleDayId);
 }
 
-export function readVisibleSelectionCount(state: ExportScreenState): number {
-  return normalizeSelectedIds(state.selectedIds, readVisibleClips(state)).length;
-}
+export type ExportScreenView = {
+  choiceState: ExportChoiceState;
+  effectiveFormat: ExportFormatDraft;
+  summary: SelectionSummary;
+  visibleClips: SelectionClip[];
+  allVisibleSelected: boolean;
+  visibleSelectionCount: number;
+  request: ExportRequest | null;
+};
 
-export function readAllVisibleSelected(state: ExportScreenState): boolean {
-  return isAllSelected(readVisibleClips(state), state.selectedIds);
-}
+export function readExportScreenView(state: ExportScreenState): ExportScreenView {
+  const selected = resolveSelectedClips(state.clips, state.selectedIds);
+  const choiceState = describeSelectedChoices(selected);
+  const effectiveFormat = reconcileFormatDraftWithChoices(state.format, choiceState);
+  const visibleClips = readVisibleClips(state);
+  const visibleSelectionCount = normalizeSelectedIds(state.selectedIds, visibleClips).length;
 
-export function readEffectiveFormat(state: ExportScreenState): ExportFormatDraft {
-  return reconcileFormatDraft(state.format, state.clips, state.selectedIds);
-}
-
-export function readChoiceState(state: ExportScreenState): ExportChoiceState {
-  return describeExportChoices(state.clips, state.selectedIds);
+  return {
+    choiceState,
+    effectiveFormat,
+    summary: summarizeSelectedClips(selected),
+    visibleClips,
+    allVisibleSelected:
+      visibleSelectionCount > 0 && visibleSelectionCount === selectAllClips(visibleClips).length,
+    visibleSelectionCount,
+    request: buildExportRequestFromSelection(state.baseDayId, selected, effectiveFormat),
+  };
 }
 
 export function readExportRequest(state: ExportScreenState): ExportRequest | null {

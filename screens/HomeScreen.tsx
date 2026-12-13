@@ -1,6 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   Linking,
@@ -21,12 +20,12 @@ import { enterCamera, type CameraEntryFailure } from '../camera/cameraEntry';
 import ConfirmModal from '../components/ConfirmModal';
 import HeaderAction from '../components/ui/HeaderAction';
 import HeaderBar from '../components/ui/HeaderBar';
-import PrimaryButton from '../components/ui/PrimaryButton';
+import LoadState from '../components/ui/LoadState';
 import { getLocalDayId, getLocalHour } from '../db/dates';
 import { ensureDay } from '../db/daysRepository';
 import type { HomeDay } from '../home/homeDays';
 import { formatTotalDuration, loadHomeDays } from '../home/homeDays';
-import { useLoadStatus, type LoadStatus } from '../hooks/useLoadStatus';
+import { useLoadStatus } from '../hooks/useLoadStatus';
 import {
   CAPTURE_BLOCKED_BODY,
   CAPTURE_BLOCKED_TITLE,
@@ -41,6 +40,7 @@ import { neo } from '../theme/colors';
 import { SHADOW_CARD } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
 import { formatDayLabel } from '../utils/dayLabel';
+import { padTwo } from '../utils/format';
 import { FORM_UDP_GOTHIC_BOLD } from '../theme/fonts';
 import { RETRY_LATER_NOTICE } from '../utils/notices';
 
@@ -71,7 +71,7 @@ const HourTile = ({
       recorded && current && styles.hourTileRecordedCurrent,
     ]}
   >
-    <Text style={styles.hourTileText}>{String(hour).padStart(2, '0')}</Text>
+    <Text style={styles.hourTileText}>{padTwo(hour)}</Text>
   </View>
 );
 
@@ -151,32 +151,9 @@ const DayCard = ({
   );
 };
 
-const LoadState = ({ status, onRetry }: { status: LoadStatus; onRetry: () => void }) => {
-  if (status === 'loading') {
-    return (
-      <View style={styles.stateBox} accessibilityLabel="読込中">
-        <ActivityIndicator size="small" color={neo.ink} />
-        <Text style={styles.stateText}>読み込み中</Text>
-      </View>
-    );
-  }
-
-  if (status === 'error') {
-    return (
-      <View style={styles.stateBox} accessibilityLabel="読込失敗">
-        <Text style={styles.stateText}>読み込みに失敗しました</Text>
-        <PrimaryButton label="再試行" onPress={onRetry} style={styles.retryButton} />
-      </View>
-    );
-  }
-
-  return null;
-};
-
 export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const insets = useSafeAreaInsets();
-  const { status, claimRequest, isCurrentRequest, markLoading, markReady, markError } =
-    useLoadStatus();
+  const { status, runLoad, markError } = useLoadStatus();
   const [days, setDays] = useState<HomeDay[]>([]);
   const [recordedHours, setRecordedHours] = useState<number[]>([]);
   const [clock, setClock] = useState(() => toLocalClock(readLocalDate()));
@@ -190,28 +167,16 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
 
   const refresh = useCallback(async () => {
     const nextClock = toLocalClock(readLocalDate());
-    const request = claimRequest();
-    markLoading();
 
-    try {
-      const data = await loadHomeDays(nextClock.todayId);
-
-      if (!isCurrentRequest(request)) {
-        return;
-      }
-
-      setClock(nextClock);
-      setDays(data.days);
-      setRecordedHours(data.recordedHours);
-      markReady();
-    } catch {
-      if (!isCurrentRequest(request)) {
-        return;
-      }
-
-      markError();
-    }
-  }, [claimRequest, isCurrentRequest, markLoading, markReady, markError]);
+    await runLoad({
+      load: () => loadHomeDays(nextClock.todayId),
+      apply: (data) => {
+        setClock(nextClock);
+        setDays(data.days);
+        setRecordedHours(data.recordedHours);
+      },
+    });
+  }, [runLoad]);
 
   useFocusEffect(
     useCallback(() => {
@@ -370,7 +335,9 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             </View>
           ) : undefined
         }
-        ListEmptyComponent={<LoadState status={status} onRetry={() => void refresh()} />}
+        ListEmptyComponent={
+          <LoadState status={status} onRetry={() => void refresh()} textStyle={styles.stateText} />
+        }
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
       />
@@ -546,20 +513,8 @@ const styles = StyleSheet.create({
     color: neo.ink,
     fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
-  stateBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
-    paddingVertical: 32,
-  },
   stateText: {
     fontSize: 15,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
-    textAlign: 'center',
-  },
-  retryButton: {
-    minWidth: 160,
   },
   fab: {
     position: 'absolute',

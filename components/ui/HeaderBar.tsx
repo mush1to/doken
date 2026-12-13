@@ -38,7 +38,7 @@ export default function HeaderBar({
               onPress={onBack}
             />
           ) : null}
-          <Text numberOfLines={1} style={[styles.pageTitle, titleStyle]}>
+          <Text numberOfLines={1} style={[styles.title, titleStyle]}>
             {title}
           </Text>
           <View style={styles.pageActions}>
@@ -109,13 +109,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-  },
-  pageTitle: {
-    flex: 1,
-    fontSize: 18,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
-    textAlign: 'center',
   },
   pageSpacer: {
     width: 46,

@@ -1,10 +1,11 @@
 import type { TargetDayOffset } from '../../export/exportTypes';
 
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { neo } from '../../theme/colors';
+import { StyleSheet, Text, View } from 'react-native';
+import ChoiceCard, { ChoiceLabel } from '../ui/ChoiceCard';
 import { TARGET_DAY_OPTIONS } from '../../export/exportDays';
 import { formatDayLabel } from '../../utils/dayLabel';
-import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
+import { neo } from '../../theme/colors';
+import { FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
 
 type Props = {
   value: TargetDayOffset;
@@ -19,21 +20,17 @@ export default function TargetDaySelector({ value, dayIds, onChange }: Props) {
         const selected = option.key === value;
 
         return (
-          <Pressable
+          <ChoiceCard
             key={option.key}
             accessibilityLabel={`対象日 ${option.label}`}
-            accessibilityRole="radio"
             accessibilityState={{ checked: selected }}
+            selected={selected}
             onPress={() => onChange(option.key)}
-            style={({ pressed }) => [
-              styles.option,
-              selected && styles.optionSelected,
-              pressed && styles.optionPressed,
-            ]}
+            style={styles.option}
           >
-            <Text style={styles.optionLabel}>{option.label}</Text>
+            <ChoiceLabel>{option.label}</ChoiceLabel>
             <Text style={styles.optionDay}>{formatDayLabel(dayIds[option.key])}</Text>
-          </Pressable>
+          </ChoiceCard>
         );
       })}
     </View>
@@ -47,26 +44,10 @@ const styles = StyleSheet.create({
   },
   option: {
     flex: 1,
-    alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
     paddingVertical: 10,
     paddingHorizontal: 6,
-    backgroundColor: neo.surface,
-    borderWidth: 2,
-    borderColor: neo.ink,
-    borderRadius: 3,
-  },
-  optionSelected: {
-    backgroundColor: neo.sun,
-  },
-  optionPressed: {
-    opacity: 0.6,
-  },
-  optionLabel: {
-    fontSize: 15,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   optionDay: {
     fontSize: 11,

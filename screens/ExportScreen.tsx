@@ -3,15 +3,7 @@ import type { ExportFormatDraft } from '../export/exportChoices';
 import type { ExportModalAction } from '../export/exportProgressCopy';
 
 import { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
@@ -25,6 +17,7 @@ import ExportProgressModal from '../components/export/ExportProgressModal';
 import TargetDaySelector from '../components/export/TargetDaySelector';
 import ConfirmModal from '../components/ConfirmModal';
 import HeaderBar from '../components/ui/HeaderBar';
+import LoadState from '../components/ui/LoadState';
 import { SectionCard } from '../components/ui/SectionCard';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import SecondaryButton from '../components/ui/SecondaryButton';
@@ -38,14 +31,9 @@ import {
 import { loadSelectionSnapshot } from '../export/exportData';
 import {
   createExportScreenState,
-  readAllVisibleSelected,
-  readChoiceState,
-  readEffectiveFormat,
-  readExportRequest,
+  readExportScreenView,
   readRunRequest,
   readTargetDayIds,
-  readVisibleClips,
-  readVisibleSelectionCount,
   withBaseDay,
   withClearVisible,
   withExportSnapshot,
@@ -60,9 +48,8 @@ import { resolveExportModalView } from '../export/exportProgressCopy';
 import { EXPORT_SAVE_UNLINKED_NOTICE } from '../export/exportSave';
 import { readSaveFileFn } from '../export/exportSaveNative';
 import { buildExportSaveFileName, runExportSave } from '../export/exportSave';
-import { summarizeSelection } from '../export/exportSelection';
 import { useExportAppState } from '../export/useExportAppState';
-import { useLoadStatus, type LoadStatus } from '../hooks/useLoadStatus';
+import { useLoadStatus } from '../hooks/useLoadStatus';
 import { cleanupWhenIdle } from '../export/exportStartup';
 import { getExportRunner } from '../export/exportRunnerInstance';
 import { useExportRun } from '../export/useExportRun';
@@ -74,36 +61,12 @@ import { RETRY_LATER_NOTICE } from '../utils/notices';
 
 const readLocalNowMs = () => Date.now();
 
-const LoadState = ({ status, onRetry }: { status: LoadStatus; onRetry: () => void }) => {
-  if (status === 'loading') {
-    return (
-      <View style={styles.stateBox} accessibilityLabel="読込中">
-        <ActivityIndicator size="small" color={neo.ink} />
-        <Text style={styles.stateText}>読み込み中</Text>
-      </View>
-    );
-  }
-
-  if (status === 'error') {
-    return (
-      <View style={styles.stateBox} accessibilityLabel="読込失敗">
-        <Text style={styles.stateText}>読み込みに失敗しました</Text>
-        <Text style={styles.stateBody}>{RETRY_LATER_NOTICE}</Text>
-        <PrimaryButton label="再試行" onPress={onRetry} style={styles.stateButton} />
-      </View>
-    );
-  }
-
-  return null;
-};
-
 export default function ExportScreen({ navigation, route }: ScreenProps<'Export'>) {
   useExportAppState();
 
   const { dayId: baseDayId } = route.params;
   const insets = useSafeAreaInsets();
-  const { status, claimRequest, isCurrentRequest, markLoading, markReady, markError } =
-    useLoadStatus();
+  const { status, runLoad } = useLoadStatus();
   const [state, setState] = useState<ExportScreenState>(() => createExportScreenState(baseDayId));
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [cancelConfirmVisible, setCancelConfirmVisible] = useState(false);
@@ -113,28 +76,13 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
   const modalView = resolveExportModalView(run, clockMs);
 
   const load = useCallback(async () => {
-    const request = claimRequest();
-
-    setState((current) => withBaseDay(current, baseDayId));
-    markLoading();
-
-    try {
-      const snapshot = await loadSelectionSnapshot(baseDayId);
-
-      if (!isCurrentRequest(request)) {
-        return;
-      }
-
-      setState((current) => withExportSnapshot(withBaseDay(current, baseDayId), snapshot));
-      markReady();
-    } catch {
-      if (!isCurrentRequest(request)) {
-        return;
-      }
-
-      markError();
-    }
-  }, [baseDayId, claimRequest, isCurrentRequest, markLoading, markReady, markError]);
+    await runLoad({
+      before: () => setState((current) => withBaseDay(current, baseDayId)),
+      load: () => loadSelectionSnapshot(baseDayId),
+      apply: (snapshot) =>
+        setState((current) => withExportSnapshot(withBaseDay(current, baseDayId), snapshot)),
+    });
+  }, [baseDayId, runLoad]);
 
   useFocusEffect(
     useCallback(() => {
@@ -155,14 +103,16 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
     return () => clearInterval(handle);
   }, [runActive]);
 
-  const choiceState = readChoiceState(state);
-  const format = readEffectiveFormat(state);
-  const summary = summarizeSelection(state.clips, state.selectedIds);
+  const {
+    choiceState,
+    effectiveFormat: format,
+    summary,
+    visibleClips,
+    allVisibleSelected,
+    visibleSelectionCount,
+    request,
+  } = readExportScreenView(state);
   const dayIds = readTargetDayIds(state);
-  const visibleClips = readVisibleClips(state);
-  const allVisibleSelected = readAllVisibleSelected(state);
-  const visibleSelectionCount = readVisibleSelectionCount(state);
-  const request = readExportRequest(state);
   const canExport = status === 'ready' && canStartExport(request);
 
   const handleChangeTargetDay = useCallback((targetDay: TargetDayOffset) => {
@@ -314,7 +264,12 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
               </View>
             </>
           ) : null}
-          <LoadState status={status} onRetry={() => void load()} />
+          <LoadState
+            status={status}
+            onRetry={() => void load()}
+            body={RETRY_LATER_NOTICE}
+            style={styles.stateBox}
+          />
         </SectionCard>
 
         <SectionCard icon={Ratio} title="解像度">
@@ -436,24 +391,6 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   stateBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 12,
     paddingVertical: 24,
-  },
-  stateText: {
-    fontSize: 16,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
-    textAlign: 'center',
-  },
-  stateBody: {
-    fontSize: 14,
-    color: neo.inkMuted,
-    fontFamily: FORM_UDP_GOTHIC_REGULAR,
-    textAlign: 'center',
-  },
-  stateButton: {
-    minWidth: 160,
   },
 });

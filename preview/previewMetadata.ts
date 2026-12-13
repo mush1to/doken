@@ -1,5 +1,7 @@
 import type { PreviewParams } from '../types/navigation';
-import { formatClock, formatDurationClock, formatFrameRate, padTwo } from '../utils/format';
+import { getLocalDayId } from '../db/dates';
+import { formatDayLabel } from '../utils/dayLabel';
+import { formatClock, formatDurationClock, formatFrameRate } from '../utils/format';
 
 export type PreviewClipDetail = {
   label: string;
@@ -19,11 +21,7 @@ export function formatClipDateTime(startedAt: number): string {
     return UNKNOWN;
   }
 
-  const year = date.getFullYear();
-  const month = padTwo(date.getMonth() + 1);
-  const day = padTwo(date.getDate());
-
-  return `${year}/${month}/${day} ${formatClock(date)}`;
+  return `${formatDayLabel(getLocalDayId(date))} ${formatClock(date)}`;
 }
 
 export function formatClipDuration(durationMs: number): string {
