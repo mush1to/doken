@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     backgroundColor: neo.canvas,
   },
   pageRow: {
-    height: 48,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
