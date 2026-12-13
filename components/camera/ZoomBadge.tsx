@@ -1,6 +1,5 @@
 import { Animated, StyleSheet, Text } from 'react-native';
 import { neo } from '../../theme/colors';
-import { SHADOW_STICKER } from '../../theme/shadows';
 import { FORM_UDP_GOTHIC_BOLD } from '../../theme/fonts';
 
 type Props = {
@@ -29,7 +28,6 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: neo.ink,
     borderRadius: 4,
-    boxShadow: SHADOW_STICKER,
   },
   label: {
     fontSize: 16,

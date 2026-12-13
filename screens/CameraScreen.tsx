@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { StyleProp, ViewStyle } from 'react-native';
 import type { CameraRef, CameraSessionConfig } from 'react-native-vision-camera';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -24,7 +25,7 @@ import {
   createPreviewParams,
   createRecordingFormatPlan,
   formatRecordingTimer,
-  RECORDING_MAX_DURATION_LABEL,
+  RECORDING_MAX_DURATION_SECONDS,
 } from '../camera/recordingFormat';
 import {
   CAMERA_OUTPUT_ORIENTATION_SOURCE,
@@ -43,7 +44,6 @@ import { useCapturePermissions } from '../hooks/useCapturePermissions';
 import { useVideoRecorder, type VideoRecording } from '../hooks/useVideoRecorder';
 import { getTextOverlaySettings } from '../storage/settings';
 import { neo } from '../theme/colors';
-import { SHADOW_BUTTON, SHADOW_PRESSED, SHADOW_STICKER } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
 import type { TextOverlaySettings } from '../types/settings';
 import { FORM_UDP_GOTHIC_BOLD } from '../theme/fonts';
@@ -62,6 +62,11 @@ const CAMERA_POSITIONS = ['back', 'front'] as const;
 
 const CONTROLS_EDGE_OFFSET = 16;
 const RECORD_BUTTON_SIZE = 84;
+const SQUARE_BUTTON_SIZE = 44;
+const CONTROL_GAP = 10;
+const TOP_AREA_PADDING_TOP = 12;
+const COMMENT_MARGIN_RIGHT = 20;
+const COMMENT_EDGE_OFFSET = CONTROLS_EDGE_OFFSET + COMMENT_MARGIN_RIGHT;
 const RAIL_EDGE_OFFSET = CONTROLS_EDGE_OFFSET + RECORD_BUTTON_SIZE + 12;
 
 const SquareButton = ({
@@ -69,12 +74,14 @@ const SquareButton = ({
   onPress,
   disabled = false,
   active = false,
+  style,
   children,
 }: {
   accessibilityLabel: string;
   onPress: () => void;
   disabled?: boolean;
   active?: boolean;
+  style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) => (
   <Pressable
@@ -88,6 +95,7 @@ const SquareButton = ({
       active && styles.squareButtonActive,
       disabled && styles.squareButtonDisabled,
       pressed && styles.squareButtonPressed,
+      style,
     ]}
   >
     {children}
@@ -103,6 +111,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   const [position, setPosition] = useState<(typeof CAMERA_POSITIONS)[number]>('back');
   const [comment, setComment] = useState('');
   const [commentModalVisible, setCommentModalVisible] = useState(false);
+  const [unlimitedRecording, setUnlimitedRecording] = useState(false);
   const [clock, setClock] = useState(() => formatClock(new Date()));
   const [appIsActive, setAppIsActive] = useState(() => AppState.currentState === 'active');
   const [isSessionReady, setIsSessionReady] = useState(false);
@@ -190,6 +199,10 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     setCommentModalVisible(true);
   }, []);
 
+  const handleToggleUnlimited = useCallback(() => {
+    setUnlimitedRecording((current) => !current);
+  }, []);
+
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       setAppIsActive(state === 'active');
@@ -197,6 +210,12 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
 
     return () => subscription.remove();
   }, []);
+
+  useEffect(() => {
+    if (!isFocused) {
+      setUnlimitedRecording(false);
+    }
+  }, [isFocused]);
 
   useEffect(() => {
     if (device !== undefined) {
@@ -294,8 +313,13 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     recordingClockRef.current = formatClock(new Date());
     recordingTextOverlaySettingsRef.current = getTextOverlaySettings();
     setErrorMessage(null);
-    void start();
-  }, [start]);
+
+    if (unlimitedRecording) {
+      void start();
+    } else {
+      void start(RECORDING_MAX_DURATION_SECONDS);
+    }
+  }, [start, unlimitedRecording]);
 
   const handleStopRecording = useCallback(() => {
     void stop();
@@ -439,7 +463,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
         style={[
           styles.topArea,
           {
-            paddingTop: insets.top + 12,
+            paddingTop: insets.top + TOP_AREA_PADDING_TOP,
             paddingLeft: insets.left + CONTROLS_EDGE_OFFSET,
             paddingRight: insets.right + CONTROLS_EDGE_OFFSET,
           },
@@ -454,26 +478,56 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
             >
               <X size={24} color={neo.ink} />
             </SquareButton>
-            {isRecording ? (
-              <View style={styles.timerChip}>
-                <View style={styles.recordingDot} />
-                <Text style={styles.timerText}>{formatRecordingTimer(elapsedMs)}</Text>
-              </View>
-            ) : null}
           </View>
           <SquareButton
             accessibilityLabel="コメントを入力"
             onPress={handleOpenComment}
             disabled={!canRecord}
+            style={styles.commentButton}
           >
             <MessageSquare size={24} color={neo.ink} />
           </SquareButton>
         </View>
       </View>
       <View
+        pointerEvents="none"
+        style={[
+          styles.timerChip,
+          styles.timerChipBelow,
+          {
+            top: insets.top + TOP_AREA_PADDING_TOP + SQUARE_BUTTON_SIZE + CONTROL_GAP,
+            left: insets.left + CONTROLS_EDGE_OFFSET,
+          },
+        ]}
+      >
+        {isRecording ? <View style={styles.recordingDot} /> : null}
+        <Text style={styles.timerText}>
+          {formatRecordingTimer(elapsedMs, unlimitedRecording)}
+        </Text>
+      </View>
+      <SquareButton
+        accessibilityLabel={`無制限録画 ${unlimitedRecording ? 'オン' : 'オフ'}`}
+        onPress={handleToggleUnlimited}
+        disabled={isRecording}
+        active={unlimitedRecording}
+        style={[
+          styles.unlimitedButton,
+          {
+            top: insets.top + TOP_AREA_PADDING_TOP + SQUARE_BUTTON_SIZE + CONTROL_GAP,
+            right: insets.right + COMMENT_EDGE_OFFSET,
+          },
+        ]}
+      >
+        <Text style={styles.controlText}>{unlimitedRecording ? '∞' : '5s'}</Text>
+      </SquareButton>
+      <View
         style={[
           styles.rail,
-          { top: insets.top + 72, right: insets.right + RAIL_EDGE_OFFSET },
+          {
+            top: insets.top,
+            bottom: insets.bottom,
+            right: insets.right + RAIL_EDGE_OFFSET,
+          },
         ]}
       >
         <SquareButton
@@ -496,7 +550,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
               disabled={disabled}
               active={active}
             >
-              <Text style={styles.zoomText}>{preset}x</Text>
+              <Text style={styles.controlText}>{preset}x</Text>
             </SquareButton>
           );
         })}
@@ -525,25 +579,20 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
             <View style={styles.stopGlyph} />
           </Pressable>
         ) : (
-          <>
-            <Pressable
-              accessibilityLabel="録画を開始"
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !canRecord }}
-              disabled={!canRecord}
-              onPress={handleStartRecording}
-              style={({ pressed }) => [
-                styles.recordButton,
-                !canRecord && styles.captureButtonDisabled,
-                pressed && styles.captureButtonPressed,
-              ]}
-            >
-              <View style={styles.recordGlyph} />
-            </Pressable>
-            <Text style={[styles.captureHint, styles.captureHintBelow]}>
-              {RECORDING_MAX_DURATION_LABEL}
-            </Text>
-          </>
+          <Pressable
+            accessibilityLabel="録画を開始"
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canRecord }}
+            disabled={!canRecord}
+            onPress={handleStartRecording}
+            style={({ pressed }) => [
+              styles.recordButton,
+              !canRecord && styles.captureButtonDisabled,
+              pressed && styles.captureButtonPressed,
+            ]}
+          >
+            <View style={styles.recordGlyph} />
+          </Pressable>
         )}
       </View>
       <View
@@ -598,24 +647,24 @@ const styles = StyleSheet.create({
   topLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: CONTROL_GAP,
     flexShrink: 1,
   },
   rail: {
     position: 'absolute',
     alignItems: 'center',
-    gap: 10,
+    justifyContent: 'center',
+    gap: CONTROL_GAP,
   },
   squareButton: {
-    width: 44,
-    height: 44,
+    width: SQUARE_BUTTON_SIZE,
+    height: SQUARE_BUTTON_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: neo.surface,
     borderWidth: 3,
     borderColor: neo.ink,
     borderRadius: 4,
-    boxShadow: SHADOW_STICKER,
   },
   squareButtonActive: {
     backgroundColor: neo.sun,
@@ -624,10 +673,15 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   squareButtonPressed: {
-    transform: [{ translateX: 2 }, { translateY: 2 }],
-    boxShadow: SHADOW_PRESSED,
+    opacity: 0.6,
   },
-  zoomText: {
+  commentButton: {
+    marginRight: COMMENT_MARGIN_RIGHT,
+  },
+  unlimitedButton: {
+    position: 'absolute',
+  },
+  controlText: {
     fontSize: 15,
     color: neo.ink,
     fontFamily: FORM_UDP_GOTHIC_BOLD,
@@ -645,7 +699,6 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: neo.ink,
     borderRadius: 4,
-    boxShadow: SHADOW_STICKER,
     fontSize: 14,
     color: neo.ink,
     fontFamily: FORM_UDP_GOTHIC_BOLD,
@@ -655,6 +708,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  timerChipBelow: {
+    position: 'absolute',
   },
   timerChip: {
     flexDirection: 'row',
@@ -666,7 +722,6 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: neo.ink,
     borderRadius: 4,
-    boxShadow: SHADOW_STICKER,
   },
   recordingDot: {
     width: 12,
@@ -691,7 +746,6 @@ const styles = StyleSheet.create({
     borderWidth: 4,
     borderColor: neo.ink,
     borderRadius: 4,
-    boxShadow: SHADOW_BUTTON,
   },
   stopButton: {
     width: RECORD_BUTTON_SIZE,
@@ -702,14 +756,12 @@ const styles = StyleSheet.create({
     borderWidth: 4,
     borderColor: neo.ink,
     borderRadius: 4,
-    boxShadow: SHADOW_BUTTON,
   },
   captureButtonDisabled: {
     opacity: 0.45,
   },
   captureButtonPressed: {
-    transform: [{ translateX: 4 }, { translateY: 4 }],
-    boxShadow: SHADOW_PRESSED,
+    opacity: 0.6,
   },
   recordGlyph: {
     width: 32,
@@ -726,22 +778,5 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: neo.ink,
     borderRadius: 2,
-  },
-  captureHint: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    backgroundColor: neo.surface,
-    borderWidth: 2,
-    borderColor: neo.ink,
-    borderRadius: 4,
-    fontSize: 13,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
-    overflow: 'hidden',
-  },
-  captureHintBelow: {
-    position: 'absolute',
-    top: '50%',
-    marginTop: RECORD_BUTTON_SIZE / 2 + 10,
   },
 });

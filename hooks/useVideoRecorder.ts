@@ -1,7 +1,6 @@
 import type { CameraVideoOutput, Recorder } from 'react-native-vision-camera';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { RECORDING_MAX_DURATION_SECONDS } from '../camera/recordingFormat';
 
 export type VideoRecording = {
   filePath: string;
@@ -145,7 +144,7 @@ export function useVideoRecorder({
     [cancelRecorder, clearElapsedTimer, reset],
   );
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (maxDurationSeconds?: number) => {
     if (activeRef.current || startingRef.current || !canRecord) {
       return;
     }
@@ -153,9 +152,9 @@ export function useVideoRecorder({
     startingRef.current = true;
 
     try {
-      const recorder = await videoOutput.createRecorder({
-        maxDuration: RECORDING_MAX_DURATION_SECONDS,
-      });
+      const recorder = await videoOutput.createRecorder(
+        maxDurationSeconds === undefined ? {} : { maxDuration: maxDurationSeconds },
+      );
 
       if (!canStartRecording()) {
         await cancelRecorder(recorder);

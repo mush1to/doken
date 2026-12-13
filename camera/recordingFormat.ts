@@ -34,13 +34,14 @@ export const RECORDING_FPS_PRIORITY = [60, 30];
 
 export const RECORDING_MAX_DURATION_SECONDS = 5;
 
-export const RECORDING_MAX_DURATION_LABEL = `最大${RECORDING_MAX_DURATION_SECONDS}秒`;
+export function formatRecordingTimer(elapsedMs: number, unlimited = false): string {
+  const elapsed = Math.max(elapsedMs, 0);
+  const clampedMs = unlimited
+    ? elapsed
+    : Math.min(elapsed, RECORDING_MAX_DURATION_SECONDS * 1000);
+  const seconds = (clampedMs / 1000).toFixed(1);
 
-export function formatRecordingTimer(elapsedMs: number): string {
-  const maxDurationMs = RECORDING_MAX_DURATION_SECONDS * 1000;
-  const clampedMs = Math.min(Math.max(elapsedMs, 0), maxDurationMs);
-
-  return `${(clampedMs / 1000).toFixed(1)}s / ${RECORDING_MAX_DURATION_SECONDS.toFixed(1)}s`;
+  return unlimited ? `${seconds}s` : `${seconds}s / ${RECORDING_MAX_DURATION_SECONDS.toFixed(1)}s`;
 }
 
 export function createRecordingFormatPlan(
