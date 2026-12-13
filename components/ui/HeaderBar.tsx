@@ -28,8 +28,8 @@ export default function HeaderBar({
 
   if (variant === 'page') {
     return (
-      <View style={styles.page}>
-        <View style={[styles.pageRow, { paddingTop: 20 + insets.top }]}>
+      <View style={[styles.page, { paddingTop: 20 + insets.top }]}>
+        <View style={styles.pageRow}>
           {onBack ? (
             <HeaderAction
               icon={ChevronLeft}
@@ -104,10 +104,10 @@ const styles = StyleSheet.create({
     backgroundColor: neo.canvas,
   },
   pageRow: {
+    height: 48,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    minHeight: 48,
   },
   pageTitle: {
     flex: 1,
