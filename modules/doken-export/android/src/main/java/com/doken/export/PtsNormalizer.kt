@@ -218,6 +218,8 @@ internal object PtsNormalizer {
           failureReason = SINK_WRITE_FAILED + ":audio"
           break
         }
+
+        continue
       }
 
       videoDestination = destination

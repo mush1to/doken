@@ -71,6 +71,8 @@ function normalizeFileName(fileName: string): string {
 }
 
 function mapDaySummaryRow(row: QueryRow): DaySummary {
+  readNumber(row, 'created_at');
+
   return {
     id: readString(row, 'id'),
     recordingCount: readNumber(row, 'recording_count'),
@@ -79,6 +81,9 @@ function mapDaySummaryRow(row: QueryRow): DaySummary {
 }
 
 function mapRecordingRow(row: QueryRow): Recording {
+  readNumber(row, 'created_at');
+  readNumber(row, 'updated_at');
+
   return {
     id: readString(row, 'id'),
     dayId: readString(row, 'day_id'),
