@@ -13,6 +13,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  MAESTRO_VERSION: cli-2.13.0
+  MAESTRO_SHA256: ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff
+
 jobs:
   static:
     runs-on: ubuntu-latest
@@ -217,12 +221,7 @@ jobs:
           path: artifacts
 
       - name: "e2e: install Maestro CLI"
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.13.0/maestro.zip
-          echo "ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff  $RUNNER_TEMP/maestro.zip" | sha256sum -c -
-          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP/maestro-cli"
-          echo "$RUNNER_TEMP/maestro-cli/maestro/bin" >> "$GITHUB_PATH"
-          echo "MAESTRO_CLI_NO_ANALYTICS=1" >> "$GITHUB_ENV"
+        run: bash .github/scripts/install-maestro.sh
 
       - name: "e2e: enable KVM"
         run: |
@@ -289,7 +288,7 @@ jobs:
   e2e-ios:
     if: github.event_name == 'pull_request'
     needs: ios
-    runs-on: macos-14
+    runs-on: macos-latest
     timeout-minutes: 30
     continue-on-error: true
     steps:
@@ -309,12 +308,7 @@ jobs:
           path: artifacts
 
       - name: "e2e-ios: install Maestro CLI"
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.13.0/maestro.zip
-          echo "ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff  $RUNNER_TEMP/maestro.zip" | sha256sum -c -
-          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP/maestro-cli"
-          echo "$RUNNER_TEMP/maestro-cli/maestro/bin" >> "$GITHUB_PATH"
-          echo "MAESTRO_CLI_NO_ANALYTICS=1" >> "$GITHUB_ENV"
+        run: bash .github/scripts/install-maestro.sh
 
       - name: "e2e-ios: run Maestro flows"
         run: bash .github/scripts/run-e2e-ios.sh
