@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { LayoutChangeEvent } from 'react-native';
 import type { CameraRef, CameraSessionConfig } from 'react-native-vision-camera';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -64,7 +65,7 @@ const RECORD_BUTTON_SIZE = 84;
 const SQUARE_BUTTON_SIZE = 44;
 const CONTROL_GAP = 10;
 const TOP_AREA_PADDING_TOP = 12;
-const COMMENT_MARGIN_RIGHT = (RECORD_BUTTON_SIZE - SQUARE_BUTTON_SIZE) / 2;
+const ERROR_AREA_BOTTOM = 24;
 const RAIL_EDGE_OFFSET = CONTROLS_EDGE_OFFSET + RECORD_BUTTON_SIZE + 12;
 
 const SquareButton = ({
@@ -112,6 +113,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   const [isSessionReady, setIsSessionReady] = useState(false);
   const [deviceWaitExpired, setDeviceWaitExpired] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorAreaHeight, setErrorAreaHeight] = useState(0);
 
   const textOverlaySettings = getTextOverlaySettings();
 
@@ -292,6 +294,12 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     setErrorMessage(describeCameraFailure(error, sessionReady));
   }, []);
 
+  const handleErrorAreaLayout = useCallback((event: LayoutChangeEvent) => {
+    const { height } = event.nativeEvent.layout;
+
+    setErrorAreaHeight((current) => (current === height ? current : height));
+  }, []);
+
   const handleFlip = useCallback(() => {
     if (isRecording) {
       return;
@@ -453,7 +461,11 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
         <TextOverlay time={overlayTime} comment={comment} settings={overlaySettings} />
       </View>
       {badgeVisible ? (
-        <ZoomBadge label={badgeLabel} top={insets.top + 16} opacity={badgeOpacity} />
+        <ZoomBadge
+          label={badgeLabel}
+          bottom={insets.bottom + ERROR_AREA_BOTTOM + errorAreaHeight + CONTROL_GAP}
+          opacity={badgeOpacity}
+        />
       ) : null}
       <View
         pointerEvents="box-none"
@@ -467,39 +479,18 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
         ]}
       >
         <View pointerEvents="box-none" style={styles.topRow}>
-          <View pointerEvents="box-none" style={styles.topLeft}>
-            <SquareButton
-              accessibilityLabel="撮影画面を閉じる"
-              onPress={handleClose}
-              disabled={isRecording}
-            >
-              <X size={24} color={neo.ink} />
-            </SquareButton>
-            <View pointerEvents="none" style={styles.timerChip}>
-              {isRecording ? <View style={styles.recordingDot} /> : null}
-              <Text style={styles.timerText}>
-                {formatRecordingTimer(elapsedMs, displayUnlimited)}
-              </Text>
-            </View>
-          </View>
-          <View pointerEvents="box-none" style={styles.topRight}>
-            <SquareButton
-              accessibilityLabel="コメントを入力"
-              onPress={handleOpenComment}
-              disabled={!canRecord}
-            >
-              <MessageSquare size={24} color={neo.ink} />
-            </SquareButton>
-            <SquareButton
-              accessibilityLabel={`無制限録画 ${unlimitedRecording ? 'オン' : 'オフ'}`}
-              onPress={handleToggleUnlimited}
-              disabled={recordingBusy}
-              active={unlimitedRecording}
-            >
-              <Text style={styles.controlText}>
-                {unlimitedRecording ? '∞' : `${RECORDING_MAX_DURATION_SECONDS}s`}
-              </Text>
-            </SquareButton>
+          <SquareButton
+            accessibilityLabel="撮影画面を閉じる"
+            onPress={handleClose}
+            disabled={isRecording}
+          >
+            <X size={24} color={neo.ink} />
+          </SquareButton>
+          <View pointerEvents="none" style={styles.timerChip}>
+            {isRecording ? <View style={styles.recordingDot} /> : null}
+            <Text style={styles.timerText}>
+              {formatRecordingTimer(elapsedMs, displayUnlimited)}
+            </Text>
           </View>
         </View>
       </View>
@@ -514,6 +505,13 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
           },
         ]}
       >
+        <SquareButton
+          accessibilityLabel="コメントを入力"
+          onPress={handleOpenComment}
+          disabled={!canRecord}
+        >
+          <MessageSquare size={24} color={neo.ink} />
+        </SquareButton>
         <SquareButton
           accessibilityLabel="前後カメラを切り替える"
           onPress={handleFlip}
@@ -538,6 +536,16 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
             </SquareButton>
           );
         })}
+        <SquareButton
+          accessibilityLabel={`無制限録画 ${unlimitedRecording ? 'オン' : 'オフ'}`}
+          onPress={handleToggleUnlimited}
+          disabled={recordingBusy}
+          active={unlimitedRecording}
+        >
+          <Text style={styles.controlText}>
+            {unlimitedRecording ? '∞' : `${RECORDING_MAX_DURATION_SECONDS}s`}
+          </Text>
+        </SquareButton>
       </View>
       <View
         pointerEvents="box-none"
@@ -584,11 +592,12 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
         style={[
           styles.errorArea,
           {
-            bottom: insets.bottom + 24,
+            bottom: insets.bottom + ERROR_AREA_BOTTOM,
             paddingLeft: insets.left + CONTROLS_EDGE_OFFSET,
             paddingRight: insets.right + CONTROLS_EDGE_OFFSET,
           },
         ]}
+        onLayout={handleErrorAreaLayout}
       >
         {errorMessage !== null ? <Text style={styles.errorChip}>{errorMessage}</Text> : null}
       </View>
@@ -625,18 +634,8 @@ const styles = StyleSheet.create({
   },
   topRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-  },
-  topLeft: {
-    alignItems: 'flex-start',
-    gap: CONTROL_GAP,
-    flexShrink: 1,
-  },
-  topRight: {
     alignItems: 'center',
     gap: CONTROL_GAP,
-    marginRight: COMMENT_MARGIN_RIGHT,
   },
   rail: {
     position: 'absolute',
