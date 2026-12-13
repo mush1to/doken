@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -171,6 +171,7 @@ export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayD
   const [deleteTarget, setDeleteTarget] = useState<Recording | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [playerId, setPlayerId] = useState<string | null>(null);
+  const mutingRef = useRef<Set<string>>(new Set());
   const textOverlaySettings = getTextOverlaySettings();
   const playing = playerId === null ? null : clips.find((clip) => clip.id === playerId) ?? null;
   const exportDisabled = status === 'ready' && !hasExportableClips;
@@ -199,6 +200,12 @@ export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayD
     }
   }, [dayId, claimRequest, isCurrentRequest, markLoading, markReady, markError]);
 
+  const applyClipMute = useCallback((recordingId: string, isMuted: boolean) => {
+    setClips((current) =>
+      current.map((clip) => (clip.id === recordingId ? { ...clip, isMuted } : clip)),
+    );
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       void refresh();
@@ -223,13 +230,24 @@ export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayD
   };
 
   const handleToggleMute = async (clip: Recording) => {
-    try {
-      await updateRecordingMuted(dayId, clip.id, !clip.isMuted);
-    } catch {
-      Alert.alert('ミュートを変更できませんでした', RETRY_LATER_NOTICE);
+    if (mutingRef.current.has(clip.id)) {
+      return;
     }
 
-    await refresh();
+    mutingRef.current.add(clip.id);
+
+    const nextMuted = !clip.isMuted;
+
+    applyClipMute(clip.id, nextMuted);
+
+    try {
+      await updateRecordingMuted(dayId, clip.id, nextMuted);
+    } catch {
+      applyClipMute(clip.id, clip.isMuted);
+      Alert.alert('ミュートを変更できませんでした', RETRY_LATER_NOTICE);
+    } finally {
+      mutingRef.current.delete(clip.id);
+    }
   };
 
   const handleConfirmDelete = async () => {
