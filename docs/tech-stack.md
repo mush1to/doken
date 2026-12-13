@@ -72,8 +72,9 @@
 | 項目 | 採用 | 備考 |
 | --- | --- | --- |
 | 基調 | Neobrutalism | |
-| 色 | `neo` 9色（canvas / surface / surfaceMuted / ink / inkMuted / sun / coral / mint / lilac） | `inkMuted` は本文に使わない。コントラスト不足の組み合わせがあるため装飾と補助に限定する |
-| 影・枠 | React Native の `boxShadow` によるゼロブラー影、2–3px の `#121212` 枠 | 影はカード・モーダル・映像枠のみ、押下は不透明度 0.6 |
+| 色 | `neo` 10色（canvas / surface / surfaceMuted / ink / inkMuted / sun / coral / mint / lilac / lime） | `inkMuted` は本文に使わない。コントラスト不足の組み合わせがあるため装飾と補助に限定する |
+| 影・枠 | React Native の `boxShadow` によるゼロブラー影、2–3px の `#121212` 枠 | 影はカード・モーダル・映像枠のみ、押下は不透明度 0.6。例外は当日カードの録画あり＋現在時のタイル（coral 枠） |
+| 当日カードのタイル | 録画あり: `lime`（`#C9E265`）＋ ink 2px 枠。録画あり＋現在時: `lime` ＋ coral 3px 枠。録画なし＋現在時: coral ＋ ink 3px 枠 | 現在時は録画ありの塗りを上書きせず、枠で示す |
 | フォント | 同梱フォント | `fontWeight` を使わずフォントファイルで太さを出す |
 | アイコン | Lucide（`lucide-react-native` 1.88.0、ISC、`react-native-svg` 経由） | ISC の著作権表示と許諾文を `THIRD_PARTY_NOTICES.md` に掲載する |
 

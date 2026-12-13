@@ -66,8 +66,9 @@ const HourTile = ({
   <View
     style={[
       styles.hourTile,
-      recorded && styles.hourTileRecorded,
       current && styles.hourTileCurrent,
+      recorded && styles.hourTileRecorded,
+      recorded && current && styles.hourTileRecordedCurrent,
     ]}
   >
     <Text style={styles.hourTileText}>{String(hour).padStart(2, '0')}</Text>
@@ -508,11 +509,14 @@ const styles = StyleSheet.create({
     backgroundColor: neo.surface,
   },
   hourTileRecorded: {
-    backgroundColor: neo.surfaceMuted,
+    backgroundColor: neo.lime,
   },
   hourTileCurrent: {
     backgroundColor: neo.coral,
     borderWidth: 3,
+  },
+  hourTileRecordedCurrent: {
+    borderColor: neo.coral,
   },
   hourTileText: {
     fontSize: 13,
