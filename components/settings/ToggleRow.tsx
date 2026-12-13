@@ -26,21 +26,27 @@ export default function ToggleRow({
       accessibilityState={{ checked: value, disabled }}
       disabled={disabled}
       onPress={() => onChange(!value)}
-      style={({ pressed }) => [
-        styles.row,
-        disabled && styles.rowDisabled,
-        pressed && styles.rowPressed,
-      ]}
+      style={[styles.row, disabled && styles.rowDisabled]}
     >
-      <View style={styles.textBlock}>
-        <Text style={styles.label}>{label}</Text>
-        {description === undefined ? null : (
-          <Text style={styles.description}>{description}</Text>
-        )}
-      </View>
-      <View style={[styles.switch, value ? styles.switchOn : styles.switchOff]}>
-        <View style={styles.knob} />
-      </View>
+      {({ pressed }) => (
+        <>
+          <View style={styles.textBlock}>
+            <Text style={[styles.label, pressed && styles.pressed]}>{label}</Text>
+            {description === undefined ? null : (
+              <Text style={styles.description}>{description}</Text>
+            )}
+          </View>
+          <View
+            style={[
+              styles.switch,
+              value ? styles.switchOn : styles.switchOff,
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={styles.knob} />
+          </View>
+        </>
+      )}
     </Pressable>
   );
 }
@@ -56,7 +62,7 @@ const styles = StyleSheet.create({
   rowDisabled: {
     opacity: 0.5,
   },
-  rowPressed: {
+  pressed: {
     opacity: 0.7,
   },
   textBlock: {
