@@ -2,7 +2,6 @@
 set -euo pipefail
 
 APK_PATH="${1:?apk path is required}"
-MODE="${2:-fixture}"
 PACKAGE=com.doken
 DB_NAME=doken.db
 RECORDING_ID=rec_e2e_seed
@@ -17,10 +16,7 @@ echo "::group::e2e: grant notification permission"
 adb shell pm grant "$PACKAGE" android.permission.POST_NOTIFICATIONS || true
 echo "::endgroup::"
 
-if [ "$MODE" = "install" ]; then
-  bash .github/scripts/wait-for-adb-device.sh
-  exit 0
-fi
+bash .github/scripts/wait-for-adb-device.sh
 
 ROOT_STATUS=0
 bash .github/scripts/probe-adb-root.sh || ROOT_STATUS=$?
@@ -67,6 +63,8 @@ python3 .github/scripts/insert-e2e-recording.py "$WORK_DIR/$DB_NAME" "$DAY_ID" "
 
 adb push "$WORK_DIR/$DB_NAME" "$DB_PATH" > /dev/null
 adb shell "rm -f $DB_PATH-wal $DB_PATH-shm"
+bash .github/scripts/wait-for-adb-device.sh
+
 OWNER=$(adb shell "ls -nd /data/data/$PACKAGE" | awk '{ print $3 ":" $4 }' | tr -d '\r')
 adb shell "chown $OWNER $DB_PATH && chmod 660 $DB_PATH"
 adb shell "restorecon $DB_PATH" > /dev/null 2>&1 || true

@@ -68,29 +68,29 @@ run_flow() {
 }
 
 case "$MODE" in
-  launch-settings)
-    bash .github/scripts/seed-e2e-fixture.sh "$APK_PATH" install
-    SEED_STATUS=$?
-    run_flow launch .maestro/launch.yaml
-    run_flow settings .maestro/settings.yaml
-    PROBE_STATUS=0
-    bash .github/scripts/probe-adb-root.sh || PROBE_STATUS=$?
-    echo "adb root probe status: $PROBE_STATUS"
-    ;;
-  export)
-    bash .github/scripts/seed-e2e-fixture.sh "$APK_PATH" fixture
-    SEED_STATUS=$?
-    if [ "$SEED_STATUS" -eq 0 ]; then
-      run_flow export .maestro/export.yaml
-    else
-      echo "Skipped the export flow: the fixture was not created (seed status $SEED_STATUS)."
-    fi
-    ;;
+  launch-settings|export) ;;
   *)
     echo "Unknown mode: $MODE" >&2
     exit 1
     ;;
 esac
+
+bash .github/scripts/seed-e2e-fixture.sh "$APK_PATH"
+SEED_STATUS=$?
+
+if [ "$MODE" = "export" ]; then
+  if [ "$SEED_STATUS" -eq 0 ]; then
+    run_flow export .maestro/export.yaml
+  else
+    echo "Skipped the export flow: the fixture was not created (seed status $SEED_STATUS)."
+  fi
+else
+  if [ "$SEED_STATUS" -eq 2 ]; then
+    echo "Running the flows without the fixture: adb root is unavailable on this emulator image."
+  fi
+  run_flow launch .maestro/launch.yaml
+  run_flow settings .maestro/settings.yaml
+fi
 
 echo "::group::e2e: collect logcat"
 adb logcat -d > "$ARTIFACT_DIR/logcat-$MODE.txt" 2>/dev/null
