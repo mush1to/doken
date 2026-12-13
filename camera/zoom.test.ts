@@ -1,16 +1,13 @@
 import { describe, expect, it } from '@jest/globals';
-import { ZOOM_MAX, ZOOM_MIN, classifyZoomFailure, getPinchZoom, getZoomBounds } from './zoom';
+import { classifyZoomFailure, getPinchZoom, getZoomBounds } from './zoom';
 
 describe('カメラの倍率範囲', () => {
   it('端末の対応範囲と1〜3倍の交差を返し、交差しない範囲は1倍に固定する', () => {
-    expect(getZoomBounds(undefined)).toEqual({ min: ZOOM_MIN, max: ZOOM_MAX });
-    expect(getZoomBounds({ minZoom: 2, maxZoom: 5 })).toEqual({ min: 2, max: ZOOM_MAX });
-    expect(getZoomBounds({ minZoom: 0.5, maxZoom: 2 })).toEqual({ min: ZOOM_MIN, max: 2 });
-    expect(getZoomBounds({ minZoom: 4, maxZoom: 8 })).toEqual({ min: ZOOM_MIN, max: ZOOM_MIN });
-    expect(getZoomBounds({ minZoom: Number.NaN, maxZoom: 0 })).toEqual({
-      min: ZOOM_MIN,
-      max: ZOOM_MAX,
-    });
+    expect(getZoomBounds(undefined)).toEqual({ min: 1, max: 3 });
+    expect(getZoomBounds({ minZoom: 2, maxZoom: 5 })).toEqual({ min: 2, max: 3 });
+    expect(getZoomBounds({ minZoom: 0.5, maxZoom: 2 })).toEqual({ min: 1, max: 2 });
+    expect(getZoomBounds({ minZoom: 4, maxZoom: 8 })).toEqual({ min: 1, max: 1 });
+    expect(getZoomBounds({ minZoom: Number.NaN, maxZoom: 0 })).toEqual({ min: 1, max: 3 });
   });
 });
 
