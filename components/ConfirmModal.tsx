@@ -47,6 +47,7 @@ export default function ConfirmModal({
               style={styles.button}
             />
             <PrimaryButton
+              testID="confirm-modal-confirm"
               label={confirmLabel}
               tone={confirmTone}
               loading={loading}

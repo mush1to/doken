@@ -14,6 +14,7 @@ interface Props {
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
+  testID?: string;
 }
 
 export default function PrimaryButton({
@@ -25,12 +26,14 @@ export default function PrimaryButton({
   disabled = false,
   style,
   textStyle,
+  testID,
 }: Props) {
   const isDisabled = disabled || loading;
   const backgroundColor = tone === 'danger' ? neo.coral : neo.sun;
 
   return (
     <Pressable
+      testID={testID}
       accessibilityLabel={label}
       accessibilityRole="button"
       accessibilityState={{ disabled: isDisabled }}

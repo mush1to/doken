@@ -351,6 +351,7 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
           )}
           <ToggleRow
             label="毎時通知"
+            testID="settings-hourly-toggle"
             accessibilityLabel={notificationToggleAccessibilityLabel(
               '毎時通知',
               notificationDenied,

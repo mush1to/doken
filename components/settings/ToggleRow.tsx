@@ -8,6 +8,7 @@ type Props = {
   value: boolean;
   disabled?: boolean;
   accessibilityLabel?: string;
+  testID?: string;
   onChange: (value: boolean) => void;
 };
 
@@ -17,10 +18,12 @@ export default function ToggleRow({
   value,
   disabled = false,
   accessibilityLabel,
+  testID,
   onChange,
 }: Props) {
   return (
     <Pressable
+      testID={testID}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="switch"
       accessibilityState={{ checked: value, disabled }}
