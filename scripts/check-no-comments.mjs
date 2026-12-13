@@ -16,7 +16,18 @@ const SKIPPED_DIRECTORIES = new Set([
   'DerivedData',
   'vendor',
 ]);
-const ALLOWED_COMMENT_PREFIXES = ['@ts-', '@tsx-', 'oxlint-'];
+const ALLOWED_DIRECTIVES = [
+  '@ts-expect-error',
+  '@ts-ignore',
+  '@ts-nocheck',
+  '@ts-check',
+  'oxlint-disable',
+  'oxlint-disable-next-line',
+  'oxlint-disable-line',
+  'oxlint-enable',
+];
+const REFERENCE_DIRECTIVE = /^\/\s*<reference(?:\s|\/|>)/;
+const DIRECTIVE_BOUNDARY = /[A-Za-z0-9_-]/;
 
 function listSourceFiles(directory) {
   const files = [];
@@ -76,7 +87,7 @@ function scanTrivia(text, start, end) {
       const lineBreak = text.indexOf('\n', index);
       const lineEnd = lineBreak === -1 || lineBreak > end ? end : lineBreak;
 
-      comments.push({ pos: index, body: text.slice(index + 2, lineEnd).trim() });
+      comments.push({ pos: index, end: lineEnd });
       index = lineEnd;
 
       continue;
@@ -86,9 +97,8 @@ function scanTrivia(text, start, end) {
       const close = text.indexOf('*/', index + 2);
       const closed = close !== -1 && close + 2 <= end;
       const stop = closed ? close + 2 : end;
-      const bodyEnd = closed ? close : end;
 
-      comments.push({ pos: index, body: text.slice(index + 2, bodyEnd).trim() });
+      comments.push({ pos: index, end: stop });
       index = stop;
 
       continue;
@@ -101,7 +111,22 @@ function scanTrivia(text, start, end) {
 }
 
 function collectComments(text, sourceFile) {
-  const comments = [];
+  const found = new Map();
+  const record = (pos, end) => {
+    if (pos >= 0 && end > pos && !found.has(pos)) {
+      found.set(pos, { pos, end });
+    }
+  };
+  const visit = (node) => {
+    for (const doc of node.jsDoc ?? []) {
+      record(doc.pos, doc.end);
+    }
+
+    ts.forEachChild(node, visit);
+  };
+
+  visit(sourceFile);
+
   const tokens = [];
 
   collectTokens(sourceFile, tokens);
@@ -113,17 +138,51 @@ function collectComments(text, sourceFile) {
     const start = token.getStart(sourceFile);
 
     if (start > cursor) {
-      comments.push(...scanTrivia(text, cursor, start));
+      for (const comment of scanTrivia(text, cursor, start)) {
+        record(comment.pos, comment.end);
+      }
     }
 
     cursor = Math.max(cursor, token.end);
   }
 
   if (cursor < text.length) {
-    comments.push(...scanTrivia(text, cursor, text.length));
+    for (const comment of scanTrivia(text, cursor, text.length)) {
+      record(comment.pos, comment.end);
+    }
   }
 
-  return comments;
+  return [...found.values()].toSorted((left, right) => left.pos - right.pos);
+}
+
+function commentBody(text, range) {
+  const raw = text.slice(range.pos, range.end);
+  const inner = raw.startsWith('//')
+    ? raw.slice(2)
+    : raw.slice(2, raw.length >= 4 ? raw.length - 2 : raw.length);
+
+  return inner
+    .split('\n')
+    .map((line) => line.trim().replace(/^\*+\s*/, ''))
+    .filter((line) => line.length > 0)
+    .join(' ')
+    .trim();
+}
+
+function isAllowedComment(body) {
+  if (REFERENCE_DIRECTIVE.test(body)) {
+    return true;
+  }
+
+  return ALLOWED_DIRECTIVES.some((directive) => {
+    if (!body.startsWith(directive)) {
+      return false;
+    }
+
+    const next = body.charAt(directive.length);
+
+    return next.length === 0 || !DIRECTIVE_BOUNDARY.test(next);
+  });
 }
 
 const violations = [];
@@ -141,9 +200,9 @@ for (const filePath of files) {
   const relativePath = path.relative(ROOT, filePath).split(path.sep).join('/');
 
   for (const comment of collectComments(text, sourceFile)) {
-    const allowed = ALLOWED_COMMENT_PREFIXES.some((prefix) => comment.body.startsWith(prefix));
+    const body = commentBody(text, comment);
 
-    if (allowed) {
+    if (isAllowedComment(body)) {
       continue;
     }
 
@@ -152,7 +211,7 @@ for (const filePath of files) {
     violations.push({
       file: relativePath,
       line: position.line + 1,
-      body: comment.body.length === 0 ? '(empty comment)' : comment.body.split('\n')[0],
+      body: body.length === 0 ? '(empty comment)' : body.split('\n')[0],
     });
   }
 }
