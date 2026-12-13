@@ -1,6 +1,9 @@
 appId: com.doken
 ---
-- launchApp
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
 - extendedWaitUntil:
     visible: "設定を開く"
     timeout: 30000
