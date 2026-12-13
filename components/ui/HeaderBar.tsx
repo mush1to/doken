@@ -41,7 +41,12 @@ export default function HeaderBar({
           <Text numberOfLines={1} style={[styles.pageTitle, titleStyle]}>
             {title}
           </Text>
-          <View style={styles.pageActions}>{right}</View>
+          <View style={styles.pageActions}>
+            {onBack && (right === undefined || right === null) ? (
+              <View style={styles.pageSpacer} />
+            ) : null}
+            {right}
+          </View>
         </View>
         <View style={styles.pageRule} />
       </View>
@@ -111,6 +116,9 @@ const styles = StyleSheet.create({
     color: neo.ink,
     fontFamily: FORM_UDP_GOTHIC_BOLD,
     textAlign: 'center',
+  },
+  pageSpacer: {
+    width: 46,
   },
   pageActions: {
     flexDirection: 'row',
