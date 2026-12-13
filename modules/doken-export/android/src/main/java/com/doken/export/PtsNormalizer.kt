@@ -130,6 +130,7 @@ internal object PtsNormalizer {
       source: SampleSource<F>,
       sink: SampleSink<F>,
       plan: CfrContract.Plan,
+      isCancelled: () -> Boolean = { false },
   ): Result {
     if (plan.fps <= 0 || plan.frameCount <= 0) {
       return failure(INVALID_PLAN)
@@ -181,6 +182,11 @@ internal object PtsNormalizer {
     var failureReason: String? = null
 
     while (true) {
+      if (isCancelled()) {
+        failureReason = ExportReasons.REASON_CANCELLED
+        break
+      }
+
       buffer.clear()
 
       val read = try {
@@ -234,10 +240,21 @@ internal object PtsNormalizer {
       val previous = held
 
       if (previous != null) {
-        val written = emit(previous, heldFlags, plan, emitted, sample.presentationTimeUs, sink, videoDestination)
+        val written =
+            emit(
+                previous,
+                heldFlags,
+                plan,
+                emitted,
+                sample.presentationTimeUs,
+                sink,
+                videoDestination,
+                isCancelled,
+            )
 
         if (written < 0) {
-          failureReason = SINK_WRITE_FAILED + ":video"
+          failureReason =
+              if (isCancelled()) ExportReasons.REASON_CANCELLED else SINK_WRITE_FAILED + ":video"
           break
         }
 
@@ -255,10 +272,20 @@ internal object PtsNormalizer {
         failureReason = NO_VIDEO_SAMPLES
       } else {
         val written =
-            emit(last, heldFlags, plan, emitted, Long.MAX_VALUE, sink, videoDestination)
+            emit(
+                last,
+                heldFlags,
+                plan,
+                emitted,
+                Long.MAX_VALUE,
+                sink,
+                videoDestination,
+                isCancelled,
+            )
 
         if (written < 0) {
-          failureReason = SINK_WRITE_FAILED + ":tail"
+          failureReason =
+              if (isCancelled()) ExportReasons.REASON_CANCELLED else SINK_WRITE_FAILED + ":tail"
         } else {
           emitted += written
         }
@@ -294,11 +321,16 @@ internal object PtsNormalizer {
       untilUs: Long,
       sink: SampleSink<F>,
       trackIndex: Int,
+      isCancelled: () -> Boolean = { false },
   ): Int {
     var written = 0
     var index = from
 
     while (index < plan.frameCount) {
+      if (isCancelled()) {
+        return -1
+      }
+
       val frameTimeUs = plan.frameTimeUs(index)
 
       if (frameTimeUs >= untilUs) {

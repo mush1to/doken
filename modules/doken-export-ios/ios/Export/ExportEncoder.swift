@@ -259,7 +259,10 @@ enum DokenExportEncoder {
           throw DokenExportEncodeError.cancelled
         }
 
-        let target = CMTime(value: CMTimeValue(index), timescale: timescale)
+        let target = CMTimeAdd(
+          plan.videoTrack.timeRange.start,
+          CMTime(value: CMTimeValue(index), timescale: timescale)
+        )
 
         while currentTime.isValid == false || CMTimeCompare(currentTime, target) < 0 {
           guard let sample = output.copyNextSampleBuffer() else {

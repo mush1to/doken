@@ -40,7 +40,18 @@ enum DokenExportTimeline {
       let frames = max(1, Int((duration * Double(request.fps)).rounded()))
       let naturalSize = track.naturalSize
       let transformed = CGRect(origin: .zero, size: naturalSize).applying(track.preferredTransform)
-      let displaySize = CGSize(width: abs(transformed.width), height: abs(transformed.height))
+      let displayWidth = abs(transformed.width)
+      let displayHeight = abs(transformed.height)
+
+      guard naturalSize.width.isFinite, naturalSize.height.isFinite,
+            naturalSize.width > 0, naturalSize.height > 0,
+            displayWidth.isFinite, displayHeight.isFinite,
+            displayWidth > 0, displayHeight > 0
+      else {
+        return nil
+      }
+
+      let displaySize = CGSize(width: displayWidth, height: displayHeight)
       let hasAudio = asset.tracks(withMediaType: .audio).isEmpty == false
 
       plans.append(

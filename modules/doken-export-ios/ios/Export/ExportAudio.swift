@@ -32,16 +32,24 @@ enum DokenExportAudio {
 
     for plan in plans {
       let duration = CMTime(value: CMTimeValue(plan.frameCount), timescale: CMTimeScale(fps))
+      let videoStart = plan.videoTrack.timeRange.start
+      let videoEnd = CMTimeAdd(videoStart, duration)
 
       if let source = plan.asset.tracks(withMediaType: .audio).first {
-        let insertDuration = CMTimeMinimum(duration, source.timeRange.duration)
+        let audioStart = CMTimeMaximum(videoStart, source.timeRange.start)
+        let audioEnd = CMTimeMinimum(
+          videoEnd,
+          CMTimeAdd(source.timeRange.start, source.timeRange.duration)
+        )
+        let delay = CMTimeSubtract(audioStart, videoStart)
+        let insertDuration = CMTimeSubtract(audioEnd, audioStart)
 
         if insertDuration > .zero {
           do {
             try track.insertTimeRange(
-              CMTimeRange(start: .zero, duration: insertDuration),
+              CMTimeRange(start: audioStart, duration: insertDuration),
               of: source,
-              at: cursor
+              at: CMTimeAdd(cursor, delay)
             )
           } catch {
             throw DokenExportAudioError.configuration("audio-insert")

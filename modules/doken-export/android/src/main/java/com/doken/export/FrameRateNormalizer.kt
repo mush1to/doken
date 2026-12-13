@@ -11,7 +11,16 @@ internal object FrameRateNormalizer {
       val scan: TrackScan.Result?,
   )
 
-  fun normalize(sourcePath: String, destinationPath: String, fps: Int): Result {
+  fun normalize(
+      sourcePath: String,
+      destinationPath: String,
+      fps: Int,
+      isCancelled: () -> Boolean = { false },
+  ): Result {
+    if (isCancelled()) {
+      return failure(ExportReasons.REASON_CANCELLED, null, null)
+    }
+
     if (fps <= 0) {
       return failure(PtsNormalizer.INVALID_PLAN, null, null)
     }
@@ -43,7 +52,7 @@ internal object FrameRateNormalizer {
     }
 
     val normalized = try {
-      PtsNormalizer.normalize(source, sink, plan)
+      PtsNormalizer.normalize(source, sink, plan, isCancelled)
     } catch (error: Exception) {
       PtsNormalizer.Result(false, NORMALIZE_FAILED + ":" + error.javaClass.simpleName)
     } finally {

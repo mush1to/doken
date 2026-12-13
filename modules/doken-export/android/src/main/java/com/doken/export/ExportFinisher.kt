@@ -16,7 +16,8 @@ internal object ExportFinisher {
       val onEncodedProgress: () -> Unit = {},
       val onCompleteProgress: () -> Unit = {},
       val isCancelled: () -> Boolean = { false },
-      val normalize: (String, String, Int) -> FrameRateNormalizer.Result = FrameRateNormalizer::normalize,
+      val normalize: (String, String, Int, () -> Boolean) -> FrameRateNormalizer.Result =
+          FrameRateNormalizer::normalize,
       val verify: (String, CfrContract.Plan) -> CfrVerifier.Result = CfrVerifier::verify,
   )
 
@@ -46,10 +47,15 @@ internal object ExportFinisher {
       return failure(input, ExportReasons.REASON_CANCELLED)
     }
 
-    val normalized = hooks.normalize(input.intermediatePath, target.partPath, input.fps)
+    val normalized =
+        hooks.normalize(input.intermediatePath, target.partPath, input.fps, hooks.isCancelled)
 
     if (!normalized.ok) {
       release(input, target)
+
+      if (hooks.isCancelled()) {
+        return failure(input, ExportReasons.REASON_CANCELLED)
+      }
 
       return failure(input, ExportReasons.REASON_NORMALIZE_FAILED + normalized.reason)
     }
