@@ -2,7 +2,6 @@ import type { Recording } from '../db/daysRepository';
 import { listRecordings } from '../db/daysRepository';
 import type { ClipFormatMap, SelectionClip } from './exportTypes';
 
-export type { ClipFormatMap };
 import { resolveRecordingSource } from '../storage/recordingFile';
 import { readNativeClipFormats } from './exportNative';
 import { listTargetDayIds } from './exportDays';
@@ -32,7 +31,7 @@ export async function readClipFormatsFor(recordings: readonly Recording[]): Prom
   );
 }
 
-export function toSelectionClip(recording: Recording): SelectionClip {
+function toSelectionClip(recording: Recording): SelectionClip {
   return {
     id: recording.id,
     dayId: recording.dayId,
@@ -42,7 +41,7 @@ export function toSelectionClip(recording: Recording): SelectionClip {
   };
 }
 
-export type SelectionSnapshot = {
+type SelectionSnapshot = {
   clips: SelectionClip[];
   formats: ClipFormatMap;
 };

@@ -1,10 +1,10 @@
 import { readErrorMessage } from '../utils/errors';
 
-export const CAMERA_START_FAILURE_MESSAGE = 'カメラを起動できませんでした';
-export const CAMERA_RUNTIME_FAILURE_MESSAGE = 'カメラの動作が中断されました';
-export const CAMERA_IN_USE_FAILURE_MESSAGE =
+const CAMERA_START_FAILURE_MESSAGE = 'カメラを起動できませんでした';
+const CAMERA_RUNTIME_FAILURE_MESSAGE = 'カメラの動作が中断されました';
+const CAMERA_IN_USE_FAILURE_MESSAGE =
   'カメラを起動できませんでした（他のアプリがカメラを使用しています）';
-export const CAMERA_DISABLED_FAILURE_MESSAGE =
+const CAMERA_DISABLED_FAILURE_MESSAGE =
   'カメラを起動できませんでした（カメラが無効になっています）';
 export const CAMERA_ZOOM_FAILURE_MESSAGE = 'ズームを変更できませんでした';
 

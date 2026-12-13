@@ -13,7 +13,7 @@ import type {
   ExportProgressEvent,
   ExportRequestInput,
   ExportResultEvent,
-} from '../modules/doken-export/src/NativeDokenExport';
+} from 'doken-export';
 import {
   TEXT_OVERLAY_BASE_HEIGHT,
   TEXT_OVERLAY_BASE_WIDTH,
@@ -32,7 +32,7 @@ import { EXPORTS_DIR_NAME, resolveExportsDirectory } from './exportLeftovers';
 import { EXPORT_REASON_CODES } from './exportFailureCopy';
 import { startExport as startNativeExport, subscribeExportProgress } from 'doken-export';
 
-export const EXPORT_FILE_SUFFIX = '.mp4';
+const EXPORT_FILE_SUFFIX = '.mp4';
 
 export type ExportProgress = ExportProgressEvent;
 
@@ -44,31 +44,29 @@ export type ExportOutcome =
       reason: string;
     };
 
-export type ExportClipSource = {
+type ExportClipSource = {
   recording: Recording;
   path: string;
 };
 
-export type ExportPaths = {
+type ExportPaths = {
   outputPath: string;
 };
 
-export type ExportFormatMap = ClipFormatMap;
-
-export type ExportServiceDeps = {
+type ExportServiceDeps = {
   loadRecordings: (dayId: string) => Promise<readonly Recording[]>;
   resolvePath: (fileName: string) => string | null;
-  readFormats: (recordings: readonly Recording[]) => Promise<ExportFormatMap>;
+  readFormats: (recordings: readonly Recording[]) => Promise<ClipFormatMap>;
   ensureDir: (path: string) => Promise<void>;
   buildPaths: (dayId: string, startedAt: number) => ExportPaths;
   startNative: (request: ExportRequestInput) => Promise<ExportResultEvent>;
 };
 
-export function buildExportFileName(dayId: string, startedAt: number): string {
+function buildExportFileName(dayId: string, startedAt: number): string {
   return `${dayId}-${startedAt}${EXPORT_FILE_SUFFIX}`;
 }
 
-export function buildExportPaths(dayId: string, startedAt: number): ExportPaths {
+function buildExportPaths(dayId: string, startedAt: number): ExportPaths {
   return {
     outputPath: resolveDocumentPath(EXPORTS_DIR_NAME, buildExportFileName(dayId, startedAt)),
   };
@@ -80,14 +78,14 @@ export function buildExportJobId(dayId: string, clipIds: readonly string[], nowM
 
 function findFirstUsableFormat(
   request: ExportRequest,
-  formats: ExportFormatMap,
+  formats: ClipFormatMap,
 ): ClipFormat | null | undefined {
   return request.clipIds.map((id) => formats[id]).find(isUsableFormat);
 }
 
-export function resolveExportDimensions(
+function resolveExportDimensions(
   request: ExportRequest,
-  formats: ExportFormatMap,
+  formats: ClipFormatMap,
 ): { width: number; height: number } {
   if (request.resolution.choice !== 'original') {
     return { width: request.resolution.width, height: request.resolution.height };
@@ -102,7 +100,7 @@ export function resolveExportDimensions(
   return { width: first.width, height: first.height };
 }
 
-export function resolveExportFrameRate(request: ExportRequest, formats: ExportFormatMap): number {
+function resolveExportFrameRate(request: ExportRequest, formats: ClipFormatMap): number {
   if (request.frameRate.choice !== 'original') {
     return toExportFrameRate(request.frameRate.fps);
   }
@@ -116,7 +114,7 @@ export function resolveExportFrameRate(request: ExportRequest, formats: ExportFo
   return toExportFrameRate(first.fps);
 }
 
-export function buildExportSources(
+function buildExportSources(
   request: ExportRequest,
   recordings: readonly Recording[],
   resolvePath: (fileName: string) => string | null,
@@ -138,7 +136,7 @@ export function buildExportSources(
   });
 }
 
-export function buildExportClips(sources: readonly ExportClipSource[]): ExportClipInput[] {
+function buildExportClips(sources: readonly ExportClipSource[]): ExportClipInput[] {
   return sources.map((source) => ({
     path: source.path,
     timeLabel: formatClipClock(source.recording.startedAt),
@@ -147,7 +145,7 @@ export function buildExportClips(sources: readonly ExportClipSource[]): ExportCl
   }));
 }
 
-export function buildNativeExportRequest(
+function buildNativeExportRequest(
   jobId: string,
   dimensions: { width: number; height: number },
   fps: number,
@@ -186,7 +184,7 @@ function isUsableFormat(format: ClipFormat | null | undefined): format is ClipFo
   return isUsableClipFormat(format, 'positive');
 }
 
-export function toExportOutcome(event: ExportResultEvent, jobId: string): ExportOutcome {
+function toExportOutcome(event: ExportResultEvent, jobId: string): ExportOutcome {
   if (!event.ok) {
     return { ok: false, jobId, reason: event.reason };
   }
@@ -199,22 +197,13 @@ export function toExportOutcome(event: ExportResultEvent, jobId: string): Export
     height: event.height,
     fps: event.fps,
     frameCount: event.frameCount,
-    resolutionFallback: event.resolutionFallback.length === 0 ? null : event.resolutionFallback,
-    encoderFallback: event.encoderFallback.length === 0 ? null : event.encoderFallback,
   };
 }
 
 export function subscribeProgress(handler: (progress: ExportProgress) => void): {
   remove: () => void;
 } {
-  return subscribeExportProgress((event: ExportProgressEvent) => {
-    handler({
-      jobId: event.jobId,
-      percent: event.percent,
-      clipIndex: event.clipIndex,
-      clipCount: event.clipCount,
-    });
-  });
+  return subscribeExportProgress(handler);
 }
 
 const defaultDeps: ExportServiceDeps = {
@@ -226,7 +215,7 @@ const defaultDeps: ExportServiceDeps = {
   startNative: startNativeExport,
 };
 
-export type ExportStartOptions = {
+type ExportStartOptions = {
   jobId: string;
   onNativeSubmit: () => void;
 };
@@ -244,7 +233,7 @@ export async function startExport(
   }
 
   let sources: ExportClipSource[];
-  let formats: ExportFormatMap;
+  let formats: ClipFormatMap;
 
   try {
     const recordings = await deps.loadRecordings(request.dayId);

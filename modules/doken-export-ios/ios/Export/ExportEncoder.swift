@@ -5,7 +5,6 @@ import Foundation
 
 struct DokenExportEncodeResult {
   let frameCount: Int
-  let hasAudio: Bool
 }
 
 enum DokenExportEncodeError: Error {
@@ -183,10 +182,7 @@ enum DokenExportEncoder {
       throw DokenExportEncodeError.encoding("finish:\(writer.error?.localizedDescription ?? "")")
     }
 
-    return DokenExportEncodeResult(
-      frameCount: DokenExportTimeline.totalFrames(plans: plans),
-      hasAudio: hasAudio
-    )
+    return DokenExportEncodeResult(frameCount: DokenExportTimeline.totalFrames(plans: plans))
   }
 
   private static func writeVideo(

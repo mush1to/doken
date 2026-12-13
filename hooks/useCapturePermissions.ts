@@ -6,7 +6,7 @@ import {
 } from '../permissions';
 import { useRefreshOnActive } from './useRefreshOnActive';
 
-export type CapturePermissionState = CapturePermissionStatuses;
+type CapturePermissionState = CapturePermissionStatuses;
 
 async function readPermissionState(): Promise<CapturePermissionState> {
   return getCapturePermissionStatuses();

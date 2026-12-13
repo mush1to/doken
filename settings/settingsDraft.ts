@@ -7,11 +7,11 @@ import {
   type TextOverlayNumberField,
 } from './settingsRules';
 
-export type TextOverlayFontTarget = 'time' | 'comment';
+type TextOverlayFontTarget = 'time' | 'comment';
 export type SettingsStepperField = TextOverlayNumberField | QuietHourField;
 export type StepDirection = 1 | -1;
 
-export function stepTextOverlayNumber(
+function stepTextOverlayNumber(
   field: TextOverlayNumberField,
   value: number,
   direction: StepDirection,
@@ -21,7 +21,7 @@ export function stepTextOverlayNumber(
   return value + step * direction;
 }
 
-export function stepQuietHour(hour: number, direction: StepDirection): number {
+function stepQuietHour(hour: number, direction: StepDirection): number {
   return hour + direction;
 }
 
@@ -43,7 +43,7 @@ export function withTextOverlayFont(
   };
 }
 
-export function withTextOverlayNumber(
+function withTextOverlayNumber(
   settings: AppSettings,
   field: TextOverlayNumberField,
   value: number,
@@ -81,11 +81,7 @@ export function withQuietHoursEnabled(settings: AppSettings, enabled: boolean): 
   };
 }
 
-export function withQuietHour(
-  settings: AppSettings,
-  field: QuietHourField,
-  hour: number,
-): AppSettings {
+function withQuietHour(settings: AppSettings, field: QuietHourField, hour: number): AppSettings {
   return {
     ...settings,
     notifications: {

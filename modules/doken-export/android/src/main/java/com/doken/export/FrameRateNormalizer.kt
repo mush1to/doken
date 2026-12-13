@@ -9,14 +9,6 @@ internal object FrameRateNormalizer {
       val reason: String,
       val plan: CfrContract.Plan?,
       val scan: TrackScan.Result?,
-      val videoFrameCount: Int,
-      val audioSampleCount: Int,
-      val videoStartUs: Long,
-      val videoEndUs: Long,
-      val audioStartUs: Long,
-      val audioEndUs: Long,
-      val duplicatedFrames: Int,
-      val droppedVideoSamples: Int,
   )
 
   fun normalize(sourcePath: String, destinationPath: String, fps: Int): Result {
@@ -53,7 +45,7 @@ internal object FrameRateNormalizer {
     val normalized = try {
       PtsNormalizer.normalize(source, sink, plan)
     } catch (error: Exception) {
-      PtsNormalizer.Result(false, NORMALIZE_FAILED + ":" + error.javaClass.simpleName, 0, 0, 0L, 0L, 0L, 0L, 0, 0)
+      PtsNormalizer.Result(false, NORMALIZE_FAILED + ":" + error.javaClass.simpleName)
     } finally {
       sink.release()
       source.release()
@@ -65,24 +57,11 @@ internal object FrameRateNormalizer {
       return failure(normalized.reason, plan, scan)
     }
 
-    return Result(
-        ok = true,
-        reason = OK,
-        plan = plan,
-        scan = scan,
-        videoFrameCount = normalized.videoFrameCount,
-        audioSampleCount = normalized.audioSampleCount,
-        videoStartUs = normalized.videoStartUs,
-        videoEndUs = normalized.videoEndUs,
-        audioStartUs = normalized.audioStartUs,
-        audioEndUs = normalized.audioEndUs,
-        duplicatedFrames = normalized.duplicatedFrames,
-        droppedVideoSamples = normalized.droppedVideoSamples,
-    )
+    return Result(ok = true, reason = OK, plan = plan, scan = scan)
   }
 
   private fun failure(reason: String, plan: CfrContract.Plan?, scan: TrackScan.Result?): Result =
-      Result(false, reason, plan, scan, 0, 0, 0L, 0L, 0L, 0L, 0, 0)
+      Result(false, reason, plan, scan)
 
   const val SCAN_FAILED = "scan-failed"
   const val SOURCE_OPEN_FAILED = "source-open-failed"

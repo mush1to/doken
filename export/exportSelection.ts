@@ -1,15 +1,10 @@
 import type { ClipFormat, SelectionClip } from './exportTypes';
 import { isUsableClipFormat } from './exportTypes';
-import { formatFrameRate } from './exportCopy';
 
 export type ClipMix = {
   resolutionMixed: boolean;
   frameRateMixed: boolean;
   unknownFormatCount: number;
-  resolutions: { width: number; height: number; count: number }[];
-  frameRates: { fps: number; count: number }[];
-  resolutionLabel: string;
-  frameRateLabel: string;
 };
 
 export type SelectionSummary = {
@@ -17,14 +12,11 @@ export type SelectionSummary = {
   totalDurationMs: number;
 };
 
-const UNKNOWN_RESOLUTION_LABEL = '解像度不明';
-const UNKNOWN_FRAME_RATE_LABEL = 'fps不明';
-
-export function isValidClipFormat(format: ClipFormat | null): format is ClipFormat {
+function isValidClipFormat(format: ClipFormat | null): format is ClipFormat {
   return isUsableClipFormat(format, 'finite');
 }
 
-export function compareClips(left: SelectionClip, right: SelectionClip): number {
+function compareClips(left: SelectionClip, right: SelectionClip): number {
   if (left.startedAt !== right.startedAt) {
     return left.startedAt - right.startedAt;
   }
@@ -36,7 +28,7 @@ export function totalSelectedDurationMs(clips: readonly SelectionClip[]): number
   return clips.reduce((total, clip) => total + clip.durationMs, 0);
 }
 
-export function dedupeClipsById(clips: readonly SelectionClip[]): SelectionClip[] {
+function dedupeClipsById(clips: readonly SelectionClip[]): SelectionClip[] {
   const seen = new Set<string>();
   const unique: SelectionClip[] = [];
 
@@ -52,7 +44,7 @@ export function dedupeClipsById(clips: readonly SelectionClip[]): SelectionClip[
   return unique;
 }
 
-export function sortClipsByStartedAt(clips: readonly SelectionClip[]): SelectionClip[] {
+function sortClipsByStartedAt(clips: readonly SelectionClip[]): SelectionClip[] {
   const sorted = [...clips];
 
   sorted.sort(compareClips);
@@ -116,8 +108,8 @@ export function selectAllClips(clips: readonly SelectionClip[]): string[] {
 }
 
 export function describeClipMix(clips: readonly SelectionClip[]): ClipMix {
-  const resolutionCounts = new Map<string, { width: number; height: number; count: number }>();
-  const frameRateCounts = new Map<number, number>();
+  const resolutions = new Set<string>();
+  const frameRates = new Set<number>();
   let unknownFormatCount = 0;
 
   for (const clip of clips) {
@@ -126,37 +118,14 @@ export function describeClipMix(clips: readonly SelectionClip[]): ClipMix {
       continue;
     }
 
-    const key = `${clip.format.width}x${clip.format.height}`;
-    const current = resolutionCounts.get(key);
-
-    resolutionCounts.set(key, {
-      width: clip.format.width,
-      height: clip.format.height,
-      count: (current?.count ?? 0) + 1,
-    });
-
-    frameRateCounts.set(clip.format.fps, (frameRateCounts.get(clip.format.fps) ?? 0) + 1);
+    resolutions.add(`${clip.format.width}x${clip.format.height}`);
+    frameRates.add(clip.format.fps);
   }
 
-  const resolutions = [...resolutionCounts.values()];
-  const frameRates = [...frameRateCounts].map(([fps, count]) => ({ fps, count }));
-
-  frameRates.sort((left, right) => left.fps - right.fps);
-
   return {
-    resolutionMixed: resolutions.length > 1 || unknownFormatCount > 0,
-    frameRateMixed: frameRates.length > 1 || unknownFormatCount > 0,
+    resolutionMixed: resolutions.size > 1 || unknownFormatCount > 0,
+    frameRateMixed: frameRates.size > 1 || unknownFormatCount > 0,
     unknownFormatCount,
-    resolutions,
-    frameRates,
-    resolutionLabel:
-      resolutions.length === 0
-        ? UNKNOWN_RESOLUTION_LABEL
-        : resolutions.map((item) => `${item.width}×${item.height}`).join(' / '),
-    frameRateLabel:
-      frameRates.length === 0
-        ? UNKNOWN_FRAME_RATE_LABEL
-        : frameRates.map((item) => formatFrameRate(item.fps)).join(' / '),
   };
 }
 

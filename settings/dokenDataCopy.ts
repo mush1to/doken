@@ -20,7 +20,7 @@ export const DOKEN_SAVE_UNLINKED_NOTICE = 'この端末では保存先を選べ�
 
 export type DokenDataMode = 'idle' | 'exporting' | 'saving' | 'picking' | 'importing';
 
-export type DokenNotice = {
+type DokenNotice = {
   title: string;
   message: string;
 };
@@ -83,7 +83,7 @@ export function describeDokenDataStatus(mode: DokenDataMode, percent: number): s
   return null;
 }
 
-export function describeDokenExportResult(result: ExportDokenResult): string {
+function describeDokenExportResult(result: ExportDokenResult): string {
   if (result.recordingCount === 0) {
     return '動画0本のバックアップを作成しました。';
   }

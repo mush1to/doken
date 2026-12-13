@@ -1,6 +1,6 @@
 import type { NitroSQLiteConnection, Transaction } from 'react-native-nitro-sqlite';
 
-export type Migration = (transaction: Transaction) => void;
+type Migration = (transaction: Transaction) => void;
 
 const VERSION_1_STATEMENTS = [
   `CREATE TABLE days (
@@ -22,7 +22,7 @@ const VERSION_1_STATEMENTS = [
   `CREATE INDEX recordings_day_started_at ON recordings (day_id, started_at)`,
 ];
 
-export const MIGRATIONS: readonly Migration[] = [
+const MIGRATIONS: readonly Migration[] = [
   (transaction) => {
     for (const statement of VERSION_1_STATEMENTS) {
       transaction.execute(statement);

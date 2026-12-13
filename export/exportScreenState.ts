@@ -21,6 +21,7 @@ import type { SelectionSummary } from './exportSelection';
 import {
   normalizeClips,
   normalizeSelectedIds,
+  resolveSelectedClips,
   selectAllClips,
   summarizeSelectedClips,
   toggleClipSelection,
@@ -36,7 +37,7 @@ export type ExportScreenState = {
   format: ExportFormatDraft;
 };
 
-export type ExportSnapshot = {
+type ExportSnapshot = {
   clips: readonly SelectionClip[];
   formats: ClipFormatMap;
 };

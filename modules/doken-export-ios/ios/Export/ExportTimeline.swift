@@ -5,10 +5,8 @@ struct DokenExportClipPlan {
   let clip: DokenExportClip
   let asset: AVURLAsset
   let videoTrack: AVAssetTrack
-  let durationSeconds: Double
   let frameCount: Int
   let startFrame: Int
-  let startSeconds: Double
   let naturalSize: CGSize
   let preferredTransform: CGAffineTransform
   let displaySize: CGSize
@@ -19,7 +17,6 @@ enum DokenExportTimeline {
   static func build(request: DokenExportRequest) -> [DokenExportClipPlan]? {
     var plans: [DokenExportClipPlan] = []
     var startFrame = 0
-    var startSeconds = 0.0
 
     for clip in request.clips {
       if FileManager.default.fileExists(atPath: clip.path) == false {
@@ -51,10 +48,8 @@ enum DokenExportTimeline {
           clip: clip,
           asset: asset,
           videoTrack: track,
-          durationSeconds: duration,
           frameCount: frames,
           startFrame: startFrame,
-          startSeconds: startSeconds,
           naturalSize: naturalSize,
           preferredTransform: track.preferredTransform,
           displaySize: displaySize,
@@ -63,7 +58,6 @@ enum DokenExportTimeline {
       )
 
       startFrame += frames
-      startSeconds += duration
     }
 
     return plans.isEmpty ? nil : plans

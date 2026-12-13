@@ -73,7 +73,7 @@ async function removeFiles(fileNames: readonly string[]): Promise<FileRemovalFai
   return failures;
 }
 
-export async function saveRecording(input: SaveRecordingInput): Promise<Recording> {
+async function saveRecording(input: SaveRecordingInput): Promise<Recording> {
   const fileName = createRecordingFileName(input.startedAt, getSourceExtension(input.sourceUri));
   const absolutePath = resolveDocumentPath(fileName);
 
@@ -120,9 +120,9 @@ export async function recordingSourceExists(sourceUri: string): Promise<boolean>
   return documentFileExists(sourceUri);
 }
 
-export type RemovalStage = 'rows' | 'files';
+type RemovalStage = 'rows' | 'files';
 
-export class RemovalError extends Error {
+class RemovalError extends Error {
   readonly stage: RemovalStage;
 
   constructor(name: string, stage: RemovalStage, message: string, options?: ErrorOptions) {
@@ -132,7 +132,7 @@ export class RemovalError extends Error {
   }
 }
 
-export type RecordingRemovalStage = RemovalStage;
+type RecordingRemovalStage = RemovalStage;
 
 export class RecordingRemovalError extends RemovalError {
   constructor(stage: RecordingRemovalStage, message: string, options?: ErrorOptions) {
@@ -168,7 +168,7 @@ export async function removeRecording(dayId: string, recordingId: string): Promi
   }
 }
 
-export type DayRemovalStage = RemovalStage;
+type DayRemovalStage = RemovalStage;
 
 export class DayRemovalError extends RemovalError {
   constructor(stage: DayRemovalStage, message: string, options?: ErrorOptions) {

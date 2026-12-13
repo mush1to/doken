@@ -1,4 +1,4 @@
-export type DurationParts = {
+type DurationParts = {
   minutes: number;
   seconds: number;
 };

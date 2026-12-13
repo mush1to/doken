@@ -7,12 +7,12 @@ export type HomeDay = {
   summary: DaySummary | undefined;
 };
 
-export type HomeDayData = {
+type HomeDayData = {
   days: HomeDay[];
   recordedHours: number[];
 };
 
-export function collectRecordedHours(recordings: Recording[]): number[] {
+function collectRecordedHours(recordings: Recording[]): number[] {
   const hours = new Set<number>();
 
   for (const recording of recordings) {
@@ -32,7 +32,7 @@ export function collectRecordedHours(recordings: Recording[]): number[] {
   return recordedHours;
 }
 
-export function buildHomeDays(summaries: DaySummary[], todayId: string): HomeDay[] {
+function buildHomeDays(summaries: DaySummary[], todayId: string): HomeDay[] {
   const todaySummary = summaries.find((summary) => summary.id === todayId);
   const otherDays = summaries
     .filter((summary) => summary.id !== todayId)

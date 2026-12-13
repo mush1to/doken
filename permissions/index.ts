@@ -23,19 +23,19 @@ export type CapturePermissionStatuses = {
   microphone: PermissionStatus;
 };
 
-export function getCameraPermissionStatus(): Promise<PermissionStatus> {
+function getCameraPermissionStatus(): Promise<PermissionStatus> {
   return check(cameraPermission());
 }
 
-export function requestCameraPermission(): Promise<PermissionStatus> {
+function requestCameraPermission(): Promise<PermissionStatus> {
   return request(cameraPermission());
 }
 
-export function getMicrophonePermissionStatus(): Promise<PermissionStatus> {
+function getMicrophonePermissionStatus(): Promise<PermissionStatus> {
   return check(microphonePermission());
 }
 
-export function requestMicrophonePermission(): Promise<PermissionStatus> {
+function requestMicrophonePermission(): Promise<PermissionStatus> {
   return request(microphonePermission());
 }
 

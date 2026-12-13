@@ -1,20 +1,19 @@
 import type { AppStateStatus } from 'react-native';
 import { hasLocalDateChanged } from './hourlySchedule';
 
-export const DATE_CHANGE_CHECK_INTERVAL_MS = 60_000;
+const DATE_CHANGE_CHECK_INTERVAL_MS = 60_000;
 
 type IntervalHandle = ReturnType<typeof setInterval>;
 
-export type NotificationScheduleControllerDeps = {
+type NotificationScheduleControllerDeps = {
   now: () => Date;
   sync: (now: Date) => unknown;
   subscribeAppState: (listener: (state: AppStateStatus) => void) => { remove: () => void };
   setInterval: (callback: () => void, ms: number) => IntervalHandle;
   clearInterval: (handle: IntervalHandle) => void;
-  intervalMs?: number;
 };
 
-export type NotificationScheduleController = {
+type NotificationScheduleController = {
   start: () => void;
   stop: () => void;
 };
@@ -99,7 +98,7 @@ export function createNotificationScheduleController(
         lastDate = deps.now();
         sync();
       });
-      handle = deps.setInterval(checkDateChange, deps.intervalMs ?? DATE_CHANGE_CHECK_INTERVAL_MS);
+      handle = deps.setInterval(checkDateChange, DATE_CHANGE_CHECK_INTERVAL_MS);
     },
     stop() {
       subscription?.remove();

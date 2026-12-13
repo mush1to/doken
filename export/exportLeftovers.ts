@@ -6,13 +6,13 @@ export function resolveExportsDirectory(): string {
   return resolveDocumentPath(EXPORTS_DIR_NAME);
 }
 
-export const EXPORT_PART_SUFFIX = '.part';
+const EXPORT_PART_SUFFIX = '.part';
 
-export const EXPORT_CLAIM_SUFFIX = '.claim';
+const EXPORT_CLAIM_SUFFIX = '.claim';
 
-export const EXPORT_INTERMEDIATE_SUFFIX = '.encoded.mp4';
+const EXPORT_INTERMEDIATE_SUFFIX = '.encoded.mp4';
 
-export const EXPORT_LEFTOVER_SUFFIXES: readonly string[] = [
+const EXPORT_LEFTOVER_SUFFIXES: readonly string[] = [
   EXPORT_PART_SUFFIX,
   EXPORT_CLAIM_SUFFIX,
   EXPORT_INTERMEDIATE_SUFFIX,
@@ -25,18 +25,13 @@ export type ExportLeftoverDeps = {
   remove: (path: string) => Promise<void>;
 };
 
-export type ExportLeftoverResult = {
-  removed: string[];
-  failures: string[];
-};
-
-export function isExportLeftoverName(name: string): boolean {
+function isExportLeftoverName(name: string): boolean {
   const lower = name.toLowerCase();
 
   return EXPORT_LEFTOVER_SUFFIXES.some((suffix) => lower.endsWith(suffix));
 }
 
-export function selectExportLeftovers(names: readonly string[]): string[] {
+function selectExportLeftovers(names: readonly string[]): string[] {
   return names.filter((name) => isExportLeftoverName(name));
 }
 
@@ -44,28 +39,18 @@ function joinPath(directory: string, name: string): string {
   return `${directory.replace(/\/+$/, '')}/${name}`;
 }
 
-export async function removeExportLeftovers(
-  deps: ExportLeftoverDeps,
-): Promise<ExportLeftoverResult> {
-  const removed: string[] = [];
-  const failures: string[] = [];
-
+export async function removeExportLeftovers(deps: ExportLeftoverDeps): Promise<void> {
   if (!(await deps.exists(deps.exportsDir))) {
-    return { removed, failures };
+    return;
   }
 
   const names = selectExportLeftovers(await deps.list(deps.exportsDir));
 
   for (const name of names) {
-    const path = joinPath(deps.exportsDir, name);
-
     try {
-      await deps.remove(path);
-      removed.push(path);
+      await deps.remove(joinPath(deps.exportsDir, name));
     } catch {
-      failures.push(path);
+      continue;
     }
   }
-
-  return { removed, failures };
 }

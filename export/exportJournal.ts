@@ -1,5 +1,6 @@
 import type { ExportRequest, ExportRunRequest } from './exportTypes';
 import type { ExportRunProgress } from './exportRunState';
+import { emptyExportProgress } from './exportRunState';
 import type { TextOverlaySettings } from '../types/settings';
 import {
   DEFAULT_TEXT_OVERLAY_SETTINGS,
@@ -8,7 +9,7 @@ import {
 
 export const EXPORT_JOURNAL_VERSION = 2;
 
-export type ExportJournalRecord = {
+type ExportJournalRecord = {
   version: number;
   jobId: string;
   request: ExportRunRequest;
@@ -16,7 +17,7 @@ export type ExportJournalRecord = {
   progress: ExportRunProgress;
 };
 
-export type ExportJournalStorage = {
+type ExportJournalStorage = {
   read: () => string | undefined;
   write: (value: string) => void;
   clear: () => void;
@@ -28,7 +29,7 @@ export type ExportJournal = {
   clear: () => void;
 };
 
-export function serializeExportJournal(record: ExportJournalRecord): string {
+function serializeExportJournal(record: ExportJournalRecord): string {
   return JSON.stringify(record);
 }
 
@@ -136,7 +137,7 @@ function parseRequest(value: unknown): ExportRunRequest | null {
 
 function parseProgress(value: unknown, clipCount: number): ExportRunProgress {
   if (!isRecord(value)) {
-    return { percent: 0, clipIndex: 0, clipCount: Math.max(1, clipCount) };
+    return emptyExportProgress(clipCount);
   }
 
   const percent = readFiniteNumber(value.percent);
@@ -149,7 +150,7 @@ function parseProgress(value: unknown, clipCount: number): ExportRunProgress {
   return { percent: safePercent, clipIndex: safeIndex, clipCount: total };
 }
 
-export function parseExportJournal(raw: string | undefined): ExportJournalRecord | null {
+function parseExportJournal(raw: string | undefined): ExportJournalRecord | null {
   if (raw === undefined || raw.length === 0) {
     return null;
   }

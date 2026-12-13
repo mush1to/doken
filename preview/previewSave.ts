@@ -5,7 +5,7 @@ import { normalizeComment } from '../camera/comment';
 
 export type PreviewSaveStatus = 'idle' | 'saving' | 'saved';
 
-export type PreviewControllerDeps = {
+type PreviewControllerDeps = {
   save: (input: SaveRecordingInput) => Promise<Recording>;
   onStatusChange: (status: PreviewSaveStatus) => void;
   onFailed: (error: unknown) => void;

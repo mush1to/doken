@@ -27,7 +27,7 @@ import { runJob } from './jobLock';
 
 const { fs } = ReactNativeBlobUtil;
 
-export const DOKEN_FORMAT_VERSION = 1;
+const DOKEN_FORMAT_VERSION = 1;
 
 const EXPORT_PREPARE_PROGRESS = 0.2;
 const EXPORT_VIDEO_PROGRESS_SPAN = 0.7;
@@ -37,9 +37,9 @@ const IMPORT_MAX_VIDEO_BYTES = 256 * 1024 * 1024;
 const IMPORT_MAX_ARCHIVE_BYTES = 2 * 1024 * 1024 * 1024;
 const IMPORT_MAX_RECORDINGS = 50000;
 
-export type DokenProgressCallback = (progress: number) => void;
+type DokenProgressCallback = (progress: number) => void;
 
-export type ExportDokenInput = {
+type ExportDokenInput = {
   destinationPath: string;
   onProgress?: DokenProgressCallback;
 };
@@ -48,7 +48,7 @@ export type ExportDokenResult = {
   recordingCount: number;
 };
 
-export type ImportDokenInput = {
+type ImportDokenInput = {
   sourcePath: string;
   onProgress?: DokenProgressCallback;
 };

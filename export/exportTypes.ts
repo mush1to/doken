@@ -1,5 +1,5 @@
 import type { TextOverlaySettings } from '../types/settings';
-import type { ExportProgressEvent } from '../modules/doken-export/src/NativeDokenExport';
+import type { ExportProgressEvent } from 'doken-export';
 import type { SaveFileStatus } from '../modules/doken-save/src';
 
 export type ExportSaveOutcome =
@@ -17,8 +17,6 @@ export type ExportRunSuccess = {
   height: number;
   fps: number;
   frameCount: number;
-  resolutionFallback: string | null;
-  encoderFallback: string | null;
 };
 
 export type ClipFormat = {
@@ -29,7 +27,7 @@ export type ClipFormat = {
 
 export type ClipFormatMap = Readonly<Record<string, ClipFormat | null>>;
 
-export type ClipFormatValidity = 'non-positive' | 'positive' | 'finite';
+type ClipFormatValidity = 'non-positive' | 'positive' | 'finite';
 
 export function isUsableClipFormat(
   format:

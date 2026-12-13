@@ -16,11 +16,11 @@ import {
 import { createNotificationSyncQueue, type NotificationSyncQueue } from './scheduler';
 import { emitNotificationSettingsChange } from './settingsSignal';
 
-export function isNotificationPermissionDenied(status: PermissionStatus): boolean {
+function isNotificationPermissionDenied(status: PermissionStatus): boolean {
   return status === 'denied' || status === 'blocked' || status === 'unavailable';
 }
 
-export function disabledNotificationSettings(settings: NotificationSettings): NotificationSettings {
+function disabledNotificationSettings(settings: NotificationSettings): NotificationSettings {
   return {
     ...settings,
     hourlyEnabled: false,
@@ -28,7 +28,7 @@ export function disabledNotificationSettings(settings: NotificationSettings): No
   };
 }
 
-export async function disableNotificationSettings(): Promise<NotificationSettings> {
+async function disableNotificationSettings(): Promise<NotificationSettings> {
   const next = disabledNotificationSettings(getNotificationSettings());
 
   setNotificationSettings(next);
@@ -37,7 +37,7 @@ export async function disableNotificationSettings(): Promise<NotificationSetting
   return next;
 }
 
-export async function cancelHourlyNotifications(): Promise<void> {
+async function cancelHourlyNotifications(): Promise<void> {
   await notifee.cancelTriggerNotifications();
 }
 
@@ -45,7 +45,7 @@ function buildTrigger(notification: HourlyNotification): TimestampTrigger {
   return { type: TriggerType.TIMESTAMP, timestamp: notification.timestamp };
 }
 
-export async function scheduleHourlyNotifications(schedule: HourlyNotification[]): Promise<void> {
+async function scheduleHourlyNotifications(schedule: HourlyNotification[]): Promise<void> {
   if (schedule.length === 0) {
     return;
   }
@@ -71,15 +71,11 @@ export async function scheduleHourlyNotifications(schedule: HourlyNotification[]
   }
 }
 
-export type HourlyNotificationSync = {
+type HourlyNotificationSync = {
   status: PermissionStatus;
-  scheduled: number;
-  settingsDisabled: boolean;
 };
 
-export async function syncHourlyNotifications(
-  now: Date = new Date(),
-): Promise<HourlyNotificationSync> {
+async function syncHourlyNotifications(now: Date = new Date()): Promise<HourlyNotificationSync> {
   const status = await getNotificationPermissionStatus();
 
   await cancelHourlyNotifications();
@@ -87,14 +83,14 @@ export async function syncHourlyNotifications(
   if (isNotificationPermissionDenied(status)) {
     await disableNotificationSettings();
 
-    return { status, scheduled: 0, settingsDisabled: true };
+    return { status };
   }
 
   const schedule = buildHourlySchedule(getNotificationSettings(), now);
 
   await scheduleHourlyNotifications(schedule);
 
-  return { status, scheduled: schedule.length, settingsDisabled: false };
+  return { status };
 }
 
 let requestedSync: NotificationSyncQueue<HourlyNotificationSync> | undefined;

@@ -32,8 +32,7 @@ import {
   type DokenDataMode,
 } from '../settings/dokenDataCopy';
 import {
-  notificationPermissionActionLabel,
-  notificationPermissionMessage,
+  notificationPermissionPrompt,
   notificationSaveMessage,
   notificationToggleAccessibilityLabel,
   resolveNotificationPermissionDisplay,
@@ -76,8 +75,7 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
     request: requestNotificationAccess,
   } = useNotificationPermission();
   const notificationDisplay = resolveNotificationPermissionDisplay(notificationStatus);
-  const notificationMessage = notificationPermissionMessage(notificationDisplay);
-  const notificationActionLabel = notificationPermissionActionLabel(notificationDisplay);
+  const notificationPrompt = notificationPermissionPrompt(notificationDisplay);
 
   const canSave = canSaveAppSettings(saved, draft);
   const savedRef = useRef(saved);
@@ -338,15 +336,13 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
         </SectionCard>
 
         <SectionCard icon={Bell} title="通知">
-          {notificationMessage === null ? null : (
+          {notificationPrompt === null ? null : (
             <View style={styles.permissionNotice}>
-              <Text style={styles.permissionText}>{notificationMessage}</Text>
-              {notificationActionLabel === null ? null : (
-                <SecondaryButton
-                  label={notificationActionLabel}
-                  onPress={handleRequestNotificationAccess}
-                />
-              )}
+              <Text style={styles.permissionText}>{notificationPrompt.message}</Text>
+              <SecondaryButton
+                label={notificationPrompt.actionLabel}
+                onPress={handleRequestNotificationAccess}
+              />
             </View>
           )}
           <ToggleRow

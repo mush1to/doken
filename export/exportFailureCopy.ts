@@ -1,7 +1,7 @@
 import { isNotLinkedError } from '../utils/errors';
 import { RETRY_LATER_NOTICE } from '../utils/notices';
 
-export type ExportFailureKind =
+type ExportFailureKind =
   | 'busy'
   | 'cancelled'
   | 'no-clips'
@@ -17,14 +17,13 @@ export type ExportFailureKind =
   | 'foreground-timeout'
   | 'unknown';
 
-export const EXPORT_FAILURE_FALLBACK = `書き出しに失敗しました。${RETRY_LATER_NOTICE}`;
+const EXPORT_FAILURE_FALLBACK = `書き出しに失敗しました。${RETRY_LATER_NOTICE}`;
 
-export const EXPORT_BUSY_NOTICE =
-  'ほかの書き出しが実行中です。終わってからもう一度お試しください。';
+const EXPORT_BUSY_NOTICE = 'ほかの書き出しが実行中です。終わってからもう一度お試しください。';
 
-export const EXPORT_CANCELLED_NOTICE = '書き出しを中止しました。';
+const EXPORT_CANCELLED_NOTICE = '書き出しを中止しました。';
 
-export const EXPORT_UNLINKED_NOTICE =
+const EXPORT_UNLINKED_NOTICE =
   'この端末では書き出しを使えません。アプリを入れ直してお試しください。';
 
 const FAILURE_MESSAGES: Readonly<Record<ExportFailureKind, string>> = {
@@ -89,7 +88,7 @@ const FAILURE_PREFIXES: readonly { prefix: string; kind: ExportFailureKind }[] =
   { prefix: EXPORT_REASON_CODES.busy, kind: 'busy' },
 ];
 
-export function classifyExportFailure(reason: string): ExportFailureKind {
+function classifyExportFailure(reason: string): ExportFailureKind {
   const normalized = reason.trim().toLowerCase();
 
   if (normalized.length === 0) {
@@ -107,12 +106,10 @@ export function classifyExportFailure(reason: string): ExportFailureKind {
 }
 
 export function readExportFailure(reason: string): ExportFailureDescription {
-  const kind = classifyExportFailure(reason);
-
-  return { kind, message: FAILURE_MESSAGES[kind] };
+  return { message: FAILURE_MESSAGES[classifyExportFailure(reason)] };
 }
 
-export function isExportBusyReason(reason: string): boolean {
+function isExportBusyReason(reason: string): boolean {
   return reason.trim().toLowerCase() === EXPORT_REASON_CODES.busy;
 }
 
@@ -120,7 +117,7 @@ export function isExportCancelledReason(reason: string): boolean {
   return classifyExportFailure(reason) === 'cancelled';
 }
 
-export function readNativeErrorCode(error: unknown): string {
+function readNativeErrorCode(error: unknown): string {
   if (error === null || typeof error !== 'object') {
     return '';
   }
@@ -131,7 +128,6 @@ export function readNativeErrorCode(error: unknown): string {
 }
 
 export type ExportFailureDescription = {
-  kind: ExportFailureKind;
   message: string;
 };
 
@@ -139,12 +135,12 @@ export function readExportStartFailure(error: unknown): ExportFailureDescription
   const code = readNativeErrorCode(error);
 
   if (isExportBusyReason(code)) {
-    return { kind: 'busy', message: EXPORT_BUSY_NOTICE };
+    return { message: EXPORT_BUSY_NOTICE };
   }
 
   if (isNotLinkedError(error)) {
-    return { kind: 'unknown', message: EXPORT_UNLINKED_NOTICE };
+    return { message: EXPORT_UNLINKED_NOTICE };
   }
 
-  return { kind: 'unknown', message: EXPORT_FAILURE_FALLBACK };
+  return { message: EXPORT_FAILURE_FALLBACK };
 }

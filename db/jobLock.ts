@@ -7,17 +7,17 @@ export class DeleteWhileJobRunningError extends Error {
 
 let activeJobCount = 0;
 
-export function beginJob(): void {
+function beginJob(): void {
   activeJobCount += 1;
 }
 
-export function endJob(): void {
+function endJob(): void {
   if (activeJobCount > 0) {
     activeJobCount -= 1;
   }
 }
 
-export function isJobRunning(): boolean {
+function isJobRunning(): boolean {
   return activeJobCount > 0;
 }
 

@@ -45,8 +45,6 @@ internal object ExportBridge {
 
   @Volatile private var listener: Listener? = null
 
-  @Volatile private var lastOutcome: ExportOutcome? = null
-
   @Volatile private var activeJobId: String? = null
 
   fun setListener(value: Listener?) {
@@ -84,10 +82,7 @@ internal object ExportBridge {
   }
 
   fun complete(outcome: ExportOutcome) {
-    lastOutcome = outcome
     activeJobId = null
     listener?.onExportFinished(outcome)
   }
-
-  fun lastFinished(): ExportOutcome? = lastOutcome
 }

@@ -1,5 +1,4 @@
 import type {
-  ExportRequest,
   ExportRunRequest,
   ExportRunProgress,
   ExportRunSuccess,
@@ -11,7 +10,7 @@ import { isExportCancelledReason, readExportFailure } from './exportFailureCopy'
 
 export type { ExportRunProgress, ExportRunSuccess, ExportSaveState };
 
-export type ExportRunFailure = ExportFailureDescription;
+type ExportRunFailure = ExportFailureDescription;
 
 type RunBase = {
   jobId: string;
@@ -29,7 +28,6 @@ export type ExportRunState =
       jobId: string;
       request: ExportRunRequest;
       startedAt: number;
-      finishedAt: number;
       result: ExportRunSuccess;
       save: ExportSaveState;
     }
@@ -38,7 +36,6 @@ export type ExportRunState =
       jobId: string;
       request: ExportRunRequest;
       startedAt: number;
-      finishedAt: number;
       failure: ExportRunFailure;
     }
   | {
@@ -46,7 +43,6 @@ export type ExportRunState =
       jobId: string;
       request: ExportRunRequest;
       startedAt: number;
-      finishedAt: number;
     }
   | (RunBase & { phase: 'interrupted' });
 
@@ -54,8 +50,8 @@ export function idleRun(): ExportRunState {
   return { phase: 'idle' };
 }
 
-export function initialExportProgress(request: ExportRequest): ExportRunProgress {
-  return { percent: 0, clipIndex: 0, clipCount: Math.max(1, request.clipCount) };
+export function emptyExportProgress(clipCount: number): ExportRunProgress {
+  return { percent: 0, clipIndex: 0, clipCount: Math.max(1, clipCount) };
 }
 
 export function beginRun(request: ExportRunRequest, jobId: string, nowMs: number): ExportRunState {
@@ -64,7 +60,7 @@ export function beginRun(request: ExportRunRequest, jobId: string, nowMs: number
     jobId,
     request,
     startedAt: nowMs,
-    progress: initialExportProgress(request.selection),
+    progress: emptyExportProgress(request.selection.clipCount),
   };
 }
 
@@ -113,11 +109,9 @@ export function applyRunProgress(
   return { ...state, progress: merged };
 }
 
-export function markRunCancelling(state: ExportRunState): ExportRunState {
-  if (state.phase !== 'running') {
-    return state;
-  }
-
+export function markRunCancelling(
+  state: Extract<ExportRunState, { phase: 'running' }>,
+): Extract<ExportRunState, { phase: 'cancelling' }> {
   return { ...state, phase: 'cancelling' };
 }
 
@@ -128,16 +122,10 @@ function toSuccess(outcome: Extract<ExportOutcome, { ok: true }>): ExportRunSucc
     height: outcome.height,
     fps: outcome.fps,
     frameCount: outcome.frameCount,
-    resolutionFallback: outcome.resolutionFallback,
-    encoderFallback: outcome.encoderFallback,
   };
 }
 
-export function finishRun(
-  state: ExportRunState,
-  outcome: ExportOutcome,
-  nowMs: number,
-): ExportRunState {
+export function finishRun(state: ExportRunState, outcome: ExportOutcome): ExportRunState {
   if (!isRunActive(state)) {
     return state;
   }
@@ -148,7 +136,6 @@ export function finishRun(
       jobId: state.jobId,
       request: state.request,
       startedAt: state.startedAt,
-      finishedAt: nowMs,
       result: toSuccess(outcome),
       save: { phase: 'idle' },
     };
@@ -160,7 +147,6 @@ export function finishRun(
       jobId: state.jobId,
       request: state.request,
       startedAt: state.startedAt,
-      finishedAt: nowMs,
     };
   }
 
@@ -169,16 +155,11 @@ export function finishRun(
     jobId: state.jobId,
     request: state.request,
     startedAt: state.startedAt,
-    finishedAt: nowMs,
     failure: readExportFailure(outcome.reason),
   };
 }
 
-export function failRun(
-  state: ExportRunState,
-  failure: ExportRunFailure,
-  nowMs: number,
-): ExportRunState {
+export function failRun(state: ExportRunState, failure: ExportRunFailure): ExportRunState {
   if (!isRunActive(state)) {
     return state;
   }
@@ -188,7 +169,6 @@ export function failRun(
     jobId: state.jobId,
     request: state.request,
     startedAt: state.startedAt,
-    finishedAt: nowMs,
     failure,
   };
 }

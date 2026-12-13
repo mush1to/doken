@@ -3,13 +3,13 @@ import { listTargetDayIds } from '../export/exportDays';
 import type { RecordingSourceRejection } from '../storage/recordingFile';
 import { formatClock, formatDurationClock } from '../utils/format';
 
-export type DayDetailData = {
+type DayDetailData = {
   dayExists: boolean;
   clips: Recording[];
   hasExportableClips: boolean;
 };
 
-export type PlaybackNotice = {
+type PlaybackNotice = {
   title: string;
   body: string;
 };

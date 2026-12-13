@@ -15,7 +15,7 @@ const DAY_ID_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 const LOCAL_NOON_HOUR = 12;
 
-export function shiftDayId(dayId: string, offsetDays: number): string {
+function shiftDayId(dayId: string, offsetDays: number): string {
   const match = DAY_ID_PATTERN.exec(dayId);
 
   if (match === null) {

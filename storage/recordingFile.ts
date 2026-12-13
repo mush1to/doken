@@ -5,9 +5,7 @@ export const RECORDING_CONTAINER_EXTENSIONS = ['mp4', 'm4v', 'mov', '3gp'] as co
 
 export type RecordingSourceRejection = 'unsafe-path' | 'unsupported-format';
 
-export type RecordingSource =
-  | { ok: true; uri: string }
-  | { ok: false; reason: RecordingSourceRejection };
+type RecordingSource = { ok: true; uri: string } | { ok: false; reason: RecordingSourceRejection };
 
 function hasControlCharacter(value: string): boolean {
   for (let index = 0; index < value.length; index += 1) {

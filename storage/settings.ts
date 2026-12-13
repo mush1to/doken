@@ -45,7 +45,7 @@ const NOTIFICATION_SETTING_FIELDS: SettingFields<NotificationSettings> = {
 
 let settingsStorage: MMKV | undefined;
 
-export function getSettingsStorage(): MMKV {
+function getSettingsStorage(): MMKV {
   settingsStorage ??= createMMKV({ id: SETTINGS_STORAGE_ID });
 
   return settingsStorage;
@@ -55,27 +55,15 @@ function writeSettingValue(key: string, value: string | number | boolean): void 
   getSettingsStorage().set(key, value);
 }
 
-export function setStringSetting(key: string, value: string): void {
-  writeSettingValue(key, value);
-}
-
-export function setBooleanSetting(key: string, value: boolean): void {
-  writeSettingValue(key, value);
-}
-
-export function setNumberSetting(key: string, value: number): void {
-  writeSettingValue(key, value);
-}
-
-export function getStringSetting(key: string): string | undefined {
+function getStringSetting(key: string): string | undefined {
   return getSettingsStorage().getString(key);
 }
 
-export function getBooleanSetting(key: string): boolean | undefined {
+function getBooleanSetting(key: string): boolean | undefined {
   return getSettingsStorage().getBoolean(key);
 }
 
-export function getNumberSetting(key: string): number | undefined {
+function getNumberSetting(key: string): number | undefined {
   return getSettingsStorage().getNumber(key);
 }
 

@@ -11,7 +11,6 @@ export type ExportModalView =
       percent: number;
       stage: string;
       elapsed: string;
-      cancelling: boolean;
       actions: ExportModalAction[];
     }
   | {
@@ -20,7 +19,6 @@ export type ExportModalView =
       detail: string;
       saveNote: string | null;
       saveTone: 'none' | 'ok' | 'error';
-      saving: boolean;
       actions: ExportModalAction[];
     }
   | {
@@ -44,30 +42,30 @@ export type ExportModalView =
       actions: ExportModalAction[];
     };
 
-export const EXPORT_PROGRESS_TITLE = '書き出し中';
+const EXPORT_PROGRESS_TITLE = '書き出し中';
 
-export const EXPORT_CANCELLING_TITLE = '書き出しを中止しています';
+const EXPORT_CANCELLING_TITLE = '書き出しを中止しています';
 
-export const EXPORT_SUCCESS_TITLE = '書き出しが完了しました';
+const EXPORT_SUCCESS_TITLE = '書き出しが完了しました';
 
-export const EXPORT_FAILURE_TITLE = '書き出しに失敗しました';
+const EXPORT_FAILURE_TITLE = '書き出しに失敗しました';
 
-export const EXPORT_CANCELLED_TITLE = '書き出しを中止しました';
+const EXPORT_CANCELLED_TITLE = '書き出しを中止しました';
 
-export const EXPORT_INTERRUPTED_TITLE = '前回の書き出しは中断しました';
+const EXPORT_INTERRUPTED_TITLE = '前回の書き出しは中断しました';
 
-export function formatExportElapsed(elapsedMs: number): string {
+function formatExportElapsed(elapsedMs: number): string {
   return formatDurationClock(elapsedMs, '00:00', 'floor');
 }
 
-export function describeExportStage(progress: ExportRunProgress): string {
+function describeExportStage(progress: ExportRunProgress): string {
   const total = progress.clipCount > 0 ? progress.clipCount : 1;
   const index = Math.min(total, Math.max(1, progress.clipIndex + 1));
 
   return `クリップ ${index} / ${total}`;
 }
 
-export function describeExportResultDetail(result: ExportRunSuccess): string {
+function describeExportResultDetail(result: ExportRunSuccess): string {
   const size =
     result.width > 0 && result.height > 0 ? `${result.width}×${result.height}` : '解像度不明';
   const rate = result.fps > 0 ? `${result.fps}fps` : 'fps 不明';
@@ -75,7 +73,7 @@ export function describeExportResultDetail(result: ExportRunSuccess): string {
   return `${size} / ${rate}・${result.frameCount}フレーム`;
 }
 
-export function describeExportSaveState(save: ExportSaveState): {
+function describeExportSaveState(save: ExportSaveState): {
   note: string | null;
   tone: 'none' | 'ok' | 'error';
 } {
@@ -112,7 +110,6 @@ export function resolveExportModalView(
       percent: state.progress.percent,
       stage: describeExportStage(state.progress),
       elapsed: formatExportElapsed(elapsed),
-      cancelling,
       actions: ['cancel'],
     };
   }
@@ -127,7 +124,6 @@ export function resolveExportModalView(
       detail: describeExportResultDetail(state.result),
       saveNote: save.note,
       saveTone: save.tone,
-      saving,
       actions: saving ? [] : ['save', 'close'],
     };
   }

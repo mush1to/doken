@@ -1,22 +1,22 @@
 import type { Constraint } from 'react-native-vision-camera';
 import type { PreviewParams } from '../types/navigation';
 
-export type RecordingResolution = {
+type RecordingResolution = {
   width: number;
   height: number;
 };
 
-export type RecordingFormatPlan = {
+type RecordingFormatPlan = {
   targetResolution: RecordingResolution;
   constraints: Constraint[];
   requestedFps: number;
 };
 
-export type ResolvedRecordingFormat = RecordingResolution & {
+type ResolvedRecordingFormat = RecordingResolution & {
   fps: number;
 };
 
-export type RecordingFinishInput = {
+type RecordingFinishInput = {
   filePath: string;
   startedAt: number;
   durationMs: number;
@@ -25,12 +25,12 @@ export type RecordingFinishInput = {
   fps: number | undefined;
 };
 
-export const RECORDING_TARGET_RESOLUTION: RecordingResolution = {
+const RECORDING_TARGET_RESOLUTION: RecordingResolution = {
   width: 1920,
   height: 1080,
 };
 
-export const RECORDING_FPS_PRIORITY = [60, 30];
+const RECORDING_FPS_PRIORITY = [60, 30];
 
 export const RECORDING_MAX_DURATION_SECONDS = 5;
 
@@ -54,7 +54,7 @@ export function createRecordingFormatPlan(
   };
 }
 
-export function resolveRecordingFormat(
+function resolveRecordingFormat(
   plan: RecordingFormatPlan,
   resolved: { resolution?: RecordingResolution; fps?: number },
 ): ResolvedRecordingFormat {

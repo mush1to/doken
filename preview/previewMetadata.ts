@@ -3,14 +3,14 @@ import { getLocalDayId } from '../db/dates';
 import { formatDayLabel } from '../utils/dayLabel';
 import { formatClock, formatDurationClock, formatFrameRate } from '../utils/format';
 
-export type PreviewClipDetail = {
+type PreviewClipDetail = {
   label: string;
   value: string;
 };
 
 const UNKNOWN = '不明';
 
-export function formatClipDateTime(startedAt: number): string {
+function formatClipDateTime(startedAt: number): string {
   if (!Number.isFinite(startedAt)) {
     return UNKNOWN;
   }
@@ -24,11 +24,11 @@ export function formatClipDateTime(startedAt: number): string {
   return `${formatDayLabel(getLocalDayId(date))} ${formatClock(date)}`;
 }
 
-export function formatClipDuration(durationMs: number): string {
+function formatClipDuration(durationMs: number): string {
   return formatDurationClock(durationMs, UNKNOWN, 'round', false);
 }
 
-export function formatPreviewClipFormat(width: number, height: number, fps: number): string {
+function formatPreviewClipFormat(width: number, height: number, fps: number): string {
   const hasResolution =
     Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0;
   const resolution = hasResolution ? `${width}×${height}` : '解像度不明';

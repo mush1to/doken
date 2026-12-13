@@ -4,7 +4,7 @@ import {
   HOURLY_SCHEDULE_UNGRANTED_NOTICE,
 } from '../notifications/hourlySchedule';
 
-export type NotificationPermissionDisplay = 'granted' | 'denied' | 'blocked' | 'unknown';
+type NotificationPermissionDisplay = 'granted' | 'denied' | 'blocked' | 'unknown';
 
 export function resolveNotificationPermissionDisplay(
   status: PermissionStatus | null,
@@ -24,36 +24,29 @@ export function resolveNotificationPermissionDisplay(
   return 'unknown';
 }
 
-function needsPermissionPrompt(display: NotificationPermissionDisplay): boolean {
-  return display !== 'granted';
-}
+type NotificationPermissionPrompt = {
+  actionLabel: string;
+  message: string;
+};
 
-export function notificationPermissionActionLabel(
+export function notificationPermissionPrompt(
   display: NotificationPermissionDisplay,
-): string | null {
-  if (!needsPermissionPrompt(display)) {
+): NotificationPermissionPrompt | null {
+  if (display === 'granted') {
     return null;
   }
 
   if (display === 'blocked') {
-    return '端末の設定を開く';
+    return {
+      actionLabel: '端末の設定を開く',
+      message: '端末の設定で通知を許可すると、毎時00分の予約が始まります。',
+    };
   }
 
-  return '通知を許可する';
-}
-
-export function notificationPermissionMessage(
-  display: NotificationPermissionDisplay,
-): string | null {
-  if (!needsPermissionPrompt(display)) {
-    return null;
-  }
-
-  if (display === 'blocked') {
-    return '端末の設定で通知を許可すると、毎時00分の予約が始まります。';
-  }
-
-  return '通知を許可すると、毎時00分の予約が始まります。';
+  return {
+    actionLabel: '通知を許可する',
+    message: '通知を許可すると、毎時00分の予約が始まります。',
+  };
 }
 
 export function notificationToggleAccessibilityLabel(label: string, denied: boolean): string {

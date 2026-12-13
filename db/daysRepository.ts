@@ -22,7 +22,7 @@ export type Recording = {
   isMuted: boolean;
 };
 
-export type NewRecordingInput = {
+type NewRecordingInput = {
   startedAt: number;
   durationMs: number;
   comment?: string;

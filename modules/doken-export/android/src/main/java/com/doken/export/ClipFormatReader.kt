@@ -1,7 +1,6 @@
 package com.doken.export
 
 import android.media.MediaExtractor
-import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 
 internal object ClipFormatReader {
@@ -11,10 +10,7 @@ internal object ClipFormatReader {
 
   const val PTS_SAMPLE_LIMIT = 120
 
-  data class Result(val width: Int, val height: Int, val fps: Double, val fpsSource: String) {
-    val usable: Boolean
-      get() = width > 0 && height > 0 && fps > 0.0
-  }
+  data class Result(val width: Int, val height: Int, val fps: Double, val fpsSource: String)
 
   fun readMany(paths: List<String>): List<Result> =
       paths.map { path ->
@@ -112,12 +108,6 @@ internal object ClipFormatReader {
     }
   }
 
-  fun readDimensions(path: String): Pair<Int, Int> {
-    val result = read(path)
-
-    return result.width to result.height
-  }
-
   private fun readIntMetadata(retriever: MediaMetadataRetriever, key: Int): Int {
     val raw = retriever.extractMetadata(key) ?: return 0
     val parsed = raw.trim().toDoubleOrNull() ?: return 0
@@ -135,6 +125,4 @@ internal object ClipFormatReader {
 
     return if (parsed.isFinite() && parsed > 0.0) parsed else 0.0
   }
-
-  fun mimeOf(format: MediaFormat): String = format.getString(MediaFormat.KEY_MIME) ?: ""
 }

@@ -1,13 +1,13 @@
 import { getLocalDayId } from '../db/dates';
 import type { CapturePermissionStatuses } from '../permissions';
 
-export type CaptureAccess = 'granted' | 'requestable' | 'blocked' | 'unavailable';
+type CaptureAccess = 'granted' | 'requestable' | 'blocked' | 'unavailable';
 
 export type CameraEntryFailure = Exclude<CaptureAccess, 'granted'>;
 
-export type CameraEntryOutcome = 'entered' | CameraEntryFailure | 'dayFailed';
+type CameraEntryOutcome = 'entered' | CameraEntryFailure | 'dayFailed';
 
-export type CameraEntryDeps = {
+type CameraEntryDeps = {
   readPermissions: () => Promise<CapturePermissionStatuses>;
   requestPermissions: () => Promise<CapturePermissionStatuses>;
   ensureDay: (dayId: string) => Promise<void>;

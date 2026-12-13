@@ -124,18 +124,7 @@ internal object PtsNormalizer {
   const val SAMPLE_UNREADABLE = "sample-unreadable"
   const val TAIL_NOT_EMITTED = "tail-not-emitted"
 
-  data class Result(
-      val ok: Boolean,
-      val reason: String,
-      val videoFrameCount: Int,
-      val audioSampleCount: Int,
-      val videoStartUs: Long,
-      val videoEndUs: Long,
-      val audioStartUs: Long,
-      val audioEndUs: Long,
-      val duplicatedFrames: Int,
-      val droppedVideoSamples: Int,
-  )
+  data class Result(val ok: Boolean, val reason: String)
 
   fun <F> normalize(
       source: SampleSource<F>,
@@ -189,10 +178,6 @@ internal object PtsNormalizer {
     var held: ByteArray? = null
     var heldFlags = 0
     var emitted = 0
-    var audioSamples = 0
-    var audioStartUs = 0L
-    var audioEndUs = 0L
-    var sourceVideoSamples = 0
     var failureReason: String? = null
 
     while (true) {
@@ -233,17 +218,8 @@ internal object PtsNormalizer {
           failureReason = SINK_WRITE_FAILED + ":audio"
           break
         }
-
-        if (audioSamples == 0) {
-          audioStartUs = sample.presentationTimeUs
-        }
-
-        audioSamples += 1
-        audioEndUs = sample.presentationTimeUs
-        continue
       }
 
-      sourceVideoSamples += 1
       videoDestination = destination
 
       val bytes = copyBytes(buffer, sample.size)
@@ -305,18 +281,7 @@ internal object PtsNormalizer {
       return failure(failureReason)
     }
 
-    return Result(
-        ok = true,
-        reason = "",
-        videoFrameCount = emitted,
-        audioSampleCount = audioSamples,
-        videoStartUs = plan.frameTimeUs(0),
-        videoEndUs = plan.endUs(),
-        audioStartUs = audioStartUs,
-        audioEndUs = audioEndUs,
-        duplicatedFrames = Math.max(0, emitted - sourceVideoSamples),
-        droppedVideoSamples = Math.max(0, sourceVideoSamples - emitted),
-    )
+    return Result(ok = true, reason = "")
   }
 
   fun <F> emit(
@@ -376,6 +341,5 @@ internal object PtsNormalizer {
     return bytes
   }
 
-  private fun failure(reason: String): Result =
-      Result(false, reason, 0, 0, 0L, 0L, 0L, 0L, 0, 0)
+  private fun failure(reason: String): Result = Result(false, reason)
 }

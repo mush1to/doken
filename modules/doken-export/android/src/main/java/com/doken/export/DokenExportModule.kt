@@ -145,14 +145,14 @@ class DokenExportModule(reactContext: ReactApplicationContext) :
       }
 
   private fun parseSurface(request: ReadableMap): ExportSurface? {
-    val jobId = readString(request, "jobId") ?: return null
-    val outputPath = readString(request, "outputPath") ?: return null
-    val width = readInt(request, "width")
-    val height = readInt(request, "height")
-    val fps = readInt(request, "fps")
+    val jobId = ReadableFields.string(request, "jobId") ?: return null
+    val outputPath = ReadableFields.string(request, "outputPath") ?: return null
+    val width = ReadableFields.int(request, "width")
+    val height = ReadableFields.int(request, "height")
+    val fps = ReadableFields.int(request, "fps")
     val overlayMap = request.getMap("overlay") ?: return null
-    val timeFont = readString(overlayMap, "timeFont") ?: FALLBACK_FONT
-    val commentFont = readString(overlayMap, "commentFont") ?: FALLBACK_FONT
+    val timeFont = ReadableFields.string(overlayMap, "timeFont") ?: FALLBACK_FONT
+    val commentFont = ReadableFields.string(overlayMap, "commentFont") ?: FALLBACK_FONT
     val overlay = parseOverlay(overlayMap) ?: return null
     val clips = ExportClipParser.parse(request.getArray("clips")) ?: return null
 
@@ -178,9 +178,9 @@ class DokenExportModule(reactContext: ReactApplicationContext) :
   }
 
   private fun parseOverlay(overlay: ReadableMap): OverlayGeometry.Settings? {
-    val timeFontSize = readDouble(overlay, "timeFontSize")
-    val commentFontSize = readDouble(overlay, "commentFontSize")
-    val textGap = readDouble(overlay, "textGap")
+    val timeFontSize = ReadableFields.double(overlay, "timeFontSize")
+    val commentFontSize = ReadableFields.double(overlay, "commentFontSize")
+    val textGap = ReadableFields.double(overlay, "textGap")
     val layout = parseLayout(overlay.getMap("layout")) ?: return null
 
     if (timeFontSize <= 0.0 || commentFontSize <= 0.0 || textGap < 0.0) {
@@ -200,14 +200,14 @@ class DokenExportModule(reactContext: ReactApplicationContext) :
       return null
     }
 
-    val baseWidth = readDouble(layout, "baseWidth")
-    val baseHeight = readDouble(layout, "baseHeight")
-    val compactMaxFontSize = readDouble(layout, "compactMaxFontSize")
-    val compactWidth = readDouble(layout, "compactWidth")
-    val compactHeight = readDouble(layout, "compactHeight")
-    val shadowOffset = readDouble(layout, "shadowOffset")
-    val shadowRadius = readDouble(layout, "shadowRadius")
-    val lineHeightRatio = readDouble(layout, "lineHeightRatio")
+    val baseWidth = ReadableFields.double(layout, "baseWidth")
+    val baseHeight = ReadableFields.double(layout, "baseHeight")
+    val compactMaxFontSize = ReadableFields.double(layout, "compactMaxFontSize")
+    val compactWidth = ReadableFields.double(layout, "compactWidth")
+    val compactHeight = ReadableFields.double(layout, "compactHeight")
+    val shadowOffset = ReadableFields.double(layout, "shadowOffset")
+    val shadowRadius = ReadableFields.double(layout, "shadowRadius")
+    val lineHeightRatio = ReadableFields.double(layout, "lineHeightRatio")
 
     if (baseWidth <= 0.0 || baseHeight <= 0.0 || compactMaxFontSize <= 0.0) {
       return null
@@ -231,30 +231,6 @@ class DokenExportModule(reactContext: ReactApplicationContext) :
         shadowRadius = shadowRadius.toFloat(),
         lineHeightRatio = lineHeightRatio.toFloat(),
     )
-  }
-
-  private fun readString(map: ReadableMap, key: String): String? {
-    if (!map.hasKey(key) || map.isNull(key)) {
-      return null
-    }
-
-    return map.getString(key)
-  }
-
-  private fun readInt(map: ReadableMap, key: String): Int {
-    if (!map.hasKey(key) || map.isNull(key)) {
-      return 0
-    }
-
-    return Math.round(map.getDouble(key)).toInt()
-  }
-
-  private fun readDouble(map: ReadableMap, key: String): Double {
-    if (!map.hasKey(key) || map.isNull(key)) {
-      return 0.0
-    }
-
-    return map.getDouble(key)
   }
 
   companion object {

@@ -4,7 +4,7 @@ import { requestHourlyNotificationPermission } from '../notifications/hourlyNoti
 import { getNotificationPermissionStatus, openNotificationSettings } from '../permissions';
 import { useRefreshOnActive } from './useRefreshOnActive';
 
-export type NotificationPermissionState = {
+type NotificationPermissionState = {
   status: PermissionStatus | null;
   refresh: () => Promise<void>;
   request: () => Promise<PermissionStatus>;

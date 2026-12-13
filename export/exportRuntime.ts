@@ -3,7 +3,7 @@ import type { ExportOutcome, ExportProgress } from './exportService';
 import { cancelExport as cancelNativeExport } from 'doken-export';
 import { startExport as startExportService, subscribeProgress } from './exportService';
 
-export type ExportRuntime = {
+type ExportRuntime = {
   start: (
     request: ExportRunRequest,
     jobId: string,

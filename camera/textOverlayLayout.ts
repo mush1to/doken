@@ -9,15 +9,12 @@ export const TEXT_OVERLAY_SHADOW_OFFSET = 2;
 export const TEXT_OVERLAY_SHADOW_RADIUS = 4;
 export const TEXT_OVERLAY_LINE_HEIGHT_RATIO = 1.2;
 
-export type TextOverlayFrameMode = 'compact' | 'full-frame';
-
-export type TextOverlayFrame = {
-  mode: TextOverlayFrameMode;
+type TextOverlayFrame = {
   width: number;
   height: number;
 };
 
-export type TextOverlayMetrics = {
+type TextOverlayMetrics = {
   frame: TextOverlayFrame;
   scale: number;
   time: {
@@ -35,7 +32,7 @@ export type TextOverlayMetrics = {
   shadowRadius: number;
 };
 
-export function getTextOverlayFrame(
+function getTextOverlayFrame(
   settings: Pick<TextOverlaySettings, 'timeFontSize' | 'commentFontSize'>,
 ): TextOverlayFrame {
   const usesFullFrame =
@@ -43,8 +40,8 @@ export function getTextOverlayFrame(
     settings.commentFontSize > TEXT_OVERLAY_COMPACT_MAX_FONT_SIZE;
 
   return usesFullFrame
-    ? { mode: 'full-frame', width: TEXT_OVERLAY_BASE_WIDTH, height: TEXT_OVERLAY_BASE_HEIGHT }
-    : { mode: 'compact', width: TEXT_OVERLAY_COMPACT_WIDTH, height: TEXT_OVERLAY_COMPACT_HEIGHT };
+    ? { width: TEXT_OVERLAY_BASE_WIDTH, height: TEXT_OVERLAY_BASE_HEIGHT }
+    : { width: TEXT_OVERLAY_COMPACT_WIDTH, height: TEXT_OVERLAY_COMPACT_HEIGHT };
 }
 
 export function getTextOverlayScale(width: number, height: number): number {

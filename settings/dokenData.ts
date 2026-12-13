@@ -9,8 +9,8 @@ import {
   types,
 } from '@react-native-documents/picker';
 import ReactNativeBlobUtil from 'react-native-blob-util';
-import NativeDokenSave from '../modules/doken-save/src/NativeDokenSave';
-import { saveFile } from '../modules/doken-save/src';
+import { saveFile, saveFileIfLinked } from '../modules/doken-save/src';
+import { buildExportSaveRequest } from '../export/exportSave';
 import { removeFileQuietly } from '../storage/files';
 import { exportDoken, importDoken } from '../db/dokenFile';
 import {
@@ -31,9 +31,9 @@ const { fs } = ReactNativeBlobUtil;
 const FILE_URI_PREFIX = 'file://';
 const SHARE_COPY_DIRECTORY_SEGMENT = '/doken-save/';
 
-export type DokenSaveFn = (sourcePath: string, fileName: string) => Promise<SaveFileResult>;
+type DokenSaveFn = (sourcePath: string, fileName: string) => Promise<SaveFileResult>;
 
-export type DokenDataFlow = {
+type DokenDataFlow = {
   onMode: (mode: DokenDataMode) => void;
   onPercent: (percent: number) => void;
   onAlert: (title: string, message: string) => void;
@@ -121,19 +121,19 @@ function createOperationSuffix(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export function createDokenExportCachePath(): string {
+function createDokenExportCachePath(): string {
   return `${fs.dirs.CacheDir}/doken-export-${createOperationSuffix()}${DOKEN_FILE_EXTENSION}`;
 }
 
 export function readDokenSaveFn(): DokenSaveFn | null {
-  return NativeDokenSave == null ? null : saveDokenFile;
+  return saveFileIfLinked() === null ? null : saveDokenFile;
 }
 
-export function saveDokenFile(sourcePath: string, fileName: string): Promise<SaveFileResult> {
-  return saveFile({ sourcePath, fileName, mimeType: DOKEN_SAVE_MIME_TYPE });
+function saveDokenFile(sourcePath: string, fileName: string): Promise<SaveFileResult> {
+  return saveFile(buildExportSaveRequest(sourcePath, fileName, DOKEN_SAVE_MIME_TYPE));
 }
 
-export async function removeDokenTempFile(path: string): Promise<void> {
+async function removeDokenTempFile(path: string): Promise<void> {
   await removeFileQuietly(path);
 }
 
@@ -151,7 +151,7 @@ function readFileUrlPath(uri: string): string | null {
   }
 }
 
-export async function removeDokenShareCopy(uri: string): Promise<void> {
+async function removeDokenShareCopy(uri: string): Promise<void> {
   const path = readFileUrlPath(uri);
 
   if (path === null || !path.includes(SHARE_COPY_DIRECTORY_SEGMENT)) {
@@ -175,7 +175,7 @@ async function pickDokenDocument(): Promise<DocumentPickerResponse | null> {
   }
 }
 
-export async function pickDokenImportFile(): Promise<string | null> {
+async function pickDokenImportFile(): Promise<string | null> {
   const document = await pickDokenDocument();
 
   if (document === null) {

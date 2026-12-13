@@ -11,7 +11,7 @@ export function formatExportDuration(durationMs: number): string {
   return formatDurationClock(durationMs, '00:00', 'round');
 }
 
-export function describeResolutionChoice(request: ExportRequest): string {
+function describeResolutionChoice(request: ExportRequest): string {
   if (request.resolution.choice !== 'original') {
     return request.resolution.choice;
   }
@@ -21,7 +21,7 @@ export function describeResolutionChoice(request: ExportRequest): string {
     : 'オリジナル';
 }
 
-export function describeFrameRateChoice(request: ExportRequest): string {
+function describeFrameRateChoice(request: ExportRequest): string {
   if (request.frameRate.choice !== 'original') {
     return request.frameRate.choice;
   }

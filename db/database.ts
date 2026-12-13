@@ -1,7 +1,7 @@
 import { open, type NitroSQLiteConnection } from 'react-native-nitro-sqlite';
 import { applyMigrations } from './migrations';
 
-export const DATABASE_NAME = 'doken.db';
+const DATABASE_NAME = 'doken.db';
 
 function closeQuietly(connection: NitroSQLiteConnection): void {
   try {
@@ -11,7 +11,7 @@ function closeQuietly(connection: NitroSQLiteConnection): void {
   }
 }
 
-export function openDatabase(): NitroSQLiteConnection {
+function openDatabase(): NitroSQLiteConnection {
   const connection = open({ name: DATABASE_NAME });
 
   try {

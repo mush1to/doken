@@ -1,9 +1,9 @@
 import type { ClipFormat } from './exportTypes';
 import { isUsableClipFormat } from './exportTypes';
-import type { ClipFormatResult } from '../modules/doken-export/src/NativeDokenExport';
+import type { ClipFormatResult } from 'doken-export';
 import { readClipFormats as readClipFormatsNative } from 'doken-export';
 
-export function toClipFormat(result: ClipFormatResult | null | undefined): ClipFormat | null {
+function toClipFormat(result: ClipFormatResult | null | undefined): ClipFormat | null {
   if (result === null || result === undefined) {
     return null;
   }

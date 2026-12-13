@@ -6,10 +6,10 @@ export type ZoomBounds = {
   max: number;
 };
 
-export type ZoomFailureKind = 'cancelled' | 'range' | 'unknown';
+type ZoomFailureKind = 'cancelled' | 'range' | 'unknown';
 
 export const ZOOM_MIN = 1;
-export const ZOOM_MAX = 3;
+const ZOOM_MAX = 3;
 export const ZOOM_PRESETS = [1, 2, 3];
 
 const ZOOM_RANGE_MESSAGE = /range/i;

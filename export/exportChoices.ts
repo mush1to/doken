@@ -22,10 +22,6 @@ export type ChoiceOption<T extends string> = {
 };
 
 export type ExportChoiceState = {
-  selectionCount: number;
-  resolutionMixed: boolean;
-  frameRateMixed: boolean;
-  originalDisabled: boolean;
   resolutionOptions: ChoiceOption<ResolutionChoice>[];
   frameRateOptions: ChoiceOption<FrameRateChoice>[];
 };
@@ -35,7 +31,7 @@ export type ExportFormatDraft = {
   frameRate: FrameRateChoice;
 };
 
-export function isOriginalUnavailable(mix: ClipMix, selectionCount: number): boolean {
+function isOriginalUnavailable(mix: ClipMix, selectionCount: number): boolean {
   return (
     selectionCount === 0 || mix.unknownFormatCount > 0 || mix.resolutionMixed || mix.frameRateMixed
   );
@@ -52,13 +48,11 @@ function buildChoiceOptions<T extends string>(
   }));
 }
 
-export function buildResolutionOptions(
-  originalDisabled: boolean,
-): ChoiceOption<ResolutionChoice>[] {
+function buildResolutionOptions(originalDisabled: boolean): ChoiceOption<ResolutionChoice>[] {
   return buildChoiceOptions(RESOLUTION_OPTIONS, originalDisabled);
 }
 
-export function buildFrameRateOptions(originalDisabled: boolean): ChoiceOption<FrameRateChoice>[] {
+function buildFrameRateOptions(originalDisabled: boolean): ChoiceOption<FrameRateChoice>[] {
   return buildChoiceOptions(FRAME_RATE_OPTIONS, originalDisabled);
 }
 
@@ -67,10 +61,6 @@ export function describeSelectedChoices(selected: readonly SelectionClip[]): Exp
   const originalDisabled = isOriginalUnavailable(mix, selected.length);
 
   return {
-    selectionCount: selected.length,
-    resolutionMixed: mix.resolutionMixed,
-    frameRateMixed: mix.frameRateMixed,
-    originalDisabled,
     resolutionOptions: buildResolutionOptions(originalDisabled),
     frameRateOptions: buildFrameRateOptions(originalDisabled),
   };

@@ -2,7 +2,7 @@ import ReactNativeBlobUtil from 'react-native-blob-util';
 
 const { fs } = ReactNativeBlobUtil;
 
-export const DOCUMENT_DIR = fs.dirs.DocumentDir;
+const DOCUMENT_DIR = fs.dirs.DocumentDir;
 
 export function resolveDocumentPath(...segments: string[]): string {
   return [DOCUMENT_DIR, ...segments].join('/');
@@ -26,7 +26,7 @@ export async function documentFileExists(path: string): Promise<boolean> {
   return fs.exists(path);
 }
 
-export async function deleteDocumentFile(path: string): Promise<void> {
+async function deleteDocumentFile(path: string): Promise<void> {
   await fs.unlink(path);
 }
 

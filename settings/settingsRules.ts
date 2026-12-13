@@ -78,7 +78,7 @@ export function clampTextOverlayNumber(field: TextOverlayNumberField, value: num
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
-export function isTextOverlayNumberInRange(field: TextOverlayNumberField, value: number): boolean {
+function isTextOverlayNumberInRange(field: TextOverlayNumberField, value: number): boolean {
   const { min, max } = TEXT_OVERLAY_NUMBER_LIMITS[field];
 
   return Number.isFinite(value) && value >= min && value <= max;
@@ -129,7 +129,7 @@ export function normalizeQuietHour(hour: number): number {
   return wrapped < 0 ? wrapped + NOTIFICATION_HOUR_COUNT : wrapped;
 }
 
-export function isQuietHourInRange(hour: number): boolean {
+function isQuietHourInRange(hour: number): boolean {
   return Number.isInteger(hour) && hour >= 0 && hour < NOTIFICATION_HOUR_COUNT;
 }
 

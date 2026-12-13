@@ -19,7 +19,7 @@ import {
 import { readExportStartFailure } from './exportFailureCopy';
 import { buildExportJobId } from './exportService';
 
-export type ExportRunnerDeps = {
+type ExportRunnerDeps = {
   start: (
     request: ExportRunRequest,
     jobId: string,
@@ -116,7 +116,7 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
     inner.nativeSubmitted = false;
     detachProgress();
 
-    apply(finishRun(inner.state, outcome, deps.now()));
+    apply(finishRun(inner.state, outcome));
     deps.cleanup();
   };
 
@@ -152,7 +152,7 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
       pending = deps.start(request, jobId, onNativeSubmit);
     } catch (error) {
       clearRun();
-      apply(failRun(inner.state, readExportStartFailure(error), deps.now()));
+      apply(failRun(inner.state, readExportStartFailure(error)));
 
       return;
     }
@@ -163,7 +163,7 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
       },
       (error: unknown) => {
         clearRun();
-        apply(failRun(inner.state, readExportStartFailure(error), deps.now()));
+        apply(failRun(inner.state, readExportStartFailure(error)));
       },
     );
   };
@@ -261,10 +261,6 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
       const request = retryRequest(inner.state);
 
       if (request === null) {
-        return;
-      }
-
-      if (isRunActive(inner.state)) {
         return;
       }
 
