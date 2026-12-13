@@ -145,7 +145,7 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
 
   useEffect(() => {
     if (!runActive) {
-      return;
+      return undefined;
     }
 
     setClockMs(readLocalNowMs());

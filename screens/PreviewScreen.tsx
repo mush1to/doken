@@ -84,7 +84,7 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
     if (params.uri.length === 0) {
       setSourceState('missing');
 
-      return;
+      return undefined;
     }
 
     let active = true;

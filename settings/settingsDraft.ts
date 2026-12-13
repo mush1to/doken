@@ -116,6 +116,8 @@ export function stepAppSettingsField(
         field,
         stepQuietHour(settings.notifications[field], direction),
       );
+    default:
+      return settings;
   }
 }
 

@@ -150,15 +150,20 @@ function toArrayBuffer(
       ? view
       : new Uint8Array(view.buffer, view.byteOffset, view.byteLength);
 
-  if (!copyView && bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength) {
-    return bytes.buffer as ArrayBuffer;
+  if (
+    !copyView &&
+    bytes.byteOffset === 0 &&
+    bytes.byteLength === bytes.buffer.byteLength &&
+    bytes.buffer instanceof ArrayBuffer
+  ) {
+    return bytes.buffer;
   }
 
   const copy = new Uint8Array(bytes.byteLength);
 
   copy.set(bytes);
 
-  return copy.buffer as ArrayBuffer;
+  return copy.buffer;
 }
 
 function reportProgress(callback: DokenProgressCallback | undefined, progress: number): void {
@@ -677,7 +682,7 @@ export async function exportDoken(input: ExportDokenInput): Promise<ExportDokenR
 
       await removeFileQuietly(tempPath, cleanupFailures);
 
-      failAfterCleanup(error, cleanupFailures);
+      return failAfterCleanup(error, cleanupFailures);
     }
   });
 }
@@ -874,7 +879,7 @@ export async function importDoken(input: ImportDokenInput): Promise<ImportDokenR
         }
       }
 
-      failAfterCleanup(error, cleanupFailures);
+      return failAfterCleanup(error, cleanupFailures);
     }
   });
 }

@@ -201,7 +201,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     if (device !== undefined) {
       setDeviceWaitExpired(false);
 
-      return;
+      return undefined;
     }
 
     const timer = setTimeout(() => {
@@ -247,7 +247,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
 
   useEffect(() => {
     if (isRecording) {
-      return;
+      return undefined;
     }
 
     setClock(formatClock(new Date()));

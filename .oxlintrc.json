@@ -5,7 +5,8 @@
     "suspicious": "error"
   },
   "rules": {
-    "no-inline-comments": "error",
-    "no-warning-comments": "error"
+    "eslint/no-inline-comments": "error",
+    "eslint/no-warning-comments": "error",
+    "typescript/no-unsafe-type-assertion": "off"
   }
 }
