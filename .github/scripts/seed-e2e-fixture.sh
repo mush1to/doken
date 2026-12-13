@@ -2,15 +2,12 @@
 set -euo pipefail
 
 APK_PATH="${1:?apk path is required}"
+MODE="${2:-fixture}"
 PACKAGE=com.doken
 DB_NAME=doken.db
 RECORDING_ID=rec_e2e_seed
 RECORDING_FILE=recordings/e2e-seed.mp4
 WORK_DIR=$(mktemp -d)
-
-write_env() {
-  printf '%s=%s\n' "$1" "$2" >> "${GITHUB_ENV:-/dev/null}"
-}
 
 echo "::group::e2e: install APK"
 adb install -r "$APK_PATH"
@@ -20,21 +17,22 @@ echo "::group::e2e: grant notification permission"
 adb shell pm grant "$PACKAGE" android.permission.POST_NOTIFICATIONS || true
 echo "::endgroup::"
 
-echo "::group::e2e: adb root"
-adb root > /dev/null || true
-adb wait-for-device
-ADB_ID=$(adb shell id | tr -d '\r')
-case "$ADB_ID" in
-  *uid=0*) ADB_ROOT_OK=true ;;
-  *) ADB_ROOT_OK=false ;;
-esac
-write_env ADB_ROOT_OK "$ADB_ROOT_OK"
-echo "adb root available: $ADB_ROOT_OK"
-echo "::endgroup::"
+if [ "$MODE" = "install" ]; then
+  bash .github/scripts/wait-for-adb-device.sh
+  exit 0
+fi
 
-if [ "$ADB_ROOT_OK" != "true" ]; then
+ROOT_STATUS=0
+bash .github/scripts/probe-adb-root.sh || ROOT_STATUS=$?
+
+if [ "$ROOT_STATUS" -eq 2 ]; then
   echo "Skipped the fixture: adb root is unavailable on this emulator image."
   exit 2
+fi
+
+if [ "$ROOT_STATUS" -ne 0 ]; then
+  echo "adb root probe failed (status $ROOT_STATUS)." >&2
+  exit "$ROOT_STATUS"
 fi
 
 echo "::group::e2e: seed fixture"
@@ -55,6 +53,7 @@ if [ -z "$DB_PATH" ]; then
 fi
 
 adb shell am force-stop "$PACKAGE"
+bash .github/scripts/wait-for-adb-device.sh
 
 adb pull "$DB_PATH" "$WORK_DIR/$DB_NAME" > /dev/null
 adb pull "$DB_PATH-wal" "$WORK_DIR/$DB_NAME-wal" > /dev/null 2>&1 || true
@@ -75,3 +74,5 @@ adb shell "ls -lZ $DB_PATH" 2>/dev/null | tr -d '\r' || true
 adb shell am force-stop "$PACKAGE" || true
 adb shell sync || true
 echo "::endgroup::"
+
+bash .github/scripts/wait-for-adb-device.sh
