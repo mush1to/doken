@@ -20,6 +20,7 @@ import Timer from 'lucide-react-native/icons/timer';
 import { enterCamera, type CameraEntryFailure } from '../camera/cameraEntry';
 import ConfirmModal from '../components/ConfirmModal';
 import HeaderAction from '../components/ui/HeaderAction';
+import HeaderBar from '../components/ui/HeaderBar';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import { getLocalDayId, getLocalHour } from '../db/dates';
 import { ensureDay } from '../db/daysRepository';
@@ -352,10 +353,12 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" />
-      <View style={[styles.header, { paddingTop: 20 + insets.top }]}>
-        <View style={styles.headerTopRow}>
-          <Text style={styles.headerTitle}>doken</Text>
-          <View style={styles.headerActions}>
+      <HeaderBar
+        variant="page"
+        title="doken"
+        titleStyle={styles.headerTitle}
+        right={
+          <>
             <HeaderAction
               icon={Plus}
               tint={neo.sun}
@@ -369,10 +372,9 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
               accessibilityLabel="設定を開く"
               onPress={() => navigation.navigate('Settings')}
             />
-          </View>
-        </View>
-        <View style={styles.headerRule} />
-      </View>
+          </>
+        }
+      />
       <FlatList
         data={status === 'ready' ? days : []}
         keyExtractor={(item) => item.id}
@@ -446,31 +448,13 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: neo.canvas,
   },
-  header: {
-    paddingHorizontal: 20,
-    paddingBottom: 14,
-  },
-  headerTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
   headerTitle: {
     fontSize: 42,
     lineHeight: 48,
     color: neo.ink,
     letterSpacing: -1.5,
     fontFamily: FORM_UDP_GOTHIC_BOLD,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  headerRule: {
-    height: 3,
-    marginTop: 18,
-    backgroundColor: neo.ink,
+    textAlign: 'left',
   },
   listContent: {
     paddingHorizontal: 20,

@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import Download from 'lucide-react-native/icons/download';
 import MessageSquare from 'lucide-react-native/icons/message-square';
 import Play from 'lucide-react-native/icons/play';
@@ -23,6 +22,7 @@ import CommentModal from '../components/CommentModal';
 import ConfirmModal from '../components/ConfirmModal';
 import PreviewPlayer from '../components/dayDetail/PreviewPlayer';
 import HeaderAction from '../components/ui/HeaderAction';
+import HeaderBar from '../components/ui/HeaderBar';
 import IconButton from '../components/ui/IconButton';
 import PrimaryButton from '../components/ui/PrimaryButton';
 import { loadDayDetail, formatClipClock, formatClipLength } from '../dayDetail/dayDetailClips';
@@ -292,17 +292,11 @@ export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayD
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" />
-      <View style={[styles.header, { paddingTop: 20 + insets.top }]}>
-        <View style={styles.headerRow}>
-          <HeaderAction
-            icon={ChevronLeft}
-            tint={neo.surface}
-            accessibilityLabel="戻る"
-            onPress={() => navigation.goBack()}
-          />
-          <Text numberOfLines={1} style={styles.headerTitle}>
-            {formatDayLabel(dayId)}
-          </Text>
+      <HeaderBar
+        variant="page"
+        title={formatDayLabel(dayId)}
+        onBack={() => navigation.goBack()}
+        right={
           <HeaderAction
             icon={Download}
             tint={neo.sun}
@@ -310,9 +304,8 @@ export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayD
             disabled={exportDisabled}
             onPress={() => navigation.navigate('Export', { dayId })}
           />
-        </View>
-        <View style={styles.headerRule} />
-      </View>
+        }
+      />
       <FlatList
         data={status === 'ready' && dayExists ? clips : []}
         keyExtractor={(item) => item.id}
@@ -430,28 +423,6 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: neo.ink,
     borderRadius: 4,
-  },
-  header: {
-    paddingHorizontal: 20,
-    paddingBottom: 14,
-    backgroundColor: neo.canvas,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  headerTitle: {
-    flex: 1,
-    fontSize: 18,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
-    textAlign: 'center',
-  },
-  headerRule: {
-    height: 3,
-    marginTop: 18,
-    backgroundColor: neo.ink,
   },
   stateBox: {
     alignItems: 'center',
