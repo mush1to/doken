@@ -34,6 +34,17 @@ run_maestro() {
   return "$status"
 }
 
+device_disconnected() {
+  key=$1
+  if grep -qE "$DEVICE_OFFLINE_PATTERN" "$ARTIFACT_DIR/maestro-$key.log"; then
+    return 0
+  fi
+  if [ -d "$ARTIFACT_DIR/debug/$key" ] && grep -rqE "$DEVICE_OFFLINE_PATTERN" "$ARTIFACT_DIR/debug/$key"; then
+    return 0
+  fi
+  return 1
+}
+
 run_flow() {
   key=$1
   flow=$2
@@ -43,7 +54,7 @@ run_flow() {
   run_maestro "$key" "$flow"
   status=$?
   if [ "$status" -ne 0 ]; then
-    if grep -qE "$DEVICE_OFFLINE_PATTERN" "$ARTIFACT_DIR/maestro-$key.log"; then
+    if device_disconnected "$key"; then
       echo "retrying $key after device offline"
       if bash .github/scripts/wait-for-adb-device.sh; then
         log_device
