@@ -119,7 +119,6 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   const sessionFpsRef = useRef<number | undefined>(undefined);
   const recordingClockRef = useRef(clock);
   const recordingTextOverlaySettingsRef = useRef<TextOverlaySettings | null>(null);
-  const unlimitedAtStartRef = useRef(false);
   const sessionReadyRef = useRef(false);
   const cameraRef = useRef<CameraRef>(null);
 
@@ -253,7 +252,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     setErrorMessage('録画に失敗しました');
   }, []);
 
-  const { isRecording, isStarting, elapsedMs, start, stop } = useVideoRecorder({
+  const { isRecording, isStarting, acceptedUnlimited, elapsedMs, start, stop } = useVideoRecorder({
     videoOutput,
     canRecord,
     isFocused,
@@ -309,9 +308,8 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     recordingClockRef.current = formatClock(new Date());
     recordingTextOverlaySettingsRef.current = getTextOverlaySettings();
     setErrorMessage(null);
-    unlimitedAtStartRef.current = unlimitedRecording;
 
-    if (unlimitedAtStartRef.current) {
+    if (unlimitedRecording) {
       void start();
     } else {
       void start(RECORDING_MAX_DURATION_SECONDS);
@@ -404,7 +402,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   }
 
   const recordingBusy = isRecording || isStarting;
-  const displayUnlimited = recordingBusy ? unlimitedAtStartRef.current : unlimitedRecording;
+  const displayUnlimited = recordingBusy ? acceptedUnlimited : unlimitedRecording;
   const overlayTime = isRecording ? recordingClockRef.current : clock;
   const recordingTextOverlaySettings = recordingTextOverlaySettingsRef.current;
   const overlaySettings =

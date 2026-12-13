@@ -29,6 +29,7 @@ export function useVideoRecorder({
 }: Params) {
   const [isRecording, setIsRecording] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
+  const [acceptedUnlimited, setAcceptedUnlimited] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
 
   const mountedRef = useRef(true);
@@ -67,6 +68,7 @@ export function useVideoRecorder({
     recordedDurationRef.current = 0;
     clearElapsedTimer();
     setIsRecording(false);
+    setAcceptedUnlimited(false);
     setElapsedMs(0);
   }, [clearElapsedTimer]);
 
@@ -152,6 +154,7 @@ export function useVideoRecorder({
 
     startingRef.current = true;
     setIsStarting(true);
+    setAcceptedUnlimited(maxDurationSeconds === undefined);
 
     try {
       const recorder = await videoOutput.createRecorder(
@@ -233,5 +236,5 @@ export function useVideoRecorder({
     };
   }, [stop]);
 
-  return { isRecording, isStarting, elapsedMs, start, stop };
+  return { isRecording, isStarting, acceptedUnlimited, elapsedMs, start, stop };
 }
