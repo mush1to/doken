@@ -13,9 +13,9 @@ appId: com.doken
 - extendedWaitUntil:
     visible: "対象日"
     timeout: 20000
-- tapOn: "前日"
+- tapOn: "対象日 前日"
 - assertVisible: "この日の録画はありません"
-- tapOn: "当日"
+- tapOn: "対象日 当日"
 - scrollUntilVisible:
     element:
       text: "書き出す"

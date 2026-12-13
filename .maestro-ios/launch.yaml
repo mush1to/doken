@@ -7,7 +7,7 @@ appId: com.doken
 - tapOn:
     text: '\d{4}/\d{2}/\d{2}'
 - extendedWaitUntil:
-    visible: '録画時間: .*|この日の録画はありません'
+    visible: '\d{1,2}:\d{2} のクリップを再生|録画なし'
     timeout: 20000
 - tapOn: "戻る"
 - assertVisible: "設定を開く"
