@@ -179,9 +179,19 @@ jobs:
         run: bundle exec pod install --project-directory=ios
 
       - name: Build for iOS Simulator
-        run: xcodebuild -workspace ios/doken.xcworkspace -scheme doken -configuration Debug -sdk iphonesimulator -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO build
+        run: xcodebuild -workspace ios/doken.xcworkspace -scheme doken -configuration Release -sdk iphonesimulator -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO build
 
-  e2e:
+      - name: Package simulator app
+        run: ditto -c -k --sequesterRsrc --keepParent "$RUNNER_TEMP/derived/Build/Products/Release-iphonesimulator/doken.app" "$RUNNER_TEMP/doken-ios-sim.zip"
+
+      - name: Upload simulator app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: doken-ios-sim
+          path: ${{ runner.temp }}/doken-ios-sim.zip
+          if-no-files-found: error
+
+  e2e-android:
     if: github.event_name == 'pull_request'
     needs: android
     runs-on: ubuntu-latest
@@ -273,5 +283,46 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: maestro-e2e
+          path: e2e-artifacts
+          if-no-files-found: ignore
+
+  e2e-ios:
+    if: github.event_name == 'pull_request'
+    needs: ios
+    runs-on: macos-14
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - name: "e2e-ios: checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: "e2e-ios: setup JDK 17"
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: "e2e-ios: download simulator app"
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: doken-ios-sim
+          path: artifacts
+
+      - name: "e2e-ios: install Maestro CLI"
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.13.0/maestro.zip
+          echo "ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff  $RUNNER_TEMP/maestro.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP/maestro-cli"
+          echo "$RUNNER_TEMP/maestro-cli/maestro/bin" >> "$GITHUB_PATH"
+          echo "MAESTRO_CLI_NO_ANALYTICS=1" >> "$GITHUB_ENV"
+
+      - name: "e2e-ios: run Maestro flows"
+        run: bash .github/scripts/run-e2e-ios.sh
+
+      - name: "e2e-ios: upload Maestro reports"
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: maestro-e2e-ios
           path: e2e-artifacts
           if-no-files-found: ignore

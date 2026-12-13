@@ -1,0 +1,17 @@
+appId: com.doken
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "設定を開く"
+    timeout: 60000
+- tapOn: "設定を開く"
+- scrollUntilVisible:
+    element:
+      id: settings-hourly-toggle
+    direction: DOWN
+- assertVisible: "毎時通知（通知が許可されていません）"
+- assertVisible:
+    id: settings-hourly-toggle
+    enabled: false
+- tapOn: "戻る"
+- assertVisible: "設定を開く"

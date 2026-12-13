@@ -1,0 +1,13 @@
+appId: com.doken
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "撮影中"
+    timeout: 60000
+- tapOn:
+    text: '\d{4}/\d{2}/\d{2}'
+- extendedWaitUntil:
+    visible: '録画時間: .*|この日の録画はありません'
+    timeout: 20000
+- tapOn: "戻る"
+- assertVisible: "撮影中"
