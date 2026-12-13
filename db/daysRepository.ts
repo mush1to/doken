@@ -1,8 +1,8 @@
-import type { QueryRow } from "./sqliteRows";
-import { RECORDING_COLUMNS, readNumber, readString } from "./sqliteRows";
-import { getDatabase } from "./database";
-import { getLocalDayId, getLocalHour } from "./dates";
-import { assertNoJobRunning } from "./jobLock";
+import type { QueryRow } from './sqliteRows';
+import { RECORDING_COLUMNS, readNumber, readString } from './sqliteRows';
+import { getDatabase } from './database';
+import { getLocalDayId, getLocalHour } from './dates';
+import { assertNoJobRunning } from './jobLock';
 
 export type DaySummary = {
   id: string;
@@ -44,7 +44,7 @@ function createRecordingId(startedAt: number): string {
 
 function normalizeStartedAt(startedAt: number): number {
   if (!Number.isFinite(startedAt) || startedAt < 0) {
-    throw new Error("startedAt must be a non-negative epoch in milliseconds.");
+    throw new Error('startedAt must be a non-negative epoch in milliseconds.');
   }
 
   return startedAt;
@@ -52,7 +52,7 @@ function normalizeStartedAt(startedAt: number): number {
 
 function normalizeDuration(durationMs: number): number {
   if (!Number.isFinite(durationMs) || durationMs < 0) {
-    throw new Error("durationMs must be a non-negative number.");
+    throw new Error('durationMs must be a non-negative number.');
   }
 
   return durationMs;
@@ -60,15 +60,15 @@ function normalizeDuration(durationMs: number): number {
 
 function normalizeFileName(fileName: string): string {
   if (fileName.length === 0) {
-    throw new Error("fileName must not be empty.");
+    throw new Error('fileName must not be empty.');
   }
 
-  if (fileName.startsWith("/")) {
-    throw new Error("fileName must be relative to the document directory.");
+  if (fileName.startsWith('/')) {
+    throw new Error('fileName must be relative to the document directory.');
   }
 
-  if (fileName.split("/").includes("..")) {
-    throw new Error("fileName must stay inside the document directory.");
+  if (fileName.split('/').includes('..')) {
+    throw new Error('fileName must stay inside the document directory.');
   }
 
   return fileName;
@@ -76,25 +76,25 @@ function normalizeFileName(fileName: string): string {
 
 function mapDaySummaryRow(row: QueryRow): DaySummary {
   return {
-    id: readString(row, "id"),
-    createdAt: readNumber(row, "created_at"),
-    recordingCount: readNumber(row, "recording_count"),
-    totalDurationMs: readNumber(row, "total_duration_ms"),
+    id: readString(row, 'id'),
+    createdAt: readNumber(row, 'created_at'),
+    recordingCount: readNumber(row, 'recording_count'),
+    totalDurationMs: readNumber(row, 'total_duration_ms'),
   };
 }
 
 function mapRecordingRow(row: QueryRow): Recording {
   return {
-    id: readString(row, "id"),
-    dayId: readString(row, "day_id"),
-    startedAt: readNumber(row, "started_at"),
-    hour: readNumber(row, "hour"),
-    durationMs: readNumber(row, "duration_ms"),
-    comment: readString(row, "comment"),
-    fileName: readString(row, "file_name"),
-    isMuted: readNumber(row, "is_muted") === 1,
-    createdAt: readNumber(row, "created_at"),
-    updatedAt: readNumber(row, "updated_at"),
+    id: readString(row, 'id'),
+    dayId: readString(row, 'day_id'),
+    startedAt: readNumber(row, 'started_at'),
+    hour: readNumber(row, 'hour'),
+    durationMs: readNumber(row, 'duration_ms'),
+    comment: readString(row, 'comment'),
+    fileName: readString(row, 'file_name'),
+    isMuted: readNumber(row, 'is_muted') === 1,
+    createdAt: readNumber(row, 'created_at'),
+    updatedAt: readNumber(row, 'updated_at'),
   };
 }
 
@@ -117,10 +117,10 @@ export async function listDays(): Promise<DaySummary[]> {
 export async function ensureDay(dayId: string): Promise<void> {
   const connection = await getDatabase();
 
-  await connection.executeAsync(
-    "INSERT OR IGNORE INTO days (id, created_at) VALUES (?, ?)",
-    [dayId, Date.now()],
-  );
+  await connection.executeAsync('INSERT OR IGNORE INTO days (id, created_at) VALUES (?, ?)', [
+    dayId,
+    Date.now(),
+  ]);
 }
 
 export async function listRecordings(dayId: string): Promise<Recording[]> {
@@ -141,7 +141,7 @@ export async function addRecording(input: NewRecordingInput): Promise<Recording>
   const startedAt = normalizeStartedAt(input.startedAt);
   const durationMs = normalizeDuration(input.durationMs);
   const fileName = normalizeFileName(input.fileName);
-  const comment = input.comment ?? "";
+  const comment = input.comment ?? '';
   const isMuted = input.isMuted === true;
   const dayId = getLocalDayId(startedAt);
   const hour = getLocalHour(startedAt);
@@ -150,7 +150,7 @@ export async function addRecording(input: NewRecordingInput): Promise<Recording>
 
   await connection.transaction(async (transaction) => {
     await transaction.executeAsync(
-      "INSERT INTO days (id, created_at) VALUES (?, ?) ON CONFLICT (id) DO NOTHING",
+      'INSERT INTO days (id, created_at) VALUES (?, ?) ON CONFLICT (id) DO NOTHING',
       [dayId, now],
     );
     await transaction.executeAsync(
@@ -173,24 +173,21 @@ export async function addRecording(input: NewRecordingInput): Promise<Recording>
   };
 }
 
-export async function deleteRecording(
-  dayId: string,
-  recordingId: string,
-): Promise<string | null> {
+export async function deleteRecording(dayId: string, recordingId: string): Promise<string | null> {
   assertNoJobRunning();
 
   const connection = await getDatabase();
 
   return connection.transaction(async (transaction) => {
     const rows = await transaction.executeAsync(
-      "SELECT file_name FROM recordings WHERE id = ? AND day_id = ?",
+      'SELECT file_name FROM recordings WHERE id = ? AND day_id = ?',
       [recordingId, dayId],
     );
     const row: QueryRow | undefined = rows.results[0];
 
-    const fileName = row === undefined ? null : readString(row, "file_name");
+    const fileName = row === undefined ? null : readString(row, 'file_name');
 
-    await transaction.executeAsync("DELETE FROM recordings WHERE id = ? AND day_id = ?", [
+    await transaction.executeAsync('DELETE FROM recordings WHERE id = ? AND day_id = ?', [
       recordingId,
       dayId,
     ]);
@@ -207,7 +204,7 @@ export async function updateRecordingComment(
   const connection = await getDatabase();
 
   await connection.executeAsync(
-    "UPDATE recordings SET comment = ?, updated_at = ? WHERE id = ? AND day_id = ?",
+    'UPDATE recordings SET comment = ?, updated_at = ? WHERE id = ? AND day_id = ?',
     [comment, Date.now(), recordingId, dayId],
   );
 }
@@ -220,7 +217,7 @@ export async function updateRecordingMuted(
   const connection = await getDatabase();
 
   await connection.executeAsync(
-    "UPDATE recordings SET is_muted = ?, updated_at = ? WHERE id = ? AND day_id = ?",
+    'UPDATE recordings SET is_muted = ?, updated_at = ? WHERE id = ? AND day_id = ?',
     [isMuted ? 1 : 0, Date.now(), recordingId, dayId],
   );
 }
@@ -232,12 +229,12 @@ export async function deleteDay(dayId: string): Promise<string[]> {
 
   return connection.transaction(async (transaction) => {
     const rows = await transaction.executeAsync(
-      "SELECT file_name FROM recordings WHERE day_id = ? ORDER BY started_at, id",
+      'SELECT file_name FROM recordings WHERE day_id = ? ORDER BY started_at, id',
       [dayId],
     );
 
-    await transaction.executeAsync("DELETE FROM days WHERE id = ?", [dayId]);
+    await transaction.executeAsync('DELETE FROM days WHERE id = ?', [dayId]);
 
-    return rows.results.map((row) => readString(row, "file_name"));
+    return rows.results.map((row) => readString(row, 'file_name'));
   });
 }

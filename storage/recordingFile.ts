@@ -1,8 +1,8 @@
-import { RECORDINGS_DIR, RECORDINGS_DIR_NAME, resolveDocumentPath } from "./files";
+import { RECORDINGS_DIR, RECORDINGS_DIR_NAME, resolveDocumentPath } from './files';
 
-export const RECORDING_CONTAINER_EXTENSIONS = ["mp4", "m4v", "mov", "3gp"] as const;
+export const RECORDING_CONTAINER_EXTENSIONS = ['mp4', 'm4v', 'mov', '3gp'] as const;
 
-export type RecordingSourceRejection = "unsafe-path" | "unsupported-format";
+export type RecordingSourceRejection = 'unsafe-path' | 'unsupported-format';
 
 export type RecordingSource =
   | { ok: true; uri: string }
@@ -27,29 +27,29 @@ function decodePercentEscapes(value: string): string {
 }
 
 function isBasicSegment(segment: string): boolean {
-  return segment.length > 0 && segment !== "." && segment !== "..";
+  return segment.length > 0 && segment !== '.' && segment !== '..';
 }
 
 function isPlaybackSegment(segment: string): boolean {
-  if (!isBasicSegment(segment) || segment.includes("\\") || hasControlCharacter(segment)) {
+  if (!isBasicSegment(segment) || segment.includes('\\') || hasControlCharacter(segment)) {
     return false;
   }
 
   const decoded = decodePercentEscapes(segment);
 
-  if (decoded === "." || decoded === "..") {
+  if (decoded === '.' || decoded === '..') {
     return false;
   }
 
-  return !decoded.includes("/") && !decoded.includes("\\") && !hasControlCharacter(decoded);
+  return !decoded.includes('/') && !decoded.includes('\\') && !hasControlCharacter(decoded);
 }
 
 export function getRecordingFileExtension(fileName: string): string {
-  const lastSegment = fileName.slice(fileName.lastIndexOf("/") + 1);
-  const dotIndex = lastSegment.lastIndexOf(".");
+  const lastSegment = fileName.slice(fileName.lastIndexOf('/') + 1);
+  const dotIndex = lastSegment.lastIndexOf('.');
 
   if (dotIndex <= 0 || dotIndex === lastSegment.length - 1) {
-    return "";
+    return '';
   }
 
   return lastSegment.slice(dotIndex + 1).toLowerCase();
@@ -62,7 +62,7 @@ export function hasAllowedRecordingExtension(fileName: string): boolean {
 }
 
 export function isSafeRecordingFileName(fileName: string): boolean {
-  const segments = fileName.split("/");
+  const segments = fileName.split('/');
 
   if (segments.length < 2 || segments[0] !== RECORDINGS_DIR_NAME) {
     return false;
@@ -72,25 +72,25 @@ export function isSafeRecordingFileName(fileName: string): boolean {
 }
 
 export function resolveRecordingSource(fileName: string): RecordingSource {
-  const segments = fileName.split("/");
+  const segments = fileName.split('/');
 
   if (
     segments.length < 2 ||
     segments[0] !== RECORDINGS_DIR_NAME ||
     !segments.every(isPlaybackSegment)
   ) {
-    return { ok: false, reason: "unsafe-path" };
+    return { ok: false, reason: 'unsafe-path' };
   }
 
   if (!hasAllowedRecordingExtension(fileName)) {
-    return { ok: false, reason: "unsupported-format" };
+    return { ok: false, reason: 'unsupported-format' };
   }
 
   const absolutePath = resolveDocumentPath(...segments);
 
   if (!absolutePath.startsWith(`${RECORDINGS_DIR}/`)) {
-    return { ok: false, reason: "unsafe-path" };
+    return { ok: false, reason: 'unsafe-path' };
   }
 
-  return { ok: true, uri: `file://${absolutePath.split("/").map(encodeURIComponent).join("/")}` };
+  return { ok: true, uri: `file://${absolutePath.split('/').map(encodeURIComponent).join('/')}` };
 }

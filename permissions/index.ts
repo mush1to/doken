@@ -1,4 +1,4 @@
-import { Platform } from "react-native";
+import { Platform } from 'react-native';
 import {
   PERMISSIONS,
   check,
@@ -8,14 +8,14 @@ import {
   requestNotifications,
   type Permission,
   type PermissionStatus,
-} from "react-native-permissions";
+} from 'react-native-permissions';
 
 function cameraPermission(): Permission {
-  return Platform.OS === "ios" ? PERMISSIONS.IOS.CAMERA : PERMISSIONS.ANDROID.CAMERA;
+  return Platform.OS === 'ios' ? PERMISSIONS.IOS.CAMERA : PERMISSIONS.ANDROID.CAMERA;
 }
 
 function microphonePermission(): Permission {
-  return Platform.OS === "ios" ? PERMISSIONS.IOS.MICROPHONE : PERMISSIONS.ANDROID.RECORD_AUDIO;
+  return Platform.OS === 'ios' ? PERMISSIONS.IOS.MICROPHONE : PERMISSIONS.ANDROID.RECORD_AUDIO;
 }
 
 export type CapturePermissionStatuses = {
@@ -73,5 +73,5 @@ export async function requestNotificationPermission(): Promise<PermissionStatus>
 }
 
 export function openNotificationSettings(): Promise<void> {
-  return openSettings("notifications");
+  return openSettings('notifications');
 }

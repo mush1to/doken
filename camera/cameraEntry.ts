@@ -15,9 +15,7 @@ export type CameraEntryDeps = {
   now: () => Date;
 };
 
-export function resolveCaptureAccess(
-  statuses: CapturePermissionStatuses,
-): CaptureAccess {
+export function resolveCaptureAccess(statuses: CapturePermissionStatuses): CaptureAccess {
   const values = [statuses.camera, statuses.microphone];
 
   if (values.every((status) => status === 'granted')) {

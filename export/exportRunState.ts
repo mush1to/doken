@@ -1,4 +1,10 @@
-import type { ExportRequest, ExportRunRequest, ExportRunProgress, ExportRunSuccess, ExportSaveState } from './exportTypes';
+import type {
+  ExportRequest,
+  ExportRunRequest,
+  ExportRunProgress,
+  ExportRunSuccess,
+  ExportSaveState,
+} from './exportTypes';
 import type { ExportOutcome } from './exportService';
 import type { ExportFailureDescription } from './exportFailureCopy';
 import { isExportCancelledReason, readExportFailure } from './exportFailureCopy';
@@ -52,11 +58,7 @@ export function initialExportProgress(request: ExportRequest): ExportRunProgress
   return { percent: 0, clipIndex: 0, clipCount: Math.max(1, request.clipCount) };
 }
 
-export function beginRun(
-  request: ExportRunRequest,
-  jobId: string,
-  nowMs: number,
-): ExportRunState {
+export function beginRun(request: ExportRunRequest, jobId: string, nowMs: number): ExportRunState {
   return {
     phase: 'running',
     jobId,
@@ -66,10 +68,7 @@ export function beginRun(
   };
 }
 
-function normalizeProgress(
-  progress: ExportRunProgress,
-  clipCount: number,
-): ExportRunProgress {
+function normalizeProgress(progress: ExportRunProgress, clipCount: number): ExportRunProgress {
   const total = progress.clipCount > 0 ? Math.round(progress.clipCount) : Math.max(1, clipCount);
   const percent = Number.isFinite(progress.percent)
     ? Math.max(0, Math.min(100, Math.round(progress.percent)))
@@ -216,10 +215,7 @@ export function startSave(state: ExportRunState): ExportRunState {
   return { ...state, save: { phase: 'saving' } };
 }
 
-export function endSaveState(
-  state: ExportRunState,
-  save: ExportSaveState,
-): ExportRunState {
+export function endSaveState(state: ExportRunState, save: ExportSaveState): ExportRunState {
   if (state.phase !== 'succeeded') {
     return state;
   }

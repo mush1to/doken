@@ -36,9 +36,7 @@ export const RECORDING_MAX_DURATION_SECONDS = 5;
 
 export function formatRecordingTimer(elapsedMs: number, unlimited = false): string {
   const elapsed = Math.max(elapsedMs, 0);
-  const clampedMs = unlimited
-    ? elapsed
-    : Math.min(elapsed, RECORDING_MAX_DURATION_SECONDS * 1000);
+  const clampedMs = unlimited ? elapsed : Math.min(elapsed, RECORDING_MAX_DURATION_SECONDS * 1000);
   const seconds = (clampedMs / 1000).toFixed(1);
 
   return unlimited ? `${seconds}s` : `${seconds}s / ${RECORDING_MAX_DURATION_SECONDS.toFixed(1)}s`;

@@ -23,9 +23,7 @@ function toUsablePath(fileName: string): string | null {
   return path === null || path.length === 0 ? null : path;
 }
 
-export async function readClipFormatsFor(
-  recordings: readonly Recording[],
-): Promise<ClipFormatMap> {
+export async function readClipFormatsFor(recordings: readonly Recording[]): Promise<ClipFormatMap> {
   const paths = recordings.map((recording) => toUsablePath(recording.fileName) ?? '');
   const formats = await readNativeClipFormats(paths);
 

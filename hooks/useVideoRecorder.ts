@@ -96,8 +96,7 @@ export function useVideoRecorder({
       }
 
       const startedAt = startedAtRef.current;
-      const recordedDuration =
-        mediaDuration > 0 ? mediaDuration : recordedDurationRef.current;
+      const recordedDuration = mediaDuration > 0 ? mediaDuration : recordedDurationRef.current;
       const durationMs =
         recordedDuration > 0 ? Math.round(recordedDuration * 1000) : Date.now() - startedAt;
       const shouldDiscard = discardRef.current;
@@ -147,65 +146,68 @@ export function useVideoRecorder({
     [cancelRecorder, clearElapsedTimer, reset],
   );
 
-  const start = useCallback(async (maxDurationSeconds?: number) => {
-    if (activeRef.current || startingRef.current || !canRecord) {
-      return;
-    }
-
-    startingRef.current = true;
-    setIsStarting(true);
-    setAcceptedUnlimited(maxDurationSeconds === undefined);
-
-    try {
-      const recorder = await videoOutput.createRecorder(
-        maxDurationSeconds === undefined ? {} : { maxDuration: maxDurationSeconds },
-      );
-
-      if (!canStartRecording()) {
-        await cancelRecorder(recorder);
+  const start = useCallback(
+    async (maxDurationSeconds?: number) => {
+      if (activeRef.current || startingRef.current || !canRecord) {
         return;
       }
 
-      recorderRef.current = recorder;
-      discardRef.current = false;
-      activeRef.current = true;
-      stoppingRef.current = false;
-      startedAtRef.current = Date.now();
-      recordedDurationRef.current = 0;
-      setElapsedMs(0);
-      setIsRecording(true);
+      startingRef.current = true;
+      setIsStarting(true);
+      setAcceptedUnlimited(maxDurationSeconds === undefined);
 
-      elapsedTimerRef.current = setInterval(() => {
-        recordedDurationRef.current = recorder.recordedDuration;
-        setElapsedMs(Date.now() - startedAtRef.current);
-      }, 100);
+      try {
+        const recorder = await videoOutput.createRecorder(
+          maxDurationSeconds === undefined ? {} : { maxDuration: maxDurationSeconds },
+        );
 
-      await recorder.startRecording(
-        (filePath) => finish(filePath, recorder.recordedDuration),
-        () => {
+        if (!canStartRecording()) {
+          await cancelRecorder(recorder);
+          return;
+        }
+
+        recorderRef.current = recorder;
+        discardRef.current = false;
+        activeRef.current = true;
+        stoppingRef.current = false;
+        startedAtRef.current = Date.now();
+        recordedDurationRef.current = 0;
+        setElapsedMs(0);
+        setIsRecording(true);
+
+        elapsedTimerRef.current = setInterval(() => {
+          recordedDurationRef.current = recorder.recordedDuration;
+          setElapsedMs(Date.now() - startedAtRef.current);
+        }, 100);
+
+        await recorder.startRecording(
+          (filePath) => finish(filePath, recorder.recordedDuration),
+          () => {
+            reset();
+            onErrorRef.current();
+          },
+        );
+
+        if (!canStartRecording()) {
           reset();
-          onErrorRef.current();
-        },
-      );
+          await cancelRecorder(recorder);
+        }
+      } catch {
+        const recorder = recorderRef.current;
 
-      if (!canStartRecording()) {
+        if (recorder !== null) {
+          await cancelRecorder(recorder);
+        }
+
         reset();
-        await cancelRecorder(recorder);
+        onErrorRef.current();
+      } finally {
+        startingRef.current = false;
+        setIsStarting(false);
       }
-    } catch {
-      const recorder = recorderRef.current;
-
-      if (recorder !== null) {
-        await cancelRecorder(recorder);
-      }
-
-      reset();
-      onErrorRef.current();
-    } finally {
-      startingRef.current = false;
-      setIsStarting(false);
-    }
-  }, [canRecord, canStartRecording, cancelRecorder, finish, reset, videoOutput]);
+    },
+    [canRecord, canStartRecording, cancelRecorder, finish, reset, videoOutput],
+  );
 
   useEffect(() => {
     isFocusedRef.current = isFocused;

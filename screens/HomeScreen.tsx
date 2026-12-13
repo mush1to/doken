@@ -35,10 +35,7 @@ import {
   CAPTURE_UNAVAILABLE_BODY,
   CAPTURE_UNAVAILABLE_TITLE,
 } from '../permissions/guidance';
-import {
-  getCapturePermissionStatuses,
-  requestCapturePermissionStatuses,
-} from '../permissions';
+import { getCapturePermissionStatuses, requestCapturePermissionStatuses } from '../permissions';
 import { DayRemovalError, removeDay } from '../storage/recordings';
 import { neo } from '../theme/colors';
 import { SHADOW_CARD } from '../theme/shadows';
@@ -115,12 +112,7 @@ const DayCard = ({
     >
       <View style={styles.cardHeader}>
         <Text style={styles.dateText}>{dateLabel}</Text>
-        <View
-          style={[
-            styles.badge,
-            isToday ? styles.badgeInProgress : styles.badgeCompleted,
-          ]}
-        >
+        <View style={[styles.badge, isToday ? styles.badgeInProgress : styles.badgeCompleted]}>
           <Text style={styles.badgeText}>{isToday ? '撮影中' : '完了'}</Text>
         </View>
       </View>
@@ -158,13 +150,7 @@ const DayCard = ({
   );
 };
 
-const LoadState = ({
-  status,
-  onRetry,
-}: {
-  status: LoadStatus;
-  onRetry: () => void;
-}) => {
+const LoadState = ({ status, onRetry }: { status: LoadStatus; onRetry: () => void }) => {
   if (status === 'loading') {
     return (
       <View style={styles.stateBox} accessibilityLabel="読込中">
@@ -282,10 +268,7 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
           '日付カードは削除しましたが、一部の録画ファイルが残っています。',
         );
       } else {
-        Alert.alert(
-          '日付カードを削除できませんでした',
-          RETRY_LATER_NOTICE,
-        );
+        Alert.alert('日付カードを削除できませんでした', RETRY_LATER_NOTICE);
       }
     } finally {
       setDeleting(false);
@@ -296,14 +279,10 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
 
   const showCaptureGuidance = (failure: CameraEntryFailure) => {
     if (failure === 'blocked') {
-      Alert.alert(
-        CAPTURE_BLOCKED_TITLE,
-        CAPTURE_BLOCKED_BODY,
-        [
-          { text: 'キャンセル', style: 'cancel' },
-          { text: '設定を開く', onPress: () => void Linking.openSettings() },
-        ],
-      );
+      Alert.alert(CAPTURE_BLOCKED_TITLE, CAPTURE_BLOCKED_BODY, [
+        { text: 'キャンセル', style: 'cancel' },
+        { text: '設定を開く', onPress: () => void Linking.openSettings() },
+      ]);
 
       return;
     }
@@ -314,14 +293,10 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
       return;
     }
 
-    Alert.alert(
-      CAPTURE_PERMISSION_TITLE,
-      CAPTURE_PERMISSION_HOME_BODY,
-      [
-        { text: 'キャンセル', style: 'cancel' },
-        { text: '許可する', onPress: () => void handleOpenCamera() },
-      ],
-    );
+    Alert.alert(CAPTURE_PERMISSION_TITLE, CAPTURE_PERMISSION_HOME_BODY, [
+      { text: 'キャンセル', style: 'cancel' },
+      { text: '許可する', onPress: () => void handleOpenCamera() },
+    ]);
   };
 
   const handleOpenCamera = async () => {
@@ -385,9 +360,7 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             isToday={item.id === todayId}
             currentHour={currentHour}
             onPress={() => void handleOpenDay(item)}
-            onDelete={
-              item.summary === undefined ? undefined : () => setDeleteTarget(item)
-            }
+            onDelete={item.summary === undefined ? undefined : () => setDeleteTarget(item)}
           />
         )}
         ListHeaderComponent={
@@ -397,9 +370,7 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             </View>
           ) : undefined
         }
-        ListEmptyComponent={
-          <LoadState status={status} onRetry={() => void refresh()} />
-        }
+        ListEmptyComponent={<LoadState status={status} onRetry={() => void refresh()} />}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
       />

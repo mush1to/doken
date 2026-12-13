@@ -37,10 +37,7 @@ export type ExportFormatDraft = {
 
 export function isOriginalUnavailable(mix: ClipMix, selectionCount: number): boolean {
   return (
-    selectionCount === 0 ||
-    mix.unknownFormatCount > 0 ||
-    mix.resolutionMixed ||
-    mix.frameRateMixed
+    selectionCount === 0 || mix.unknownFormatCount > 0 || mix.resolutionMixed || mix.frameRateMixed
   );
 }
 
@@ -55,7 +52,9 @@ function buildChoiceOptions<T extends string>(
   }));
 }
 
-export function buildResolutionOptions(originalDisabled: boolean): ChoiceOption<ResolutionChoice>[] {
+export function buildResolutionOptions(
+  originalDisabled: boolean,
+): ChoiceOption<ResolutionChoice>[] {
   return buildChoiceOptions(RESOLUTION_OPTIONS, originalDisabled);
 }
 
@@ -138,8 +137,10 @@ export function buildExportRequest(
   const [first] = selected;
   const format = reconcileFormatDraft(draft, clips, selectedIds);
   const original = first.format;
-  const fixedResolution = format.resolution === 'original' ? null : FIXED_RESOLUTIONS[format.resolution];
-  const fixedFrameRate = format.frameRate === 'original' ? null : FIXED_FRAME_RATES[format.frameRate];
+  const fixedResolution =
+    format.resolution === 'original' ? null : FIXED_RESOLUTIONS[format.resolution];
+  const fixedFrameRate =
+    format.frameRate === 'original' ? null : FIXED_FRAME_RATES[format.frameRate];
 
   return {
     dayId,

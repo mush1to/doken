@@ -143,9 +143,7 @@ export function normalizeNotificationSettings(
 ): NotificationSettings {
   return {
     hourlyEnabled:
-      typeof settings.hourlyEnabled === 'boolean'
-        ? settings.hourlyEnabled
-        : fallback.hourlyEnabled,
+      typeof settings.hourlyEnabled === 'boolean' ? settings.hourlyEnabled : fallback.hourlyEnabled,
     quietHoursEnabled:
       typeof settings.quietHoursEnabled === 'boolean'
         ? settings.quietHoursEnabled

@@ -68,7 +68,8 @@ export function describeExportStage(progress: ExportRunProgress): string {
 }
 
 export function describeExportResultDetail(result: ExportRunSuccess): string {
-  const size = result.width > 0 && result.height > 0 ? `${result.width}×${result.height}` : '解像度不明';
+  const size =
+    result.width > 0 && result.height > 0 ? `${result.width}×${result.height}` : '解像度不明';
   const rate = result.fps > 0 ? `${result.fps}fps` : 'fps 不明';
 
   return `${size} / ${rate}・${result.frameCount}フレーム`;

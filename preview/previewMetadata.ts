@@ -31,7 +31,8 @@ export function formatClipDuration(durationMs: number): string {
 }
 
 export function formatPreviewClipFormat(width: number, height: number, fps: number): string {
-  const hasResolution = Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0;
+  const hasResolution =
+    Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0;
   const resolution = hasResolution ? `${width}×${height}` : '解像度不明';
   const frameRate = Number.isFinite(fps) && fps > 0 ? formatFrameRate(fps) : 'fps不明';
 

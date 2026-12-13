@@ -1,6 +1,6 @@
-import type { Recording } from "../db/daysRepository";
-import { addRecording, deleteDay, deleteRecording } from "../db/daysRepository";
-import { runJob } from "../db/jobLock";
+import type { Recording } from '../db/daysRepository';
+import { addRecording, deleteDay, deleteRecording } from '../db/daysRepository';
+import { runJob } from '../db/jobLock';
 import {
   RECORDINGS_DIR,
   RECORDINGS_DIR_NAME,
@@ -10,7 +10,7 @@ import {
   ensureDirectory,
   removeFileIfPresent,
   resolveDocumentPath,
-} from "./files";
+} from './files';
 
 export type SaveRecordingInput = {
   sourceUri: string;
@@ -20,15 +20,15 @@ export type SaveRecordingInput = {
   isMuted?: boolean;
 };
 
-const DEFAULT_EXTENSION = "mp4";
+const DEFAULT_EXTENSION = 'mp4';
 const SOURCE_EXTENSION_PATTERN = /^[a-z0-9]+$/;
 
 const pendingSaves = new Map<string, Promise<Recording>>();
 
 function getSourceExtension(sourceUri: string): string {
   const withoutQuery = sourceUri.split(/[?#]/)[0];
-  const lastSegment = withoutQuery.slice(withoutQuery.lastIndexOf("/") + 1);
-  const dotIndex = lastSegment.lastIndexOf(".");
+  const lastSegment = withoutQuery.slice(withoutQuery.lastIndexOf('/') + 1);
+  const dotIndex = lastSegment.lastIndexOf('.');
 
   if (dotIndex <= 0) {
     return DEFAULT_EXTENSION;
@@ -58,9 +58,7 @@ async function failWithCleanup(error: unknown, absolutePath: string): Promise<ne
   throw error;
 }
 
-export async function saveRecording(
-  input: SaveRecordingInput,
-): Promise<Recording> {
+export async function saveRecording(input: SaveRecordingInput): Promise<Recording> {
   const fileName = createRecordingFileName(input.startedAt, input.sourceUri);
   const absolutePath = resolveDocumentPath(fileName);
 
@@ -120,12 +118,7 @@ export type RemovalStage = 'rows' | 'files';
 export class RemovalError extends Error {
   readonly stage: RemovalStage;
 
-  constructor(
-    name: string,
-    stage: RemovalStage,
-    message: string,
-    options?: ErrorOptions,
-  ) {
+  constructor(name: string, stage: RemovalStage, message: string, options?: ErrorOptions) {
     super(message, options);
     this.name = name;
     this.stage = stage;
@@ -140,10 +133,7 @@ export class RecordingRemovalError extends RemovalError {
   }
 }
 
-export async function removeRecording(
-  dayId: string,
-  recordingId: string,
-): Promise<void> {
+export async function removeRecording(dayId: string, recordingId: string): Promise<void> {
   let fileName: string | null;
 
   try {
@@ -175,7 +165,7 @@ export type DayRemovalStage = RemovalStage;
 
 export class DayRemovalError extends RemovalError {
   constructor(stage: DayRemovalStage, message: string, options?: ErrorOptions) {
-    super("DayRemovalError", stage, message, options);
+    super('DayRemovalError', stage, message, options);
   }
 }
 
@@ -186,7 +176,7 @@ export async function removeDay(dayId: string): Promise<void> {
     fileNames = await deleteDay(dayId);
   } catch (error) {
     throw new DayRemovalError(
-      "rows",
+      'rows',
       `The day ${dayId} could not be deleted: ${describeError(error)}`,
       { cause: error },
     );
@@ -204,8 +194,8 @@ export async function removeDay(dayId: string): Promise<void> {
 
   if (remainingFileNames.length > 0) {
     throw new DayRemovalError(
-      "files",
-      `The day rows were deleted, but these files could not be removed: ${remainingFileNames.join("; ")}`,
+      'files',
+      `The day rows were deleted, but these files could not be removed: ${remainingFileNames.join('; ')}`,
     );
   }
 }

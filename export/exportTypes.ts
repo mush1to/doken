@@ -32,7 +32,10 @@ export type ClipFormatMap = Readonly<Record<string, ClipFormat | null>>;
 export type ClipFormatValidity = 'non-positive' | 'positive' | 'finite';
 
 export function isUsableClipFormat(
-  format: { readonly width: number; readonly height: number; readonly fps: number } | null | undefined,
+  format:
+    | { readonly width: number; readonly height: number; readonly fps: number }
+    | null
+    | undefined,
   validity: ClipFormatValidity,
 ): boolean {
   if (format === null || format === undefined) {

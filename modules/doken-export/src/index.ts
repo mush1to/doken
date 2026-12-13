@@ -36,9 +36,9 @@ export function cancelExport(jobId: string): void {
   NativeDokenExport?.cancelExport(jobId);
 }
 
-export function subscribeExportProgress(
-  handler: (event: ExportProgressEvent) => void,
-): { remove: () => void } {
+export function subscribeExportProgress(handler: (event: ExportProgressEvent) => void): {
+  remove: () => void;
+} {
   if (NativeDokenExport == null) {
     return { remove: () => undefined };
   }

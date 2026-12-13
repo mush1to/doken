@@ -33,10 +33,7 @@ export function collectRecordedHours(recordings: Recording[]): number[] {
   return recordedHours;
 }
 
-export function buildHomeDays(
-  summaries: DaySummary[],
-  todayId: string,
-): HomeDay[] {
+export function buildHomeDays(summaries: DaySummary[], todayId: string): HomeDay[] {
   const todaySummary = summaries.find((summary) => summary.id === todayId);
   const otherDays = summaries
     .filter((summary) => summary.id !== todayId)
@@ -46,10 +43,7 @@ export function buildHomeDays(
 }
 
 export async function loadHomeDays(todayId: string): Promise<HomeDayData> {
-  const [summaries, todayRecordings] = await Promise.all([
-    listDays(),
-    listRecordings(todayId),
-  ]);
+  const [summaries, todayRecordings] = await Promise.all([listDays(), listRecordings(todayId)]);
 
   return {
     summaries,

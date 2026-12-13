@@ -1,14 +1,14 @@
-import ReactNativeBlobUtil from "react-native-blob-util";
+import ReactNativeBlobUtil from 'react-native-blob-util';
 
 const { fs } = ReactNativeBlobUtil;
 
 export const DOCUMENT_DIR = fs.dirs.DocumentDir;
 
 export function resolveDocumentPath(...segments: string[]): string {
-  return [DOCUMENT_DIR, ...segments].join("/");
+  return [DOCUMENT_DIR, ...segments].join('/');
 }
 
-export const RECORDINGS_DIR_NAME = "recordings";
+export const RECORDINGS_DIR_NAME = 'recordings';
 
 export const RECORDINGS_DIR = resolveDocumentPath(RECORDINGS_DIR_NAME);
 
@@ -18,10 +18,7 @@ export async function ensureDirectory(path: string): Promise<void> {
   }
 }
 
-export async function copyDocumentFile(
-  sourcePath: string,
-  destinationPath: string,
-): Promise<void> {
+export async function copyDocumentFile(sourcePath: string, destinationPath: string): Promise<void> {
   await fs.cp(sourcePath, destinationPath);
 }
 

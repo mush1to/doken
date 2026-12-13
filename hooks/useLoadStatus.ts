@@ -21,10 +21,7 @@ export function useLoadStatus(): {
     return request;
   }, []);
 
-  const isCurrentRequest = useCallback(
-    (request: number) => requestRef.current === request,
-    [],
-  );
+  const isCurrentRequest = useCallback((request: number) => requestRef.current === request, []);
   const markLoading = useCallback(() => setStatus('loading'), []);
   const markReady = useCallback(() => setStatus('ready'), []);
   const markError = useCallback(() => setStatus('error'), []);

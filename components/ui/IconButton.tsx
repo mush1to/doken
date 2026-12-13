@@ -31,11 +31,7 @@ export default function IconButton({
       disabled={disabled}
       hitSlop={8}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        pressed && styles.pressed,
-        style,
-      ]}
+      style={({ pressed }) => [styles.button, pressed && styles.pressed, style]}
     >
       <Icon size={size} color={color} />
     </Pressable>

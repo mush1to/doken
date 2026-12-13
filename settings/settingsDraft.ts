@@ -1,8 +1,4 @@
-import type {
-  AppSettings,
-  NotificationSettings,
-  TextOverlayFont,
-} from '../types/settings';
+import type { AppSettings, NotificationSettings, TextOverlayFont } from '../types/settings';
 import {
   TEXT_OVERLAY_NUMBER_LIMITS,
   clampTextOverlayNumber,

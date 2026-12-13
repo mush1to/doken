@@ -104,9 +104,7 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
   const insets = useSafeAreaInsets();
   const { status, claimRequest, isCurrentRequest, markLoading, markReady, markError } =
     useLoadStatus();
-  const [state, setState] = useState<ExportScreenState>(() =>
-    createExportScreenState(baseDayId),
-  );
+  const [state, setState] = useState<ExportScreenState>(() => createExportScreenState(baseDayId));
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [cancelConfirmVisible, setCancelConfirmVisible] = useState(false);
   const [clockMs, setClockMs] = useState(readLocalNowMs);

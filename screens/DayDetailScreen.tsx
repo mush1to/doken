@@ -173,7 +173,7 @@ export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayD
   const [playerId, setPlayerId] = useState<string | null>(null);
   const mutingRef = useRef<Set<string>>(new Set());
   const textOverlaySettings = getTextOverlaySettings();
-  const playing = playerId === null ? null : clips.find((clip) => clip.id === playerId) ?? null;
+  const playing = playerId === null ? null : (clips.find((clip) => clip.id === playerId) ?? null);
   const exportDisabled = status === 'ready' && !hasExportableClips;
 
   const refresh = useCallback(async () => {

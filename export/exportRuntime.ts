@@ -14,8 +14,7 @@ export type ExportRuntime = {
 };
 
 export const exportRuntime: ExportRuntime = {
-  start: (request, jobId, onNativeSubmit) =>
-    startExportService(request, { jobId, onNativeSubmit }),
+  start: (request, jobId, onNativeSubmit) => startExportService(request, { jobId, onNativeSubmit }),
   cancel: (jobId) => {
     cancelNativeExport(jobId);
   },

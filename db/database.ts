@@ -1,7 +1,7 @@
-import { open, type NitroSQLiteConnection } from "react-native-nitro-sqlite";
-import { applyMigrations } from "./migrations";
+import { open, type NitroSQLiteConnection } from 'react-native-nitro-sqlite';
+import { applyMigrations } from './migrations';
 
-export const DATABASE_NAME = "doken.db";
+export const DATABASE_NAME = 'doken.db';
 
 function closeQuietly(connection: NitroSQLiteConnection): void {
   try {
@@ -15,7 +15,7 @@ export function openDatabase(): NitroSQLiteConnection {
   const connection = open({ name: DATABASE_NAME });
 
   try {
-    connection.execute("PRAGMA foreign_keys = ON");
+    connection.execute('PRAGMA foreign_keys = ON');
   } catch (error) {
     closeQuietly(connection);
 

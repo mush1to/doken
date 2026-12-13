@@ -1,7 +1,7 @@
 export class DeleteWhileJobRunningError extends Error {
   constructor() {
-    super("Deleting is not allowed while a job is running.");
-    this.name = "DeleteWhileJobRunningError";
+    super('Deleting is not allowed while a job is running.');
+    this.name = 'DeleteWhileJobRunningError';
   }
 }
 

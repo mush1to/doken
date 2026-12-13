@@ -40,13 +40,7 @@ function getTouchDistance(event: GestureResponderEvent): number | null {
   return Math.sqrt(dx * dx + dy * dy);
 }
 
-export function useCameraZoom({
-  device,
-  canZoom,
-  applyZoom,
-  readAppliedZoom,
-  onError,
-}: Params) {
+export function useCameraZoom({ device, canZoom, applyZoom, readAppliedZoom, onError }: Params) {
   const [zoom, setZoom] = useState(1);
   const [badgeVisible, setBadgeVisible] = useState(false);
 
@@ -241,12 +235,7 @@ export function useCameraZoom({
       }
 
       requestZoom(
-        getPinchZoom(
-          pinchStartZoomRef.current,
-          pinchStartDistanceRef.current,
-          distance,
-          bounds,
-        ),
+        getPinchZoom(pinchStartZoomRef.current, pinchStartDistanceRef.current, distance, bounds),
       );
       showBadge();
     },

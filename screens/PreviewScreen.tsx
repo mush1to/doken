@@ -63,10 +63,7 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
       save: saveRecordingOnce,
       onStatusChange: setSaveStatus,
       onFailed: () => {
-        Alert.alert(
-          '保存できませんでした',
-          'もう一度保存するか、破棄して撮り直してください。',
-        );
+        Alert.alert('保存できませんでした', 'もう一度保存するか、破棄して撮り直してください。');
       },
       onDiscard: () => navigation.goBack(),
     });
@@ -149,7 +146,8 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="プレビュー" onBack={() => navigation.goBack()} />
-        <MessageCard variant="preview"
+        <MessageCard
+          variant="preview"
           title="動画が見つかりません"
           body="録画した動画ファイルが見つかりませんでした。撮影画面に戻って撮り直してください。"
         >

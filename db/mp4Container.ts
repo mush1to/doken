@@ -1,7 +1,4 @@
-export type ContainerReferenceVerdict =
-  | "self-contained"
-  | "external-reference"
-  | "unreadable";
+export type ContainerReferenceVerdict = 'self-contained' | 'external-reference' | 'unreadable';
 
 type BoxHeader = {
   type: string;
@@ -144,31 +141,31 @@ function descend(bytes: Uint8Array, box: Box, types: readonly string[]): Box | n
 
 function inspectDataReference(bytes: Uint8Array, dref: Box): ContainerReferenceVerdict {
   if (dref.end - dref.contentStart < 8) {
-    return "unreadable";
+    return 'unreadable';
   }
 
   const entryCount = readUint32(bytes, dref.contentStart + 4);
   let offset = dref.contentStart + 8;
 
   if (entryCount === 0) {
-    return "unreadable";
+    return 'unreadable';
   }
 
   for (let index = 0; index < entryCount; index += 1) {
     const entry = readBox(bytes, offset, dref.end);
 
     if (entry === null) {
-      return "unreadable";
+      return 'unreadable';
     }
 
-    if (entry.type !== "url ") {
-      return "external-reference";
+    if (entry.type !== 'url ') {
+      return 'external-reference';
     }
 
     const payloadLength = entry.end - entry.contentStart;
 
     if (payloadLength < URL_FLAGS_BYTES) {
-      return "unreadable";
+      return 'unreadable';
     }
 
     const flags =
@@ -177,47 +174,47 @@ function inspectDataReference(bytes: Uint8Array, dref: Box): ContainerReferenceV
       bytes[entry.contentStart + 3];
 
     if ((flags & URL_SELF_CONTAINED_FLAG) !== URL_SELF_CONTAINED_FLAG) {
-      return "external-reference";
+      return 'external-reference';
     }
 
     if (payloadLength > URL_FLAGS_BYTES) {
-      return "external-reference";
+      return 'external-reference';
     }
 
     offset = entry.end;
   }
 
-  return "self-contained";
+  return 'self-contained';
 }
 
 function inspectTrack(bytes: Uint8Array, trak: Box): ContainerReferenceVerdict {
-  const dinf = descend(bytes, trak, ["mdia", "minf", "dinf"]);
+  const dinf = descend(bytes, trak, ['mdia', 'minf', 'dinf']);
 
   if (dinf === null) {
-    return "unreadable";
+    return 'unreadable';
   }
 
-  const dref = findBox(bytes, dinf.contentStart, dinf.end, "dref");
+  const dref = findBox(bytes, dinf.contentStart, dinf.end, 'dref');
 
-  return dref === null ? "unreadable" : inspectDataReference(bytes, dref);
+  return dref === null ? 'unreadable' : inspectDataReference(bytes, dref);
 }
 
 function inspectMoovBody(bytes: Uint8Array): ContainerReferenceVerdict {
-  const traks = findBoxes(bytes, 0, bytes.length, "trak");
+  const traks = findBoxes(bytes, 0, bytes.length, 'trak');
 
   if (traks.length === 0) {
-    return "unreadable";
+    return 'unreadable';
   }
 
   for (const trak of traks) {
     const verdict = inspectTrack(bytes, trak);
 
-    if (verdict !== "self-contained") {
+    if (verdict !== 'self-contained') {
       return verdict;
     }
   }
 
-  return "self-contained";
+  return 'self-contained';
 }
 
 async function readMoovBody(
@@ -226,14 +223,12 @@ async function readMoovBody(
   size: number,
 ): Promise<ContainerReferenceVerdict> {
   if (size <= 0 || size > MAX_MOOV_BYTES) {
-    return "unreadable";
+    return 'unreadable';
   }
 
   const body = await read(offset, size);
 
-  return body === null || body.length !== size
-    ? "unreadable"
-    : inspectMoovBody(body);
+  return body === null || body.length !== size ? 'unreadable' : inspectMoovBody(body);
 }
 
 export async function inspectContainerDataReferencesFrom(
@@ -247,28 +242,28 @@ export async function inspectContainerDataReferencesFrom(
     boxCount += 1;
 
     if (boxCount > MAX_TOP_LEVEL_BOXES) {
-      return "unreadable";
+      return 'unreadable';
     }
 
     const remaining = size - offset;
     const headerBytes = await read(offset, Math.min(BOX_HEADER_MAX_BYTES, remaining));
 
     if (headerBytes === null) {
-      return "unreadable";
+      return 'unreadable';
     }
 
     const header = readBoxHeader(headerBytes, 0, remaining);
 
     if (header === null || header.size > remaining) {
-      return "unreadable";
+      return 'unreadable';
     }
 
-    if (header.type === "moov") {
+    if (header.type === 'moov') {
       return readMoovBody(read, offset + header.headerSize, header.size - header.headerSize);
     }
 
     offset += header.size;
   }
 
-  return "unreadable";
+  return 'unreadable';
 }

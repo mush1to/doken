@@ -53,11 +53,7 @@ export default function HeaderBar({
       <View style={[styles.row, { paddingTop: 12 + insets.top }]}>
         <View style={styles.side}>
           {onBack ? (
-            <IconButton
-              icon={ChevronLeft}
-              accessibilityLabel="戻る"
-              onPress={onBack}
-            />
+            <IconButton icon={ChevronLeft} accessibilityLabel="戻る" onPress={onBack} />
           ) : null}
         </View>
         <Text numberOfLines={1} style={[styles.title, titleStyle]}>

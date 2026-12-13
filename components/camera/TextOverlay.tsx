@@ -4,10 +4,7 @@ import type { TextOverlaySettings } from '../../types/settings';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { createTextOverlayMetrics } from '../../camera/textOverlayLayout';
-import {
-  OVERLAY_TEXT_COLOR,
-  OVERLAY_TEXT_SHADOW_COLOR,
-} from '../../theme/overlay';
+import { OVERLAY_TEXT_COLOR, OVERLAY_TEXT_SHADOW_COLOR } from '../../theme/overlay';
 
 type Props = {
   time: string;

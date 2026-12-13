@@ -3,14 +3,7 @@ import type { SettingsStepperField, StepDirection } from '../settings/settingsDr
 import type { NavigationAction } from '@react-navigation/native';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, usePreventRemove } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Bell from 'lucide-react-native/icons/bell';
@@ -32,11 +25,7 @@ import SecondaryButton from '../components/ui/SecondaryButton';
 import { useNotificationPermission } from '../hooks/useNotificationPermission';
 import { requestHourlyNotificationSync } from '../notifications/hourlyNotifications';
 import { subscribeNotificationSettingsChange } from '../notifications/settingsSignal';
-import {
-  readDokenSaveFn,
-  runDokenExportFlow,
-  runDokenImportFlow,
-} from '../settings/dokenData';
+import { readDokenSaveFn, runDokenExportFlow, runDokenImportFlow } from '../settings/dokenData';
 import {
   DOKEN_SAVE_UNLINKED_NOTICE,
   describeDokenDataStatus,
@@ -159,12 +148,9 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
     setDraft((current) => withTextOverlayFont(current, 'comment', font));
   }, []);
 
-  const handleStepField = useCallback(
-    (field: SettingsStepperField, direction: StepDirection) => {
-      setDraft((current) => stepAppSettingsField(current, field, direction));
-    },
-    [],
-  );
+  const handleStepField = useCallback((field: SettingsStepperField, direction: StepDirection) => {
+    setDraft((current) => stepAppSettingsField(current, field, direction));
+  }, []);
 
   const handleToggleHourly = useCallback((enabled: boolean) => {
     setDraft((current) => withHourlyEnabled(current, enabled));
@@ -297,9 +283,7 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.notice}>
-          <Text style={styles.noticeText}>
-            テキストの設定は次回の撮影から反映されます。
-          </Text>
+          <Text style={styles.noticeText}>テキストの設定は次回の撮影から反映されます。</Text>
         </View>
 
         <View style={styles.previewCard}>

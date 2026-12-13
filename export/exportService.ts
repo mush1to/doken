@@ -1,4 +1,10 @@
-import type { ExportRequest, ExportRunRequest, ExportRunSuccess, ClipFormatMap, ClipFormat } from './exportTypes';
+import type {
+  ExportRequest,
+  ExportRunRequest,
+  ExportRunSuccess,
+  ClipFormatMap,
+  ClipFormat,
+} from './exportTypes';
 import { isUsableClipFormat } from './exportTypes';
 import type { Recording } from '../db/daysRepository';
 import type { TextOverlaySettings } from '../types/settings';
@@ -96,10 +102,7 @@ export function resolveExportDimensions(
   return { width: first.width, height: first.height };
 }
 
-export function resolveExportFrameRate(
-  request: ExportRequest,
-  formats: ExportFormatMap,
-): number {
+export function resolveExportFrameRate(request: ExportRequest, formats: ExportFormatMap): number {
   if (request.frameRate.choice !== 'original') {
     return toExportFrameRate(request.frameRate.fps);
   }
@@ -265,14 +268,7 @@ export async function startExport(
   await deps.ensureDir(resolveExportsDirectory());
 
   const clips = buildExportClips(sources);
-  const nativeRequest = buildNativeExportRequest(
-    jobId,
-    dimensions,
-    fps,
-    clips,
-    overlay,
-    paths,
-  );
+  const nativeRequest = buildNativeExportRequest(jobId, dimensions, fps, clips, overlay, paths);
   const pending = deps.startNative(nativeRequest);
 
   options.onNativeSubmit();

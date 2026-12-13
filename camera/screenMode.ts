@@ -10,9 +10,7 @@ export type CameraOrientationTarget = {
 export const CAMERA_OUTPUT_ORIENTATION: CameraOrientation = 'right';
 export const CAMERA_OUTPUT_ORIENTATION_SOURCE = 'custom';
 
-export function pinCameraOutputOrientation<T extends CameraOrientationTarget>(
-  outputs: T[],
-): T[] {
+export function pinCameraOutputOrientation<T extends CameraOrientationTarget>(outputs: T[]): T[] {
   for (const output of outputs) {
     output.outputOrientation = CAMERA_OUTPUT_ORIENTATION;
   }

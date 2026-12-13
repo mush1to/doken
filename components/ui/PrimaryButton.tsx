@@ -1,12 +1,7 @@
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 import type { LucideIcon } from 'lucide-react-native';
 
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-} from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { neo } from '../../theme/colors';
 import { FORM_UDP_GOTHIC_BOLD } from '../../theme/fonts';
 

@@ -5,10 +5,13 @@ export type FrameSize = {
   height: number;
 };
 
-type SizeLike = {
-  width?: unknown;
-  height?: unknown;
-} | null | undefined;
+type SizeLike =
+  | {
+      width?: unknown;
+      height?: unknown;
+    }
+  | null
+  | undefined;
 
 export function readFiniteSize(size: SizeLike): FrameSize | null {
   if (size === null || size === undefined) {

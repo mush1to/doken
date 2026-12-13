@@ -40,10 +40,7 @@ export type DokenDataFlow = {
   release: () => void;
 };
 
-export async function runDokenExportFlow(
-  save: DokenSaveFn,
-  flow: DokenDataFlow,
-): Promise<void> {
+export async function runDokenExportFlow(save: DokenSaveFn, flow: DokenDataFlow): Promise<void> {
   const fileName = buildDokenFileName(new Date());
   const destinationPath = createDokenExportCachePath();
   let shareUri = '';

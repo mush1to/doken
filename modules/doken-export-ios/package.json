@@ -1,11 +1,11 @@
 {
   "name": "doken-export-ios",
   "version": "0.1.0",
+  "private": true,
   "description": "Combines recorded clips into one MP4 with text overlay and CFR verification on iOS",
   "homepage": "https://github.com/mush1to/doken",
   "license": "ISC",
   "author": "mush1to",
-  "private": true,
   "peerDependencies": {
     "react-native": ">=0.88.0"
   },

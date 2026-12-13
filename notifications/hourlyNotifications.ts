@@ -5,10 +5,7 @@ import notifee, {
 } from 'react-native-notify-kit';
 import { Platform } from 'react-native';
 import type { PermissionStatus } from 'react-native-permissions';
-import {
-  getNotificationPermissionStatus,
-  requestNotificationPermission,
-} from '../permissions';
+import { getNotificationPermissionStatus, requestNotificationPermission } from '../permissions';
 import { getNotificationSettings, setNotificationSettings } from '../storage/settings';
 import type { NotificationSettings } from '../types/settings';
 import {
@@ -23,9 +20,7 @@ export function isNotificationPermissionDenied(status: PermissionStatus): boolea
   return status === 'denied' || status === 'blocked' || status === 'unavailable';
 }
 
-export function disabledNotificationSettings(
-  settings: NotificationSettings,
-): NotificationSettings {
+export function disabledNotificationSettings(settings: NotificationSettings): NotificationSettings {
   return {
     ...settings,
     hourlyEnabled: false,
@@ -50,9 +45,7 @@ function buildTrigger(notification: HourlyNotification): TimestampTrigger {
   return { type: TriggerType.TIMESTAMP, timestamp: notification.timestamp };
 }
 
-export async function scheduleHourlyNotifications(
-  schedule: HourlyNotification[],
-): Promise<void> {
+export async function scheduleHourlyNotifications(schedule: HourlyNotification[]): Promise<void> {
   if (schedule.length === 0) {
     return;
   }

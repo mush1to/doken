@@ -7,11 +7,7 @@ import {
   type NotificationSettingsInput,
   type TextOverlaySettingsInput,
 } from '../settings/settingsRules';
-import type {
-  AppSettings,
-  NotificationSettings,
-  TextOverlaySettings,
-} from '../types/settings';
+import type { AppSettings, NotificationSettings, TextOverlaySettings } from '../types/settings';
 
 export { isTextOverlayFont } from '../settings/settingsRules';
 
@@ -120,9 +116,7 @@ export function getAppSettings(): AppSettings {
 }
 
 export function setNotificationSettings(settings: NotificationSettings): void {
-  writeNotificationSettings(
-    normalizeNotificationSettings(settings, DEFAULT_NOTIFICATION_SETTINGS),
-  );
+  writeNotificationSettings(normalizeNotificationSettings(settings, DEFAULT_NOTIFICATION_SETTINGS));
 }
 
 export function setAppSettings(settings: AppSettings): void {

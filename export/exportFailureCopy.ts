@@ -35,14 +35,17 @@ const FAILURE_MESSAGES: Readonly<Record<ExportFailureKind, string>> = {
   'invalid-format': 'クリップの解像度かフレームレートを取得できませんでした。',
   'no-encoder':
     'この端末で使えるエンコーダーが見つかりませんでした。解像度かフレームレートを変えてお試しください。',
-  'encode-failed': 'クリップの結合とエンコードに失敗しました。クリップを減らして再試行してください。',
+  'encode-failed':
+    'クリップの結合とエンコードに失敗しました。クリップを減らして再試行してください。',
   'normalize-failed': 'クリップのフレームレートを書き出し用にそろえられませんでした。',
-  'verification-failed': '書き出した動画の確認に失敗しました。クリップを減らして再試行してください。',
+  'verification-failed':
+    '書き出した動画の確認に失敗しました。クリップを減らして再試行してください。',
   'output-unavailable': '書き出した動画を保存できませんでした。空き容量を確認してください。',
   'encode-missing': '書き出した動画の読み出しに失敗しました。',
   'foreground-denied':
     'バックグラウンドでの書き出しを開始できませんでした。アプリを開いたまま再試行してください。',
-  'foreground-timeout': '制限時間内に書き出しが終わりませんでした。クリップを減らして再試行してください。',
+  'foreground-timeout':
+    '制限時間内に書き出しが終わりませんでした。クリップを減らして再試行してください。',
   unknown: EXPORT_FAILURE_FALLBACK,
 };
 

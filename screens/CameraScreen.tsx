@@ -2,35 +2,21 @@ import type { ReactNode } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import type { CameraRef, CameraSessionConfig } from 'react-native-vision-camera';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AppState,
-  Linking,
-  Pressable,
-  StatusBar,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { AppState, Linking, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MessageSquare from 'lucide-react-native/icons/message-square';
 import SwitchCamera from 'lucide-react-native/icons/switch-camera';
 import X from 'lucide-react-native/icons/x';
 import { Camera, useCameraDevice, useVideoOutput } from 'react-native-vision-camera';
-import {
-  CAMERA_ZOOM_FAILURE_MESSAGE,
-  describeCameraFailure,
-} from '../camera/cameraFailure';
+import { CAMERA_ZOOM_FAILURE_MESSAGE, describeCameraFailure } from '../camera/cameraFailure';
 import {
   createPreviewParams,
   createRecordingFormatPlan,
   formatRecordingTimer,
   RECORDING_MAX_DURATION_SECONDS,
 } from '../camera/recordingFormat';
-import {
-  CAMERA_OUTPUT_ORIENTATION_SOURCE,
-  pinCameraOutputOrientation,
-} from '../camera/screenMode';
+import { CAMERA_OUTPUT_ORIENTATION_SOURCE, pinCameraOutputOrientation } from '../camera/screenMode';
 import { ZOOM_PRESETS } from '../camera/zoom';
 import CommentModal from '../components/CommentModal';
 import TextOverlay from '../components/camera/TextOverlay';
@@ -133,10 +119,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     targetResolution: formatPlan.targetResolution,
     enableAudio: true,
   });
-  const cameraOutputs = useMemo(
-    () => pinCameraOutputOrientation([videoOutput]),
-    [videoOutput],
-  );
+  const cameraOutputs = useMemo(() => pinCameraOutputOrientation([videoOutput]), [videoOutput]);
 
   const captureAccess = permissions === null ? null : resolveCaptureAccess(permissions);
   const permissionsGranted = captureAccess === 'granted';
@@ -337,7 +320,11 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
-        <MessageCard variant="capture" title="準備中" body="カメラとマイクの権限を確認しています。" />
+        <MessageCard
+          variant="capture"
+          title="準備中"
+          body="カメラとマイクの権限を確認しています。"
+        />
       </View>
     );
   }
@@ -359,7 +346,8 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
-        <MessageCard variant="capture"
+        <MessageCard
+          variant="capture"
           title={CAPTURE_UNAVAILABLE_TITLE}
           body={CAPTURE_UNAVAILABLE_BODY}
         />
@@ -372,7 +360,8 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
-        <MessageCard variant="capture"
+        <MessageCard
+          variant="capture"
           title={CAPTURE_PERMISSION_TITLE}
           body={CAPTURE_PERMISSION_CAMERA_BODY}
         >
@@ -387,7 +376,8 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       <View style={styles.container}>
         <StatusBar barStyle="dark-content" />
         <HeaderBar title="撮影" onBack={() => navigation.goBack()} />
-        <MessageCard variant="capture"
+        <MessageCard
+          variant="capture"
           title={deviceWaitExpired ? 'カメラが見つかりません' : '準備中'}
           body={
             deviceWaitExpired
@@ -521,8 +511,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
         </SquareButton>
         {ZOOM_PRESETS.map((preset) => {
           const active = Math.abs(zoom - preset) < 0.01;
-          const disabled =
-            !canZoom || preset < zoomBounds.min || preset > zoomBounds.max;
+          const disabled = !canZoom || preset < zoomBounds.min || preset > zoomBounds.max;
 
           return (
             <SquareButton
@@ -563,10 +552,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
             accessibilityLabel="録画を停止"
             accessibilityRole="button"
             onPress={handleStopRecording}
-            style={({ pressed }) => [
-              styles.stopButton,
-              pressed && styles.captureButtonPressed,
-            ]}
+            style={({ pressed }) => [styles.stopButton, pressed && styles.captureButtonPressed]}
           >
             <View style={styles.stopGlyph} />
           </Pressable>

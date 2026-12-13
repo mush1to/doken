@@ -2,10 +2,7 @@ import type { TextOverlaySettings } from '../../types/settings';
 
 import { StyleSheet, Text, View } from 'react-native';
 import TextOverlay from '../camera/TextOverlay';
-import {
-  TEXT_OVERLAY_BASE_HEIGHT,
-  TEXT_OVERLAY_BASE_WIDTH,
-} from '../../camera/textOverlayLayout';
+import { TEXT_OVERLAY_BASE_HEIGHT, TEXT_OVERLAY_BASE_WIDTH } from '../../camera/textOverlayLayout';
 import { neo } from '../../theme/colors';
 import { FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
 

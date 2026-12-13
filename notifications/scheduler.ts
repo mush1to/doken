@@ -8,9 +8,7 @@ type IntervalHandle = ReturnType<typeof setInterval>;
 export type NotificationScheduleControllerDeps = {
   now: () => Date;
   sync: (now: Date) => unknown;
-  subscribeAppState: (
-    listener: (state: AppStateStatus) => void,
-  ) => { remove: () => void };
+  subscribeAppState: (listener: (state: AppStateStatus) => void) => { remove: () => void };
   setInterval: (callback: () => void, ms: number) => IntervalHandle;
   clearInterval: (handle: IntervalHandle) => void;
   intervalMs?: number;
@@ -101,10 +99,7 @@ export function createNotificationScheduleController(
         lastDate = deps.now();
         sync();
       });
-      handle = deps.setInterval(
-        checkDateChange,
-        deps.intervalMs ?? DATE_CHANGE_CHECK_INTERVAL_MS,
-      );
+      handle = deps.setInterval(checkDateChange, deps.intervalMs ?? DATE_CHANGE_CHECK_INTERVAL_MS);
     },
     stop() {
       subscription?.remove();

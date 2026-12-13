@@ -1,8 +1,4 @@
-import type {
-  DokenFileErrorReason,
-  ExportDokenResult,
-  ImportDokenResult,
-} from '../db/dokenFile';
+import type { DokenFileErrorReason, ExportDokenResult, ImportDokenResult } from '../db/dokenFile';
 import type { SaveFileResult } from '../modules/doken-save/src';
 
 import { errorCodes, isErrorWithCode } from '@react-native-documents/picker';
@@ -97,9 +93,7 @@ export function describeDokenExportResult(result: ExportDokenResult): string {
 
 export function describeDokenImportResult(result: ImportDokenResult): string {
   const skipped =
-    result.skippedRecordings > 0
-      ? `既存の${result.skippedRecordings}本はスキップしました。`
-      : '';
+    result.skippedRecordings > 0 ? `既存の${result.skippedRecordings}本はスキップしました。` : '';
 
   if (result.importedRecordings === 0) {
     return `追加する動画はありませんでした。${skipped}`;

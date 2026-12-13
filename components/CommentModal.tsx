@@ -54,11 +54,7 @@ export default function CommentModal({ visible, initialComment, onSubmit, onCanc
             onSubmitEditing={handleSubmit}
           />
           <View style={styles.buttonRow}>
-            <SecondaryButton
-              label="キャンセル"
-              onPress={handleCancel}
-              style={styles.button}
-            />
+            <SecondaryButton label="キャンセル" onPress={handleCancel} style={styles.button} />
             <PrimaryButton label="確定" onPress={handleSubmit} style={styles.button} />
           </View>
         </View>

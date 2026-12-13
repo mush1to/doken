@@ -63,9 +63,7 @@ function renderBody(view: ExportModalView): ReactNode {
       <>
         <Text style={styles.body}>{view.detail}</Text>
         {view.saveNote === null ? null : (
-          <Text
-            style={[styles.saveNote, view.saveTone === 'error' ? styles.saveNoteError : null]}
-          >
+          <Text style={[styles.saveNote, view.saveTone === 'error' ? styles.saveNoteError : null]}>
             {view.saveNote}
           </Text>
         )}
