@@ -28,61 +28,93 @@ const NOTICE_FILE_PATTERN = /^notice([-._].*)?$/i;
 const EMBEDDED_LICENSE_PATTERN = /(^|\/)(licen[cs]e|copying|notice)(\.[a-z]+)?$/i;
 const APACHE_TEXT_HEAD = /^\s*Apache License\s+Version 2\.0, January 2004/;
 
-const LICENSE_SIGNATURES = [
-  { type: /apache/i, signature: 'Apache License' },
-  { type: /^mit\b|\bmit license\b/i, signature: 'Permission is hereby granted' },
-  { type: /bsd/i, signature: 'Redistribution and use in source and binary forms' },
-  { type: /^isc\b/i, signature: 'Permission to use, copy, modify, and/or distribute' },
-  { type: /boost|bsl/i, signature: 'Boost Software License' },
-];
-
-const LICENSE_CLASSIFIERS = [
-  { id: 'BSL-1.0', signature: 'Boost Software License' },
-  { id: 'Apache-2.0', signature: 'Apache License' },
-  { id: 'MIT', signature: 'Permission is hereby granted, free of charge' },
-  { id: 'ISC', signature: 'Permission to use, copy, modify, and/or distribute' },
-  { id: 'BSD', signature: 'Redistribution and use in source and binary forms' },
+const LICENSE_TYPES = [
+  {
+    id: 'BSL-1.0',
+    declared: /boost|bsl/i,
+    signature: 'Boost Software License',
+  },
+  {
+    id: 'Apache-2.0',
+    declared: /apache/i,
+    signature: 'Apache License',
+  },
+  {
+    id: 'MIT',
+    declared: /^mit\b|\bmit license\b/i,
+    signature: 'Permission is hereby granted',
+    classifier: 'Permission is hereby granted, free of charge',
+  },
+  {
+    id: 'ISC',
+    declared: /^isc\b/i,
+    signature: 'Permission to use, copy, modify, and/or distribute',
+  },
+  {
+    id: 'BSD',
+    declared: /bsd/i,
+    signature: 'Redistribution and use in source and binary forms',
+  },
 ];
 const BSD_THIRD_CLAUSE = /neither the names? of|nor the names of/i;
 const BSD_CLAUSE_WINDOW = 1600;
 
-const MAVEN_ARTIFACTS_BUILT_FROM_NPM = {
-  'com.facebook.react:react-android': 'react-native',
+const MAVEN_TEXT_READERS = {
+  npm: ({ npmEntries, key, version }) =>
+    npmEntries.find((entry) => entry.name === key && entry.version === version)?.text ?? null,
+};
+
+const MAVEN_TEXT_SOURCES = {
+  'com.facebook.react:react-android': { read: 'npm', key: 'react-native' },
 };
 
 const REACT_NATIVE_HELPERS = path.join(REACT_NATIVE_DIR, 'scripts', 'cocoapods', 'helpers.rb');
 const THIRD_PARTY_PODSPECS = path.join(REACT_NATIVE_DIR, 'third-party-podspecs');
+const HERMES_ENGINE_DIR = path.join(REACT_NATIVE_DIR, 'sdks', 'hermes-engine');
+
+const POD_READERS = {
+  podspec: (pod) => {
+    const podspec = readPodspec(
+      pod.podspec === undefined ? null : path.join(THIRD_PARTY_PODSPECS, pod.podspec),
+    );
+    const helper =
+      pod.helper === undefined ? { version: null, git: null } : readHelperConfig(pod.helper);
+
+    return {
+      version: podspec.version ?? helper.version,
+      license: podspec.license,
+      repository: normalizeRepositoryUrl(helper.git) ?? normalizeRepositoryUrl(podspec.homepage),
+    };
+  },
+  dependency: (pod) => ({
+    version: readRubyValue(
+      readText(path.join(ROOT, pod.owner)),
+      new RegExp('dependency\\s+[\'"]' + pod.name + '[\'"]\\s*,\\s*[\'"]([^\'"]+)[\'"]'),
+    ),
+    license: null,
+    repository: null,
+  }),
+  hermes: () => readHermesPod(),
+};
 
 const IOS_PODS = [
-  { name: 'boost', podspec: path.join(THIRD_PARTY_PODSPECS, 'boost.podspec'), helperKey: 'boost' },
+  { name: 'boost', read: 'podspec', podspec: 'boost.podspec', helper: 'boost' },
   {
     name: 'DoubleConversion',
-    podspec: path.join(THIRD_PARTY_PODSPECS, 'DoubleConversion.podspec'),
-    helperKey: 'double_conversion',
+    read: 'podspec',
+    podspec: 'DoubleConversion.podspec',
+    helper: 'double_conversion',
   },
-  {
-    name: 'fast_float',
-    podspec: path.join(THIRD_PARTY_PODSPECS, 'fast_float.podspec'),
-    helperKey: 'fast_float',
-  },
-  { name: 'fmt', podspec: path.join(THIRD_PARTY_PODSPECS, 'fmt.podspec'), helperKey: 'fmt' },
-  { name: 'glog', podspec: path.join(THIRD_PARTY_PODSPECS, 'glog.podspec'), helperKey: 'glog' },
-  {
-    name: 'RCT-Folly',
-    podspec: path.join(THIRD_PARTY_PODSPECS, 'RCT-Folly.podspec'),
-    helperKey: 'folly',
-  },
-  { name: 'SocketRocket', podspec: null, helperKey: 'socket_rocket' },
-  {
-    name: 'hermes-engine',
-    podspec: path.join(REACT_NATIVE_DIR, 'sdks', 'hermes-engine', 'hermes-engine.podspec'),
-    helperKey: null,
-  },
+  { name: 'fast_float', read: 'podspec', podspec: 'fast_float.podspec', helper: 'fast_float' },
+  { name: 'fmt', read: 'podspec', podspec: 'fmt.podspec', helper: 'fmt' },
+  { name: 'glog', read: 'podspec', podspec: 'glog.podspec', helper: 'glog' },
+  { name: 'RCT-Folly', read: 'podspec', podspec: 'RCT-Folly.podspec', helper: 'folly' },
+  { name: 'SocketRocket', read: 'podspec', helper: 'socket_rocket' },
+  { name: 'hermes-engine', read: 'hermes' },
   {
     name: 'MMKVCore',
-    podspec: null,
-    helperKey: null,
-    dependencyOf: path.join(NODE_MODULES, 'react-native-mmkv', 'NitroMmkv.podspec'),
+    read: 'dependency',
+    owner: 'node_modules/react-native-mmkv/NitroMmkv.podspec',
   },
 ];
 
@@ -151,7 +183,7 @@ function findRequiredSignatures(licenseType) {
     return [];
   }
 
-  return LICENSE_SIGNATURES.filter((entry) => entry.type.test(licenseType)).map(
+  return LICENSE_TYPES.filter((entry) => entry.declared.test(licenseType)).map(
     (entry) => entry.signature,
   );
 }
@@ -207,7 +239,7 @@ function readSharedApacheText() {
 function isPlainApacheText(text) {
   return (
     APACHE_TEXT_HEAD.test(text) &&
-    LICENSE_SIGNATURES.filter((entry) => entry.signature !== 'Apache License').every(
+    LICENSE_TYPES.filter((entry) => entry.id !== 'Apache-2.0').every(
       (entry) => !text.includes(entry.signature),
     )
   );
@@ -242,9 +274,9 @@ function classifyLicenseText(text) {
     return stated;
   }
 
-  const found = LICENSE_CLASSIFIERS.map((entry) => ({
+  const found = LICENSE_TYPES.map((entry) => ({
     ...entry,
-    index: text.indexOf(entry.signature),
+    index: text.indexOf(entry.classifier ?? entry.signature),
   }))
     .filter((entry) => entry.index >= 0)
     .toSorted((left, right) => left.index - right.index)[0];
@@ -801,6 +833,20 @@ function shipsBinary(files, packaging) {
   );
 }
 
+function readMavenOwnText(item, npmEntries) {
+  const fallback = MAVEN_TEXT_SOURCES[item.group + ':' + item.artifact];
+
+  if (fallback === undefined || item.embeddedText !== null) {
+    return item.embeddedText;
+  }
+
+  return MAVEN_TEXT_READERS[fallback.read]({
+    npmEntries,
+    key: fallback.key,
+    version: item.version,
+  });
+}
+
 function collectMavenEntries(npmEntries) {
   const coordinates = parseGradleCoordinates(runGradleDependencies());
   const artifacts = coordinates.map((coordinate) => {
@@ -830,12 +876,7 @@ function collectMavenEntries(npmEntries) {
       const name = item.group + ':' + item.artifact;
       const licenseIds = (firstFromChain(item.chain, readPomLicenses) ?? []).map(toSpdxId);
       const holders = firstFromChain(item.chain, readPomHolders) ?? [];
-      const builtFrom = MAVEN_ARTIFACTS_BUILT_FROM_NPM[name];
-      const npmSource =
-        builtFrom === undefined
-          ? undefined
-          : npmEntries.find((entry) => entry.name === builtFrom && entry.version === item.version);
-      const ownText = item.embeddedText ?? npmSource?.text ?? null;
+      const ownText = readMavenOwnText(item, npmEntries);
 
       return {
         source: 'gradle',
@@ -889,16 +930,15 @@ function readPodspec(podspecPath) {
   };
 }
 
-function readHermesPod(pod) {
-  const properties = readText(path.join(path.dirname(pod.podspec), 'version.properties'));
-  const utils = readText(path.join(path.dirname(pod.podspec), 'hermes-utils.rb'));
+function readHermesPod() {
+  const properties = readText(path.join(HERMES_ENGINE_DIR, 'version.properties'));
+  const utils = readText(path.join(HERMES_ENGINE_DIR, 'hermes-utils.rb'));
+  const podspec = readText(path.join(HERMES_ENGINE_DIR, 'hermes-engine.podspec'));
   const manifest = readJson(path.join(REACT_NATIVE_DIR, 'package.json'));
 
   return {
     version: readRubyValue(properties, /HERMES_VERSION_NAME=(\S+)/),
-    license: /spec\.license\s*=\s*package\['license'\]/.test(readText(pod.podspec))
-      ? manifest.license
-      : null,
+    license: /spec\.license\s*=\s*package\['license'\]/.test(podspec) ? manifest.license : null,
     repository: normalizeRepositoryUrl(
       readRubyValue(utils, /HERMES_GITHUB_URL\s*=\s*["']([^"']+)["']/),
     ),
@@ -907,44 +947,34 @@ function readHermesPod(pod) {
 
 function collectPodEntries() {
   return IOS_PODS.map((pod) => {
-    if (pod.name === 'hermes-engine') {
-      const hermes = readHermesPod(pod);
-
-      return { name: pod.name, ...hermes };
-    }
-
-    if (pod.dependencyOf !== undefined) {
-      const owner = readText(pod.dependencyOf);
-      const version = readRubyValue(
-        owner,
-        new RegExp('dependency\\s+[\'"]' + pod.name + '[\'"]\\s*,\\s*[\'"]([^\'"]+)[\'"]'),
-      );
-
-      return { name: pod.name, version, license: null, repository: null };
-    }
-
-    const helper =
-      pod.helperKey === null ? { version: null, git: null } : readHelperConfig(pod.helperKey);
-    const podspec = readPodspec(pod.podspec);
+    const source = POD_READERS[pod.read](pod);
+    const licenseIds = source.license === null ? [] : [toSpdxId(source.license)];
 
     return {
+      source: 'pod',
       name: pod.name,
-      version: podspec.version ?? helper.version,
-      license: podspec.license,
-      repository: normalizeRepositoryUrl(helper.git) ?? normalizeRepositoryUrl(podspec.homepage),
+      version: source.version,
+      license: licenseIds.length === 0 ? null : licenseIds[0],
+      licenseIds,
+      holders: [],
+      repository: source.repository,
+      text: null,
+      declaredLicenseUrls: [],
+      problems: [],
     };
-  }).map((pod) => ({
-    source: 'pod',
-    name: pod.name,
-    version: pod.version,
-    license: pod.license === null ? null : toSpdxId(pod.license),
-    licenseIds: pod.license === null ? [] : [toSpdxId(pod.license)],
-    holders: [],
-    repository: pod.repository,
-    text: null,
-    declaredLicenseUrls: [],
-    problems: [],
-  }));
+  });
+}
+
+function findUncollectedSources(sources, entries) {
+  const collected = entries.map((entry) => entry.source + ':' + entry.name);
+
+  return Object.keys(sources)
+    .filter((key) => key.startsWith('pod:'))
+    .filter((key) =>
+      key.endsWith('*')
+        ? !collected.some((candidate) => candidate.startsWith(key.slice(0, -1)))
+        : !collected.includes(key),
+    );
 }
 
 function describeProblems(entry) {
@@ -1025,6 +1055,7 @@ async function main() {
   const npmEntries = collectNpmEntries();
   const collected = [...npmEntries, ...collectMavenEntries(npmEntries), ...collectPodEntries()];
   const sources = readJson(UPSTREAM_SOURCES_PATH);
+  const uncollected = findUncollectedSources(sources, collected);
   const cache = new Map();
   const entries = await Promise.all(collected.map((entry) => finalizeEntry(entry, sources, cache)));
   const failures = entries
@@ -1046,6 +1077,10 @@ async function main() {
     process.stderr.write('error ' + formatEntryLog(item.entry, item.problems) + '\n');
   }
 
+  for (const key of uncollected) {
+    process.stderr.write('error ' + key + ': source is not collected by any entry\n');
+  }
+
   process.stderr.write(
     'fetched from upstream: ' +
       fetchedCount +
@@ -1056,8 +1091,16 @@ async function main() {
       '\n',
   );
 
-  if (failures.length > 0 && !ALLOW_MISSING) {
-    process.stderr.write(failures.length + ' packages are incomplete. Nothing was written.\n');
+  if (failures.length > 0) {
+    process.stderr.write(failures.length + ' packages are incomplete.\n');
+  }
+
+  if (uncollected.length > 0) {
+    process.stderr.write(uncollected.length + ' pod sources are not collected.\n');
+  }
+
+  if ((failures.length > 0 || uncollected.length > 0) && !ALLOW_MISSING) {
+    process.stderr.write('Nothing was written.\n');
     process.exit(1);
   }
 
