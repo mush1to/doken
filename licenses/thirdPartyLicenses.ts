@@ -1,4 +1,4 @@
-import data from './thirdPartyLicenses.json';
+import data from './thirdPartyLicensesData.json';
 
 export type ThirdPartyLicense = {
   id: string;

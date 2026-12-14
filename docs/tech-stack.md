@@ -69,7 +69,7 @@
 
 ## ライセンス表示
 
-設定画面のライセンス画面は `licenses/thirdPartyLicenses.json` を表示する。生成は `node scripts/generate-licenses.mjs`。CI とビルドは生成済みの JSON を使い、ネットワークを使わない。
+設定画面のライセンス画面は `licenses/thirdPartyLicensesData.json` を表示する。生成は `node scripts/generate-licenses.mjs`。CI とビルドは生成済みの JSON を使い、ネットワークを使わない。
 
 - 対象: release の JS バンドル（Android・iOS）に入る npm パッケージ、`package.json` の dependencies、`:app` の `releaseRuntimeClasspath` の Maven 成果物、React Native が取り込む iOS の外部 Pod
 - 全文の出どころ: npm パッケージ同梱の LICENSE・NOTICE、同じリポジトリの別パッケージの LICENSE、Gradle キャッシュの AAR・JAR 内 `META-INF` の LICENSE。手元に無いものは `licenses/upstreamLicenses.json` に書いた上流リポジトリの版固定の LICENSE を生成時に取得する
