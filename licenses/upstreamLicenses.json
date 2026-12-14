@@ -1,0 +1,102 @@
+{
+  "gradle:com.facebook.fresco:*": {
+    "repository": "https://github.com/facebook/fresco",
+    "ref": "v{version}",
+    "files": ["LICENSE"]
+  },
+  "gradle:com.facebook.hermes:hermes-android": {
+    "repository": "https://github.com/facebook/hermes",
+    "ref": "hermes-v{version}",
+    "files": ["LICENSE"]
+  },
+  "gradle:com.facebook.infer.annotation:infer-annotation": {
+    "repository": "https://github.com/facebook/infer",
+    "ref": "d4e64d42092eb460782400d1a4af4c203f9c8258",
+    "files": ["LICENSE"]
+  },
+  "gradle:com.facebook.yoga:proguard-annotations": {
+    "repository": "https://github.com/facebook/yoga",
+    "ref": "v{version}",
+    "files": ["LICENSE"]
+  },
+  "gradle:com.parse.bolts:bolts-tasks": {
+    "repository": "https://github.com/BoltsFramework/Bolts-Android",
+    "ref": "{version}",
+    "files": ["LICENSE"]
+  },
+  "gradle:io.github.zhongwuzw:*": {
+    "repository": "https://github.com/zhongwuzw/MMKV",
+    "ref": "9b62e4ea9dbf2dee0a7148b96e84722409dc2400",
+    "files": ["LICENSE.TXT"]
+  },
+  "npm:metro-runtime": {
+    "repository": "https://github.com/facebook/metro",
+    "ref": "v{version}",
+    "files": ["LICENSE"]
+  },
+  "npm:react-native-mmkv": {
+    "repository": "https://github.com/mrousavy/react-native-mmkv",
+    "ref": "v{version}",
+    "files": ["LICENSE"]
+  },
+  "npm:react-native-nitro-image": {
+    "repository": "https://github.com/mrousavy/react-native-nitro-image",
+    "ref": "v{version}",
+    "files": ["LICENSE"]
+  },
+  "npm:react-native-nitro-sqlite": {
+    "repository": "https://github.com/margelo/react-native-nitro-sqlite",
+    "ref": "v{version}",
+    "files": ["LICENSE"]
+  },
+  "npm:react-native-vision-camera": {
+    "repository": "https://github.com/margelo/react-native-vision-camera",
+    "ref": "v{version}",
+    "files": ["LICENSE"]
+  },
+  "pod:boost": {
+    "repository": "https://github.com/boostorg/boost",
+    "ref": "boost-{version}",
+    "files": ["LICENSE_1_0.txt"]
+  },
+  "pod:DoubleConversion": {
+    "repository": "https://github.com/google/double-conversion",
+    "ref": "v{version}",
+    "files": ["LICENSE"]
+  },
+  "pod:fast_float": {
+    "repository": "https://github.com/fastfloat/fast_float",
+    "ref": "v{version}",
+    "files": ["LICENSE-MIT"]
+  },
+  "pod:fmt": {
+    "repository": "https://github.com/fmtlib/fmt",
+    "ref": "{version}",
+    "files": ["LICENSE"]
+  },
+  "pod:glog": {
+    "repository": "https://github.com/google/glog",
+    "ref": "v{version}",
+    "files": ["COPYING"]
+  },
+  "pod:hermes-engine": {
+    "repository": "https://github.com/facebook/hermes",
+    "ref": "hermes-v{version}",
+    "files": ["LICENSE"]
+  },
+  "pod:MMKVCore": {
+    "repository": "https://github.com/Tencent/MMKV",
+    "ref": "v{version}",
+    "files": ["LICENSE.TXT"]
+  },
+  "pod:RCT-Folly": {
+    "repository": "https://github.com/facebook/folly",
+    "ref": "v{version}",
+    "files": ["LICENSE"]
+  },
+  "pod:SocketRocket": {
+    "repository": "https://github.com/facebookincubator/SocketRocket",
+    "ref": "{version}",
+    "files": ["LICENSE"]
+  }
+}

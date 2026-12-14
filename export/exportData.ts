@@ -37,6 +37,7 @@ function toSelectionClip(recording: Recording): SelectionClip {
     dayId: recording.dayId,
     startedAt: recording.startedAt,
     durationMs: recording.durationMs,
+    isMuted: recording.isMuted,
     format: null,
   };
 }

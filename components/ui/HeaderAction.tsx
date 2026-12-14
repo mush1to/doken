@@ -6,6 +6,7 @@ import { neo } from '../../theme/colors';
 interface Props {
   icon: LucideIcon;
   tint: string;
+  shape?: 'square' | 'circle';
   accessibilityLabel: string;
   onPress: () => void;
   disabled?: boolean;
@@ -14,6 +15,7 @@ interface Props {
 export default function HeaderAction({
   icon: Icon,
   tint,
+  shape = 'square',
   accessibilityLabel,
   onPress,
   disabled = false,
@@ -27,6 +29,7 @@ export default function HeaderAction({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        shape === 'circle' && styles.circle,
         { backgroundColor: tint },
         disabled && styles.disabled,
         pressed && styles.pressed,
@@ -46,6 +49,9 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: neo.ink,
     borderRadius: 4,
+  },
+  circle: {
+    borderRadius: 23,
   },
   disabled: {
     opacity: 0.6,

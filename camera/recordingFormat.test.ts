@@ -2,13 +2,17 @@ import { describe, expect, it } from '@jest/globals';
 import { createRecordingFormatPlan, formatRecordingTimer } from './recordingFormat';
 
 describe('録画タイマーの表示', () => {
-  it('上限ありは5.0秒で頭打ちにして上限を併記し、無制限は上限を書かず、負の経過は0.0秒にする', () => {
+  it('上限ありは5.0秒で頭打ちにして上限を併記し、負の経過は0.0秒にする', () => {
     expect(formatRecordingTimer(0)).toBe('0.0s / 5.0s');
     expect(formatRecordingTimer(1234)).toBe('1.2s / 5.0s');
     expect(formatRecordingTimer(9000)).toBe('5.0s / 5.0s');
-    expect(formatRecordingTimer(9000, true)).toBe('9.0s');
     expect(formatRecordingTimer(-10)).toBe('0.0s / 5.0s');
-    expect(formatRecordingTimer(-10, true)).toBe('0.0s');
+  });
+
+  it('無制限は頭打ちにせず上限の代わりに ∞ を併記する', () => {
+    expect(formatRecordingTimer(0, true)).toBe('0.0s / ∞');
+    expect(formatRecordingTimer(9000, true)).toBe('9.0s / ∞');
+    expect(formatRecordingTimer(-10, true)).toBe('0.0s / ∞');
   });
 });
 

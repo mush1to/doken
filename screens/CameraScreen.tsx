@@ -496,7 +496,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
         <SquareButton
           accessibilityLabel="コメントを入力"
           onPress={handleOpenComment}
-          disabled={!canRecord}
+          disabled={!canRecord || isRecording}
         >
           <MessageSquare size={24} color={neo.ink} />
         </SquareButton>
@@ -519,7 +519,9 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
               disabled={disabled}
               active={active}
             >
-              <Text style={styles.controlText}>{preset}x</Text>
+              <Text style={styles.controlText}>
+                <Text style={preset === 1 ? styles.tabularOneTightened : undefined}>{preset}</Text>x
+              </Text>
             </SquareButton>
           );
         })}
@@ -651,6 +653,9 @@ const styles = StyleSheet.create({
     color: neo.ink,
     fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
+  tabularOneTightened: {
+    letterSpacing: -3,
+  },
   errorArea: {
     position: 'absolute',
     left: 0,
@@ -675,11 +680,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   timerChip: {
+    height: SQUARE_BUTTON_SIZE,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 14,
-    paddingVertical: 8,
     backgroundColor: neo.surface,
     borderWidth: 3,
     borderColor: neo.ink,

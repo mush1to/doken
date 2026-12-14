@@ -17,6 +17,8 @@ export type RootStackParamList = {
   DayDetail: { dayId: string };
   Export: { dayId: string };
   Settings: undefined;
+  Licenses: undefined;
+  LicenseText: { id: string };
 };
 
 export type ScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<

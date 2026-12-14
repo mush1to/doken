@@ -85,6 +85,7 @@ const ClipCard = ({
           accessibilityLabel={clip.isMuted ? 'ミュート解除' : 'ミュート'}
           onPress={onToggleMute}
           size={24}
+          color={clip.isMuted ? neo.coral : neo.ink}
           style={[styles.actionButton, styles.framedAction]}
         />
         <IconButton
@@ -259,7 +260,7 @@ export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayD
         right={
           <HeaderAction
             icon={Download}
-            tint={neo.sun}
+            tint={neo.mint}
             accessibilityLabel="書き出しを開く"
             disabled={exportDisabled}
             onPress={() => navigation.navigate('Export', { dayId })}

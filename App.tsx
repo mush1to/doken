@@ -8,6 +8,8 @@ import CameraScreen from './screens/CameraScreen';
 import DayDetailScreen from './screens/DayDetailScreen';
 import ExportScreen from './screens/ExportScreen';
 import HomeScreen from './screens/HomeScreen';
+import LicensesScreen from './screens/LicensesScreen';
+import LicenseTextScreen from './screens/LicenseTextScreen';
 import PreviewScreen from './screens/PreviewScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import { useExportStartup } from './export/useExportStartup';
@@ -49,6 +51,8 @@ export default function App() {
           <Stack.Screen name="DayDetail" component={DayDetailScreen} />
           <Stack.Screen name="Export" component={ExportScreen} />
           <Stack.Screen name="Settings" component={SettingsScreen} />
+          <Stack.Screen name="Licenses" component={LicensesScreen} />
+          <Stack.Screen name="LicenseText" component={LicenseTextScreen} />
         </Stack.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>

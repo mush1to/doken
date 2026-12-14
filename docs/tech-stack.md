@@ -67,14 +67,26 @@
 
 フォーマッタは `oxfmt` 0.82.0（MIT）を使う。bare 構成のため直接の devDependency として追加し、`.oxfmtrc.json` と `format` スクリプトを用意して、CI の lint に書式チェックを含める。インストールは実装開始時に行う。
 
+## ライセンス表示
+
+設定画面のライセンス画面は `licenses/thirdPartyLicenses.json` を表示する。生成は `node scripts/generate-licenses.mjs`。CI とビルドは生成済みの JSON を使い、ネットワークを使わない。
+
+- 対象: release の JS バンドル（Android・iOS）に入る npm パッケージ、`package.json` の dependencies、`:app` の `releaseRuntimeClasspath` の Maven 成果物、React Native が取り込む iOS の外部 Pod
+- 全文の出どころ: npm パッケージ同梱の LICENSE・NOTICE、同じリポジトリの別パッケージの LICENSE、Gradle キャッシュの AAR・JAR 内 `META-INF` の LICENSE。手元に無いものは `licenses/upstreamLicenses.json` に書いた上流リポジトリの版固定の LICENSE を生成時に取得する
+- Apache-2.0 は `licenses/spdx/Apache-2.0.txt` の 1 本を共有する
+- Pod の種別は取得した原文から判定し、podspec の宣言と食い違えば原文を優先する
+- 全文を取得できないものはライセンス種別と出典 URL（POM の license URL）で代替し、生成時に一覧を出す
+- 著作権者は全文の Copyright 行、なければ `package.json` の `author`・`contributors` か POM の `organization`・`developers`
+- 種別が無い、または全文も出典 URL も無い項目があると一覧を出して失敗し、JSON を書かない。`--allow-missing` はそのまま書き出す
+
 ## デザイン
 
 | 項目 | 採用 | 備考 |
 | --- | --- | --- |
 | 基調 | Neobrutalism | |
-| 色 | `neo` 10色（canvas / surface / surfaceMuted / ink / inkMuted / sun / coral / mint / lilac / lime） | `inkMuted` は本文に使わない。コントラスト不足の組み合わせがあるため装飾と補助に限定する |
-| 影・枠 | React Native の `boxShadow` によるゼロブラー影、2–3px の `#121212` 枠 | 影はカード・モーダル・映像枠のみ、押下は不透明度 0.6。例外は当日カードの録画あり＋現在時のタイル（coral 枠） |
-| 当日カードのタイル | 録画あり: `lime`（`#C9E265`）＋ ink 2px 枠。録画あり＋現在時: `lime` ＋ coral 3px 枠。録画なし＋現在時: coral ＋ ink 3px 枠 | 現在時は録画ありの塗りを上書きせず、枠で示す |
+| 色 | `neo` 11色（canvas / surface / surfaceMuted / ink / inkMuted / sun / coral / mint / sage / lilac / lime） | `inkMuted` は本文に使わない。コントラスト不足の組み合わせがあるため装飾と補助に限定する |
+| 影・枠 | React Native の `boxShadow` によるゼロブラー影、2–3px の `#121212` 枠 | 影はカード・モーダル・映像枠のみ、押下は不透明度 0.6 |
+| 当日カードのタイル | 録画あり: `lime`（`#C9E265`）＋ ink 2px 枠。録画あり＋現在時: `lime` ＋ ink 3px 枠。録画なし＋現在時: coral ＋ ink 3px 枠 | 現在時は録画ありの塗りを上書きせず、枠で示す |
 | フォント | 同梱フォント | `fontWeight` を使わずフォントファイルで太さを出す |
 | アイコン | Lucide（`lucide-react-native` 1.88.0、ISC、`react-native-svg` 経由） | ISC の著作権表示と許諾文を `THIRD_PARTY_NOTICES.md` に掲載する |
 

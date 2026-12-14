@@ -6,8 +6,21 @@ import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { neo } from '../../theme/colors';
 import HeaderAction from './HeaderAction';
-import IconButton from './IconButton';
 import { FORM_UDP_GOTHIC_BOLD } from '../../theme/fonts';
+
+export const HEADER_BACK_TINT = neo.sage;
+
+function BackButton({ onPress }: { onPress: () => void }) {
+  return (
+    <HeaderAction
+      icon={ChevronLeft}
+      tint={HEADER_BACK_TINT}
+      shape="circle"
+      accessibilityLabel="戻る"
+      onPress={onPress}
+    />
+  );
+}
 
 interface Props {
   title: string;
@@ -30,14 +43,7 @@ export default function HeaderBar({
     return (
       <View style={[styles.page, { paddingTop: 20 + insets.top }]}>
         <View style={styles.pageRow}>
-          {onBack ? (
-            <HeaderAction
-              icon={ChevronLeft}
-              tint={neo.surface}
-              accessibilityLabel="戻る"
-              onPress={onBack}
-            />
-          ) : null}
+          {onBack ? <BackButton onPress={onBack} /> : null}
           <Text numberOfLines={1} style={[styles.title, titleStyle]}>
             {title}
           </Text>
@@ -56,11 +62,7 @@ export default function HeaderBar({
   return (
     <View style={styles.container}>
       <View style={[styles.row, { paddingTop: 12 + insets.top }]}>
-        <View style={styles.side}>
-          {onBack ? (
-            <IconButton icon={ChevronLeft} accessibilityLabel="戻る" onPress={onBack} />
-          ) : null}
-        </View>
+        <View style={styles.side}>{onBack ? <BackButton onPress={onBack} /> : null}</View>
         <Text numberOfLines={1} style={[styles.title, titleStyle]}>
           {title}
         </Text>
@@ -82,7 +84,7 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
   },
   side: {
-    width: 40,
+    width: 46,
     alignItems: 'flex-start',
   },
   sideRight: {

@@ -8,7 +8,7 @@ function clip(
   durationMs = 1000,
   format: ClipFormat | null = null,
 ): SelectionClip {
-  return { id, dayId: 'day-1', startedAt, durationMs, format };
+  return { id, dayId: 'day-1', startedAt, durationMs, isMuted: false, format };
 }
 
 const FHD_30: ClipFormat = { width: 1080, height: 1920, fps: 30 };

@@ -8,6 +8,7 @@ import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts
 type Props = {
   icon: LucideIcon;
   label: string;
+  iconTint?: string;
   description: string;
   disabled?: boolean;
   onPress: () => void;
@@ -16,6 +17,7 @@ type Props = {
 export default function DataActionRow({
   icon: Icon,
   label,
+  iconTint = neo.lilac,
   description,
   disabled = false,
   onPress,
@@ -33,7 +35,7 @@ export default function DataActionRow({
         pressed && styles.rowPressed,
       ]}
     >
-      <View style={styles.iconBox}>
+      <View style={[styles.iconBox, { backgroundColor: iconTint }]}>
         <Icon size={20} color={neo.ink} />
       </View>
       <View style={styles.textBlock}>
@@ -63,7 +65,6 @@ const styles = StyleSheet.create({
     height: 34,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: neo.lilac,
     borderWidth: 2,
     borderColor: neo.ink,
     borderRadius: 3,

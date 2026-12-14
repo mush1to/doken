@@ -482,7 +482,7 @@ const styles = StyleSheet.create({
     borderWidth: 3,
   },
   hourTileRecordedCurrent: {
-    borderColor: neo.coral,
+    borderColor: neo.ink,
   },
   hourTileText: {
     fontSize: 13,

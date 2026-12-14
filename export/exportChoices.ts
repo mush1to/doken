@@ -37,32 +37,33 @@ function isOriginalUnavailable(mix: ClipMix, selectionCount: number): boolean {
   );
 }
 
+type ChoiceAvailability = {
+  allDisabled: boolean;
+  originalDisabled: boolean;
+};
+
 function buildChoiceOptions<T extends string>(
   options: readonly { key: T; label: string }[],
-  originalDisabled: boolean,
+  availability: ChoiceAvailability,
 ): ChoiceOption<T>[] {
   return options.map((option) => ({
     key: option.key,
     label: option.label,
-    disabled: option.key === 'original' && originalDisabled,
+    disabled:
+      availability.allDisabled || (option.key === 'original' && availability.originalDisabled),
   }));
-}
-
-function buildResolutionOptions(originalDisabled: boolean): ChoiceOption<ResolutionChoice>[] {
-  return buildChoiceOptions(RESOLUTION_OPTIONS, originalDisabled);
-}
-
-function buildFrameRateOptions(originalDisabled: boolean): ChoiceOption<FrameRateChoice>[] {
-  return buildChoiceOptions(FRAME_RATE_OPTIONS, originalDisabled);
 }
 
 export function describeSelectedChoices(selected: readonly SelectionClip[]): ExportChoiceState {
   const mix = describeClipMix(selected);
-  const originalDisabled = isOriginalUnavailable(mix, selected.length);
+  const availability: ChoiceAvailability = {
+    allDisabled: selected.length === 0,
+    originalDisabled: isOriginalUnavailable(mix, selected.length),
+  };
 
   return {
-    resolutionOptions: buildResolutionOptions(originalDisabled),
-    frameRateOptions: buildFrameRateOptions(originalDisabled),
+    resolutionOptions: buildChoiceOptions(RESOLUTION_OPTIONS, availability),
+    frameRateOptions: buildChoiceOptions(FRAME_RATE_OPTIONS, availability),
   };
 }
 

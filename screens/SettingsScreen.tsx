@@ -7,6 +7,7 @@ import { Alert, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-nati
 import { useFocusEffect, usePreventRemove } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Bell from 'lucide-react-native/icons/bell';
+import BookOpen from 'lucide-react-native/icons/book-open';
 import Database from 'lucide-react-native/icons/database';
 import Download from 'lucide-react-native/icons/download';
 import Save from 'lucide-react-native/icons/save';
@@ -15,6 +16,7 @@ import Upload from 'lucide-react-native/icons/upload';
 import ConfirmModal from '../components/ConfirmModal';
 import DataActionRow from '../components/settings/DataActionRow';
 import FontSelector from '../components/settings/FontSelector';
+import HeaderAction from '../components/ui/HeaderAction';
 import NumberStepper from '../components/settings/NumberStepper';
 import SettingsPreview from '../components/settings/SettingsPreview';
 import ToggleRow from '../components/settings/ToggleRow';
@@ -50,6 +52,7 @@ import {
 } from '../settings/settingsDraft';
 import { getAppSettings, setAppSettings } from '../storage/settings';
 import { neo } from '../theme/colors';
+import { SHADOW_CARD } from '../theme/shadows';
 import type { ScreenProps } from '../types/navigation';
 import { FORM_UDP_GOTHIC_BOLD } from '../theme/fonts';
 import { RETRY_LATER_NOTICE } from '../utils/notices';
@@ -275,7 +278,19 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" />
-      <HeaderBar variant="page" title="設定" onBack={() => navigation.goBack()} />
+      <HeaderBar
+        variant="page"
+        title="設定"
+        onBack={() => navigation.goBack()}
+        right={
+          <HeaderAction
+            icon={BookOpen}
+            tint={neo.lilac}
+            accessibilityLabel="ライセンス"
+            onPress={() => navigation.navigate('Licenses')}
+          />
+        }
+      />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}
         showsVerticalScrollIndicator={false}
@@ -289,9 +304,9 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
           <SettingsPreview settings={textOverlay} />
         </View>
 
-        <SectionCard icon={Type} title="時刻テキスト">
+        <SectionCard icon={Type} title="時刻">
           <FontSelector
-            accessibilityName="時刻テキスト"
+            accessibilityName="時刻"
             value={textOverlay.timeFont}
             onChange={handleChangeTimeFont}
           />
@@ -399,21 +414,22 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
           />
         </SectionCard>
 
-        <SectionCard icon={Database} title="データ">
+        <SectionCard icon={Database} title="バックアップ">
           <DataActionRow
-            icon={Upload}
-            label="書き出す"
-            description="すべての日付と動画を1つの .doken ファイルにまとめます。"
+            icon={Download}
+            label="インポート"
+            description=".doken ファイルを選択し、未登録の日付と動画データを取り込みます。"
             disabled={dataBusy}
-            onPress={handleExportDoken}
+            onPress={handleRequestImportDoken}
           />
           <Divider />
           <DataActionRow
-            icon={Download}
-            label="取り込む"
-            description=".doken ファイルを選び、未登録の日付と動画を追加します。"
+            icon={Upload}
+            label="エクスポート"
+            iconTint={neo.mint}
+            description="すべての日付と動画データを1つの .doken ファイルにします。"
             disabled={dataBusy}
-            onPress={handleRequestImportDoken}
+            onPress={handleExportDoken}
           />
           {dataStatus === null ? null : (
             <>
@@ -497,6 +513,7 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: neo.ink,
     borderRadius: 4,
+    boxShadow: SHADOW_CARD,
   },
   previewTitle: {
     fontSize: 18,

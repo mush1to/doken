@@ -56,6 +56,7 @@ export type SelectionClip = {
   dayId: string;
   startedAt: number;
   durationMs: number;
+  isMuted: boolean;
   format: ClipFormat | null;
 };
 

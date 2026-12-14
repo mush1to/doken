@@ -2,6 +2,7 @@ import type { SelectionClip } from '../../export/exportTypes';
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Check from 'lucide-react-native/icons/check';
+import VolumeX from 'lucide-react-native/icons/volume-x';
 import { formatClipClock, formatClipLength } from '../../dayDetail/dayDetailClips';
 import { neo } from '../../theme/colors';
 import { FORM_UDP_GOTHIC_BOLD } from '../../theme/fonts';
@@ -34,6 +35,9 @@ export default function ExportClipRow({ clip, index, total, selected, onToggle }
         <View style={styles.titleRow}>
           <Text style={styles.timeText}>{formatClipClock(clip.startedAt)}</Text>
           <Text style={styles.lengthText}>{formatClipLength(clip.durationMs)}</Text>
+          {clip.isMuted ? (
+            <VolumeX size={18} color={neo.coral} accessibilityLabel="ミュート" />
+          ) : null}
         </View>
       </View>
       <Text style={styles.orderText}>
