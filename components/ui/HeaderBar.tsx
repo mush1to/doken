@@ -15,7 +15,6 @@ function BackButton({ onPress }: { onPress: () => void }) {
     <HeaderAction
       icon={ChevronLeft}
       tint={HEADER_BACK_TINT}
-      shape="circle"
       accessibilityLabel="戻る"
       onPress={onPress}
     />
