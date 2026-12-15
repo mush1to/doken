@@ -9,7 +9,7 @@ import Trash2 from 'lucide-react-native/icons/trash-2';
 import Volume2 from 'lucide-react-native/icons/volume-2';
 import VolumeX from 'lucide-react-native/icons/volume-x';
 import CommentModal from '../components/CommentModal';
-import { commentIcon } from '../components/ui/commentIcon';
+import { commentIcon, hasComment } from '../components/ui/commentIcon';
 import ConfirmModal from '../components/ConfirmModal';
 import PreviewPlayer from '../components/dayDetail/PreviewPlayer';
 import HeaderAction from '../components/ui/HeaderAction';
@@ -58,7 +58,7 @@ const ClipCard = ({
           <Timer size={16} color={neo.ink} />
           <Text style={styles.timeText}>{time}</Text>
         </View>
-        {clip.comment.length > 0 ? (
+        {hasComment(clip.comment) ? (
           <Text numberOfLines={2} style={styles.commentText}>
             {clip.comment}
           </Text>

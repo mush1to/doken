@@ -3,6 +3,7 @@ import type { TextOverlaySettings } from '../../types/settings';
 import { StyleSheet, Text, View } from 'react-native';
 import { createTextOverlayMetrics } from '../../camera/textOverlayLayout';
 import { useMeasuredSize } from '../../hooks/useMeasuredSize';
+import { hasComment } from '../ui/commentIcon';
 import { OVERLAY_TEXT_COLOR, OVERLAY_TEXT_SHADOW_COLOR } from '../../theme/overlay';
 
 type Props = {
@@ -42,7 +43,7 @@ export default function TextOverlay({ time, comment, settings }: Props) {
           >
             {time}
           </Text>
-          {comment.length > 0 ? (
+          {hasComment(comment) ? (
             <Text
               allowFontScaling={false}
               style={[
