@@ -16,9 +16,7 @@ function collectRecordedHours(recordings: Recording[]): number[] {
   const hours = new Set<number>();
 
   for (const recording of recordings) {
-    if (recording.hour >= 0 && recording.hour < 24) {
-      hours.add(recording.hour);
-    }
+    hours.add(recording.hour);
   }
 
   const recordedHours: number[] = [];

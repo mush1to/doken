@@ -8,7 +8,7 @@ import {
 export type TextOverlayNumberField = 'timeFontSize' | 'commentFontSize' | 'textGap';
 export type QuietHourField = 'quietHoursStartHour' | 'quietHoursEndHour';
 
-export type TextOverlaySettingsInput = {
+type TextOverlaySettingsInput = {
   timeFont: string | undefined;
   timeFontSize: number | undefined;
   commentFont: string | undefined;
@@ -16,7 +16,7 @@ export type TextOverlaySettingsInput = {
   textGap: number | undefined;
 };
 
-export type NotificationSettingsInput = {
+type NotificationSettingsInput = {
   hourlyEnabled: boolean | undefined;
   quietHoursEnabled: boolean | undefined;
   quietHoursStartHour: number | undefined;
@@ -64,7 +64,7 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   quietHoursEndHour: 7,
 };
 
-export function isTextOverlayFont(value: string | undefined): value is TextOverlayFont {
+function isTextOverlayFont(value: string | undefined): value is TextOverlayFont {
   return TEXT_OVERLAY_FONT_KEYS.some((key) => key === value);
 }
 

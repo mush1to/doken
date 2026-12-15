@@ -1,4 +1,3 @@
-#if os(iOS)
 import BackgroundTasks
 import Foundation
 
@@ -10,8 +9,8 @@ final class DokenExportBackgroundKeeper: NSObject, DokenExportKeeper {
   private var finished = false
   private var onExpire: (() -> Void)?
 
-  static func begin(jobId: String, onExpire: @escaping () -> Void) -> DokenExportKeeper? {
-    let bundleIdentifier = Bundle.main.bundleIdentifier ?? "com.doken"
+  static func begin(onExpire: @escaping () -> Void) -> DokenExportKeeper? {
+    let bundleIdentifier = Bundle.main.bundleIdentifier!
     let identifier = "\(bundleIdentifier).export.\(UUID().uuidString)"
 
     guard isPermitted(identifier) else {
@@ -29,10 +28,6 @@ final class DokenExportBackgroundKeeper: NSObject, DokenExportKeeper {
     }
 
     return entries.contains { entry in
-      if entry == identifier {
-        return true
-      }
-
       guard entry.hasSuffix("*") else {
         return false
       }
@@ -86,10 +81,7 @@ final class DokenExportBackgroundKeeper: NSObject, DokenExportKeeper {
   }
 
   private func attach(_ task: BGTask) {
-    guard let continued = task as? BGContinuedProcessingTask else {
-      task.setTaskCompleted(success: false)
-      return
-    }
+    let continued = task as! BGContinuedProcessingTask
 
     lock.lock()
     self.task = continued
@@ -143,4 +135,3 @@ final class DokenExportBackgroundKeeper: NSObject, DokenExportKeeper {
     handler?()
   }
 }
-#endif

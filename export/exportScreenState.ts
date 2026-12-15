@@ -72,7 +72,7 @@ export function withExportSnapshot(
     snapshot.clips.map((clip) => {
       const format = snapshot.formats[clip.id];
 
-      return format === undefined ? clip : { ...clip, format };
+      return { ...clip, format };
     }),
   );
   const selectedIds = state.selectionSeeded
@@ -126,13 +126,13 @@ export function readTargetDayIds(state: ExportScreenState): TargetDayIds {
   return resolveTargetDayIds(state.baseDayId);
 }
 
-export function readVisibleClips(state: ExportScreenState): SelectionClip[] {
+function readVisibleClips(state: ExportScreenState): SelectionClip[] {
   const visibleDayId = readTargetDayIds(state)[state.targetDay];
 
   return state.clips.filter((clip) => clip.dayId === visibleDayId);
 }
 
-export type ExportScreenView = {
+type ExportScreenView = {
   choiceState: ExportChoiceState;
   effectiveFormat: ExportFormatDraft;
   summary: SelectionSummary;
@@ -161,7 +161,7 @@ export function readExportScreenView(state: ExportScreenState): ExportScreenView
   };
 }
 
-export function readExportRequest(state: ExportScreenState): ExportRequest | null {
+function readExportRequest(state: ExportScreenState): ExportRequest | null {
   return buildExportRequest(state.baseDayId, state.clips, state.selectedIds, state.format);
 }
 

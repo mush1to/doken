@@ -145,10 +145,6 @@ export function useCameraZoom({ device, canZoom, applyZoom, readAppliedZoom, onE
 
     const target = readZoomTarget(zoomRef.current, bounds);
 
-    if (target === null) {
-      return;
-    }
-
     if (target !== zoomRef.current) {
       zoomRef.current = target;
       setZoom(target);

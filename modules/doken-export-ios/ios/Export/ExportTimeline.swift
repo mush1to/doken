@@ -71,13 +71,11 @@ enum DokenExportTimeline {
       startFrame += frames
     }
 
-    return plans.isEmpty ? nil : plans
+    return plans
   }
 
   static func totalFrames(plans: [DokenExportClipPlan]) -> Int {
-    guard let last = plans.last else {
-      return 0
-    }
+    let last = plans.last!
 
     return last.startFrame + last.frameCount
   }

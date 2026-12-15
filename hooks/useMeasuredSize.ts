@@ -2,7 +2,7 @@ import type { LayoutChangeEvent } from 'react-native';
 
 import { useCallback, useState } from 'react';
 
-export type MeasuredSize = {
+type MeasuredSize = {
   width: number;
   height: number;
 };

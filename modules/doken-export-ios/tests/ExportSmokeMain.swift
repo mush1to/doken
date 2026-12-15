@@ -187,12 +187,6 @@ private func makeClip(
   bottom: (UInt8, UInt8, UInt8),
   frequency: Double?
 ) throws {
-  let fileManager = FileManager.default
-
-  if fileManager.fileExists(atPath: url.path) {
-    try fileManager.removeItem(at: url)
-  }
-
   let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
   let frameCount = max(1, Int((seconds * Double(fps)).rounded()))
   let videoInput = AVAssetWriterInput(

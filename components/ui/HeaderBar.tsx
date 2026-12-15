@@ -59,7 +59,7 @@ export default function HeaderBar({
         <Text numberOfLines={1} style={[styles.title, titleStyle]}>
           {title}
         </Text>
-        <View style={[styles.side, styles.sideRight]}>{right}</View>
+        <View style={[styles.side, styles.sideRight]} />
       </View>
       <View style={styles.rule} />
     </View>

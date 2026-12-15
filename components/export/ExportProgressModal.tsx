@@ -79,13 +79,11 @@ export default function ExportProgressModal({ view, onAction }: Props) {
     return null;
   }
 
-  const primaryAction: ExportModalAction | null = view.actions.includes('save')
+  const primaryAction: ExportModalAction = view.actions.includes('save')
     ? 'save'
     : view.actions.includes('retry')
       ? 'retry'
-      : view.actions.includes('cancel')
-        ? 'cancel'
-        : null;
+      : 'cancel';
   const secondaryActions = view.actions.filter((action) => action !== primaryAction);
 
   return (
@@ -102,14 +100,12 @@ export default function ExportProgressModal({ view, onAction }: Props) {
                 style={MODAL_ACTION_STYLE}
               />
             ))}
-            {primaryAction === null ? null : (
-              <PrimaryButton
-                label={ACTION_LABELS[primaryAction]}
-                tone={primaryAction === 'cancel' ? 'danger' : 'primary'}
-                onPress={() => onAction(primaryAction)}
-                style={MODAL_ACTION_STYLE}
-              />
-            )}
+            <PrimaryButton
+              label={ACTION_LABELS[primaryAction]}
+              tone={primaryAction === 'cancel' ? 'danger' : 'primary'}
+              onPress={() => onAction(primaryAction)}
+              style={MODAL_ACTION_STYLE}
+            />
           </ModalActions>
         )}
       </ModalCard>

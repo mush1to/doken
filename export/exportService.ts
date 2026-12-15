@@ -37,10 +37,9 @@ const EXPORT_FILE_SUFFIX = '.mp4';
 export type ExportProgress = ExportProgressEvent;
 
 export type ExportOutcome =
-  | ({ ok: true; jobId: string } & ExportRunSuccess)
+  | ({ ok: true } & ExportRunSuccess)
   | {
       ok: false;
-      jobId: string;
       reason: string;
     };
 
@@ -51,15 +50,6 @@ type ExportClipSource = {
 
 type ExportPaths = {
   outputPath: string;
-};
-
-type ExportServiceDeps = {
-  loadRecordings: (dayId: string) => Promise<readonly Recording[]>;
-  resolvePath: (fileName: string) => string | null;
-  readFormats: (recordings: readonly Recording[]) => Promise<ClipFormatMap>;
-  ensureDir: (path: string) => Promise<void>;
-  buildPaths: (dayId: string, startedAt: number) => ExportPaths;
-  startNative: (request: ExportRequestInput) => Promise<ExportResultEvent>;
 };
 
 function buildExportFileName(dayId: string, startedAt: number): string {
@@ -79,7 +69,7 @@ export function buildExportJobId(dayId: string, clipIds: readonly string[], nowM
 function findFirstUsableFormat(
   request: ExportRequest,
   formats: ClipFormatMap,
-): ClipFormat | null | undefined {
+): ClipFormat | undefined {
   return request.clipIds.map((id) => formats[id]).find(isUsableFormat);
 }
 
@@ -93,7 +83,7 @@ function resolveExportDimensions(
 
   const first = findFirstUsableFormat(request, formats);
 
-  if (first === undefined || first === null) {
+  if (first === undefined) {
     return { width: request.resolution.width, height: request.resolution.height };
   }
 
@@ -107,7 +97,7 @@ function resolveExportFrameRate(request: ExportRequest, formats: ClipFormatMap):
 
   const first = findFirstUsableFormat(request, formats);
 
-  if (first === undefined || first === null) {
+  if (first === undefined) {
     return toExportFrameRate(request.frameRate.fps);
   }
 
@@ -184,14 +174,13 @@ function isUsableFormat(format: ClipFormat | null | undefined): format is ClipFo
   return isUsableClipFormat(format, 'positive');
 }
 
-function toExportOutcome(event: ExportResultEvent, jobId: string): ExportOutcome {
+function toExportOutcome(event: ExportResultEvent): ExportOutcome {
   if (!event.ok) {
-    return { ok: false, jobId, reason: event.reason };
+    return { ok: false, reason: event.reason };
   }
 
   return {
     ok: true,
-    jobId,
     outputPath: event.outputPath,
     width: event.width,
     height: event.height,
@@ -206,15 +195,6 @@ export function subscribeProgress(handler: (progress: ExportProgress) => void): 
   return subscribeExportProgress(handler);
 }
 
-const defaultDeps: ExportServiceDeps = {
-  loadRecordings: listRecordingsAround,
-  resolvePath: resolveRecordingPath,
-  readFormats: readClipFormatsFor,
-  ensureDir: ensureDirectory,
-  buildPaths: buildExportPaths,
-  startNative: startNativeExport,
-};
-
 type ExportStartOptions = {
   jobId: string;
   onNativeSubmit: () => void;
@@ -223,25 +203,20 @@ type ExportStartOptions = {
 export async function startExport(
   runRequest: ExportRunRequest,
   options: ExportStartOptions,
-  deps: ExportServiceDeps = defaultDeps,
 ): Promise<ExportOutcome> {
   const { selection: request, overlay } = runRequest;
   const { jobId } = options;
-
-  if (request.clipIds.length === 0) {
-    return { ok: false, jobId, reason: EXPORT_REASON_CODES.noClips };
-  }
 
   let sources: ExportClipSource[];
   let formats: ClipFormatMap;
 
   try {
-    const recordings = await deps.loadRecordings(request.dayId);
+    const recordings = await listRecordingsAround(request.dayId);
 
-    sources = buildExportSources(request, recordings, deps.resolvePath);
-    formats = await deps.readFormats(sources.map((source) => source.recording));
+    sources = buildExportSources(request, recordings, resolveRecordingPath);
+    formats = await readClipFormatsFor(sources.map((source) => source.recording));
   } catch {
-    return { ok: false, jobId, reason: EXPORT_REASON_CODES.clipUnavailable };
+    return { ok: false, reason: EXPORT_REASON_CODES.clipUnavailable };
   }
 
   const [first] = sources;
@@ -249,20 +224,20 @@ export async function startExport(
   const fps = resolveExportFrameRate(request, formats);
 
   if (dimensions.width <= 0 || dimensions.height <= 0 || fps <= 0) {
-    return { ok: false, jobId, reason: EXPORT_REASON_CODES.invalidFormat };
+    return { ok: false, reason: EXPORT_REASON_CODES.invalidFormat };
   }
 
-  const paths = deps.buildPaths(request.dayId, first.recording.startedAt);
+  const paths = buildExportPaths(request.dayId, first.recording.startedAt);
 
-  await deps.ensureDir(resolveExportsDirectory());
+  await ensureDirectory(resolveExportsDirectory());
 
   const clips = buildExportClips(sources);
   const nativeRequest = buildNativeExportRequest(jobId, dimensions, fps, clips, overlay, paths);
-  const pending = deps.startNative(nativeRequest);
+  const pending = startNativeExport(nativeRequest);
 
   options.onNativeSubmit();
 
   const event = await pending;
 
-  return toExportOutcome(event, jobId);
+  return toExportOutcome(event);
 }

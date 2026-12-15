@@ -9,34 +9,26 @@ import type { ScreenProps } from '../types/navigation';
 
 export default function LicenseTextScreen({ navigation, route }: ScreenProps<'LicenseText'>) {
   const insets = useSafeAreaInsets();
-  const entry = findThirdPartyLicense(route.params.id);
-  const text = entry === null ? null : readLicenseText(entry);
+  const entry = findThirdPartyLicense(route.params.id)!;
+  const text = readLicenseText(entry);
 
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" />
-      <HeaderBar
-        variant="page"
-        title={entry?.name ?? 'ライセンス'}
-        onBack={() => navigation.goBack()}
-      />
+      <HeaderBar variant="page" title={entry.name} onBack={() => navigation.goBack()} />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}
         showsVerticalScrollIndicator={false}
       >
-        {entry === null ? null : <LicenseSummary entry={entry} />}
-        {entry === null
-          ? null
-          : entry.licenseUrls.map((url) => (
-              <Text key={url} selectable style={styles.url}>
-                {url}
-              </Text>
-            ))}
-        {text === null ? null : (
-          <Text selectable style={styles.text}>
-            {text}
+        <LicenseSummary entry={entry} />
+        {entry.licenseUrls.map((url) => (
+          <Text key={url} selectable style={styles.url}>
+            {url}
           </Text>
-        )}
+        ))}
+        <Text selectable style={styles.text}>
+          {text}
+        </Text>
       </ScrollView>
     </View>
   );

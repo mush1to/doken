@@ -34,7 +34,6 @@ internal object ExportNames {
 internal class ExportTarget private constructor(
     private val directory: File,
     private val stem: String,
-    private val apiLevel: Int,
     initialAttempt: Int,
     val part: File,
     private var claim: File,
@@ -110,14 +109,14 @@ internal class ExportTarget private constructor(
   }
 
   private fun publish(source: File, destination: File): Boolean =
-      if (apiLevel < Build.VERSION_CODES.O) {
+      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
         !destination.exists() && source.renameTo(destination)
       } else {
         LinkPublisher.publish(source, destination)
       }
 
   companion object {
-    fun reserve(requestedPath: String, apiLevel: Int = Build.VERSION.SDK_INT): ExportTarget? {
+    fun reserve(requestedPath: String): ExportTarget? {
       val requested = File(requestedPath)
       val directory = requested.parentFile ?: return null
 
@@ -147,7 +146,6 @@ internal class ExportTarget private constructor(
         return ExportTarget(
             directory = directory,
             stem = stem,
-            apiLevel = apiLevel,
             initialAttempt = attempt,
             part = File(directory, ExportNames.fileNameFor(stem, attempt) + ExportNames.PART_SUFFIX),
             claim = claim,

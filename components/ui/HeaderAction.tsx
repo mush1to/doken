@@ -6,7 +6,6 @@ import { SHADOW_ICON } from '../../theme/shadows';
 
 interface Props {
   icon: LucideIcon;
-  shape?: 'square' | 'circle';
   accessibilityLabel: string;
   onPress: () => void;
   disabled?: boolean;
@@ -14,7 +13,6 @@ interface Props {
 
 export default function HeaderAction({
   icon: Icon,
-  shape = 'square',
   accessibilityLabel,
   onPress,
   disabled = false,
@@ -28,7 +26,6 @@ export default function HeaderAction({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        shape === 'circle' && styles.circle,
         disabled && styles.disabled,
         pressed && styles.pressed,
       ]}
@@ -49,9 +46,6 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: neo.surface,
     boxShadow: SHADOW_ICON,
-  },
-  circle: {
-    borderRadius: 23,
   },
   disabled: {
     opacity: 0.6,

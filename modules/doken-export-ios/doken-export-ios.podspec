@@ -15,7 +15,7 @@ Pod::Spec.new do |s|
   s.public_header_files = "ios/DokenExportCoreBridge.h"
   s.private_header_files = "ios/DokenExport.h", "ios/DokenSave.h"
   s.swift_version = "5.0"
-  s.frameworks   = "AVFoundation", "CoreMedia", "CoreText", "QuartzCore", "VideoToolbox", "AudioToolbox"
+  s.frameworks   = "AVFoundation", "CoreMedia", "CoreText", "QuartzCore", "VideoToolbox"
   s.weak_frameworks = "BackgroundTasks"
 
   s.dependency "React-Core"

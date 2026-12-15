@@ -26,14 +26,7 @@ export function buildExportSaveFileName(dayId: string): string {
   return `${dayId}.mp4`;
 }
 
-function toExportSaveOutcome(
-  result: SaveFileResult | null | undefined,
-  fileName: string,
-): ExportSaveOutcome {
-  if (result === null || result === undefined) {
-    return { phase: 'failed', message: EXPORT_SAVE_FAILED_NOTICE };
-  }
-
+function toExportSaveOutcome(result: SaveFileResult, fileName: string): ExportSaveOutcome {
   if (result.status === SAVE_STATUS_SAVED) {
     return { phase: 'saved', fileName };
   }

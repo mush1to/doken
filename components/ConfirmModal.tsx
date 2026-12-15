@@ -10,7 +10,7 @@ interface Props {
   title: string;
   message: string;
   cancelLabel?: string;
-  confirmLabel?: string;
+  confirmLabel: string;
   confirmTone?: 'primary' | 'danger';
   loading?: boolean;
   onCancel: () => void;
@@ -22,7 +22,7 @@ export default function ConfirmModal({
   title,
   message,
   cancelLabel = 'キャンセル',
-  confirmLabel = 'OK',
+  confirmLabel,
   confirmTone = 'primary',
   loading = false,
   onCancel,

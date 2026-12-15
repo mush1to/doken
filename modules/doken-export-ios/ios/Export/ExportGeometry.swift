@@ -1,9 +1,6 @@
-import Foundation
-
 struct DokenExportMetrics {
   let frameWidth: Double
   let frameHeight: Double
-  let scale: Double
   let timeFontSize: Double
   let timeLineHeight: Double
   let commentFontSize: Double
@@ -15,10 +12,6 @@ struct DokenExportMetrics {
 
 enum DokenExportGeometry {
   static func scale(overlay: DokenExportOverlay, width: Int, height: Int) -> Double {
-    if width <= 0 || height <= 0 {
-      return 0
-    }
-
     let widthScale = Double(width) / overlay.layout.baseWidth
     let heightScale = Double(height) / overlay.layout.baseHeight
 
@@ -34,10 +27,6 @@ enum DokenExportGeometry {
   static func metrics(overlay: DokenExportOverlay, width: Int, height: Int) -> DokenExportMetrics? {
     let scale = scale(overlay: overlay, width: width, height: height)
 
-    guard scale > 0 else {
-      return nil
-    }
-
     let layout = overlay.layout
     let fullFrame = usesFullFrame(overlay: overlay)
     let frameWidth = (fullFrame ? layout.baseWidth : layout.compactWidth) * scale
@@ -48,7 +37,6 @@ enum DokenExportGeometry {
     return DokenExportMetrics(
       frameWidth: frameWidth,
       frameHeight: frameHeight,
-      scale: scale,
       timeFontSize: timeFontSize,
       timeLineHeight: timeFontSize * layout.lineHeightRatio,
       commentFontSize: commentFontSize,
@@ -59,17 +47,13 @@ enum DokenExportGeometry {
     )
   }
 
-  static func fitRect(displayWidth: Double, displayHeight: Double, canvasWidth: Int, canvasHeight: Int) -> (rect: (x: Double, y: Double, width: Double, height: Double), scale: Double) {
-    if displayWidth <= 0 || displayHeight <= 0 || canvasWidth <= 0 || canvasHeight <= 0 {
-      return ((0, 0, Double(canvasWidth), Double(canvasHeight)), 0)
-    }
-
+  static func fitRect(displayWidth: Double, displayHeight: Double, canvasWidth: Int, canvasHeight: Int) -> (x: Double, y: Double, width: Double, height: Double) {
     let scale = min(Double(canvasWidth) / displayWidth, Double(canvasHeight) / displayHeight)
     let width = displayWidth * scale
     let height = displayHeight * scale
     let x = (Double(canvasWidth) - width) / 2
     let y = (Double(canvasHeight) - height) / 2
 
-    return ((x, y, width, height), scale)
+    return (x, y, width, height)
   }
 }

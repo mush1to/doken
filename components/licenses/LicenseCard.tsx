@@ -14,11 +14,11 @@ export function LicenseSummary({ entry }: { entry: ThirdPartyLicense }) {
     <View style={styles.summary}>
       <View style={styles.titleRow}>
         <Text style={styles.name}>{entry.name}</Text>
-        {entry.version === null ? null : <Text style={styles.version}>{entry.version}</Text>}
+        <Text style={styles.version}>{entry.version}</Text>
       </View>
-      {entry.license === null ? null : <Text style={styles.license}>{entry.license}</Text>}
+      <Text style={styles.license}>{entry.license}</Text>
       {entry.copyright === null ? null : <Text style={styles.detail}>{entry.copyright}</Text>}
-      {entry.repository === null ? null : <Text style={styles.detail}>{entry.repository}</Text>}
+      <Text style={styles.detail}>{entry.repository}</Text>
     </View>
   );
 }

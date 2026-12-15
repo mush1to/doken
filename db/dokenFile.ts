@@ -313,7 +313,7 @@ async function readArchiveVideoChunk(
   length: number,
 ): Promise<Uint8Array | null> {
   const result = await connection.executeAsync(
-    `SELECT substr(data, ?, ?) AS chunk, length(data) AS total
+    `SELECT substr(data, ?, ?) AS chunk
        FROM ${alias}.videos WHERE recording_id = ?`,
     [offset + 1, length, recordingId],
   );

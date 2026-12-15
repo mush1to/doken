@@ -48,7 +48,6 @@ internal interface TrackScan {
       val videoTrackIndex: Int,
       val audioTrackIndex: Int,
       val videoTimesUs: List<Long>,
-      val audioSampleCount: Int,
   ) {
     val videoSampleCount: Int
       get() = videoTimesUs.size
@@ -73,8 +72,6 @@ internal object CfrContract {
       val startUs: Long,
   ) {
     fun frameTimeUs(index: Int): Long = startUs + index.toLong() * MICROS_PER_SECOND / fps
-
-    fun endUs(): Long = frameTimeUs(frameCount)
   }
 
   fun tailIntervalUs(firstUs: Long, lastUs: Long, count: Int, fallbackUs: Long): Long {
@@ -130,7 +127,7 @@ internal object PtsNormalizer {
       source: SampleSource<F>,
       sink: SampleSink<F>,
       plan: CfrContract.Plan,
-      isCancelled: () -> Boolean = { false },
+      isCancelled: () -> Boolean,
   ): Result {
     if (plan.fps <= 0 || plan.frameCount <= 0) {
       return failure(INVALID_PLAN)
@@ -205,17 +202,8 @@ internal object PtsNormalizer {
       }
 
       val sample = (read as SampleRead.Data).sample
-      val destination = outputTracks[sample.trackIndex] ?: continue
-      val kind = try {
-        trackKind(source, sample.trackIndex)
-      } catch (error: RuntimeException) {
-        failureReason = SOURCE_FORMAT_FAILED
-        break
-      }
-
-      if (kind == TrackKind.OTHER) {
-        continue
-      }
+      val destination = outputTracks[sample.trackIndex]!!
+      val kind = trackKind(source, sample.trackIndex)
 
       if (kind == TrackKind.AUDIO) {
         try {
@@ -321,7 +309,7 @@ internal object PtsNormalizer {
       untilUs: Long,
       sink: SampleSink<F>,
       trackIndex: Int,
-      isCancelled: () -> Boolean = { false },
+      isCancelled: () -> Boolean,
   ): Int {
     var written = 0
     var index = from

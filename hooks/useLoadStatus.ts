@@ -2,13 +2,13 @@ import { useCallback, useRef, useState } from 'react';
 
 export type LoadStatus = 'loading' | 'ready' | 'error';
 
-export type LoadOptions<T> = {
+type LoadOptions<T> = {
   load: () => Promise<T>;
   apply: (value: T) => void;
   before?: () => void;
 };
 
-export type RunLoad = <T>(options: LoadOptions<T>) => Promise<void>;
+type RunLoad = <T>(options: LoadOptions<T>) => Promise<void>;
 
 export function useLoadStatus(): {
   status: LoadStatus;

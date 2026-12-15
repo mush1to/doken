@@ -3,11 +3,7 @@ import { isUsableClipFormat } from './exportTypes';
 import type { ClipFormatResult } from 'doken-export';
 import { readClipFormats as readClipFormatsNative } from 'doken-export';
 
-function toClipFormat(result: ClipFormatResult | null | undefined): ClipFormat | null {
-  if (result === null || result === undefined) {
-    return null;
-  }
-
+function toClipFormat(result: ClipFormatResult): ClipFormat | null {
   if (!isUsableClipFormat(result, 'non-positive')) {
     return null;
   }

@@ -8,39 +8,38 @@ internal object FrameRateNormalizer {
       val ok: Boolean,
       val reason: String,
       val plan: CfrContract.Plan?,
-      val scan: TrackScan.Result?,
   )
 
   fun normalize(
       sourcePath: String,
       destinationPath: String,
       fps: Int,
-      isCancelled: () -> Boolean = { false },
+      isCancelled: () -> Boolean,
   ): Result {
     if (isCancelled()) {
-      return failure(ExportReasons.REASON_CANCELLED, null, null)
+      return failure(ExportReasons.REASON_CANCELLED, null)
     }
 
     if (fps <= 0) {
-      return failure(PtsNormalizer.INVALID_PLAN, null, null)
+      return failure(PtsNormalizer.INVALID_PLAN, null)
     }
 
     val scan = try {
       TrackScanner.scanOf(sourcePath)
     } catch (error: Exception) {
-      return failure(SCAN_FAILED + ":" + error.javaClass.simpleName, null, null)
+      return failure(SCAN_FAILED + ":" + error.javaClass.simpleName, null)
     }
 
     if (scan.videoSampleCount <= 0) {
-      return failure(PtsNormalizer.NO_VIDEO_SAMPLES, null, scan)
+      return failure(PtsNormalizer.NO_VIDEO_SAMPLES, null)
     }
 
-    val plan = CfrContract.plan(scan, fps) ?: return failure(PtsNormalizer.INVALID_PLAN, null, scan)
+    val plan = CfrContract.plan(scan, fps) ?: return failure(PtsNormalizer.INVALID_PLAN, null)
 
     val source = try {
       ExtractorSampleSource.open(sourcePath, scan)
     } catch (error: Exception) {
-      return failure(SOURCE_OPEN_FAILED + ":" + error.javaClass.simpleName, plan, scan)
+      return failure(SOURCE_OPEN_FAILED + ":" + error.javaClass.simpleName, plan)
     }
 
     val sink = try {
@@ -48,7 +47,7 @@ internal object FrameRateNormalizer {
     } catch (error: Exception) {
       source.release()
 
-      return failure(SINK_OPEN_FAILED + ":" + error.javaClass.simpleName, plan, scan)
+      return failure(SINK_OPEN_FAILED + ":" + error.javaClass.simpleName, plan)
     }
 
     val normalized = try {
@@ -63,14 +62,14 @@ internal object FrameRateNormalizer {
     if (!normalized.ok) {
       deleteQuietly(destinationPath)
 
-      return failure(normalized.reason, plan, scan)
+      return failure(normalized.reason, plan)
     }
 
-    return Result(ok = true, reason = OK, plan = plan, scan = scan)
+    return Result(ok = true, reason = OK, plan = plan)
   }
 
-  private fun failure(reason: String, plan: CfrContract.Plan?, scan: TrackScan.Result?): Result =
-      Result(false, reason, plan, scan)
+  private fun failure(reason: String, plan: CfrContract.Plan?): Result =
+      Result(false, reason, plan)
 
   const val SCAN_FAILED = "scan-failed"
   const val SOURCE_OPEN_FAILED = "source-open-failed"

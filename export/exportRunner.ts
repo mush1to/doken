@@ -146,16 +146,7 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
       }
     };
 
-    let pending: Promise<ExportOutcome>;
-
-    try {
-      pending = deps.start(request, jobId, onNativeSubmit);
-    } catch (error) {
-      clearRun();
-      apply(failRun(inner.state, readExportStartFailure(error)));
-
-      return;
-    }
+    const pending = deps.start(request, jobId, onNativeSubmit);
 
     void pending.then(
       (outcome) => {

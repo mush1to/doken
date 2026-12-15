@@ -9,8 +9,6 @@ import NativeDokenExport from './NativeDokenExport';
 export type {
   ClipFormatResult,
   ExportClipInput,
-  ExportLayoutInput,
-  ExportOverlayInput,
   ExportProgressEvent,
   ExportRequestInput,
   ExportResultEvent,

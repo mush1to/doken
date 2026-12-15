@@ -162,10 +162,8 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
   }, []);
 
   const handleRequestSave = useCallback(() => {
-    if (canSave) {
-      setSaveConfirmVisible(true);
-    }
-  }, [canSave]);
+    setSaveConfirmVisible(true);
+  }, []);
 
   const handleConfirmSave = useCallback(() => {
     const next = {

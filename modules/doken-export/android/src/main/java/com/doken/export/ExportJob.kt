@@ -89,11 +89,6 @@ internal class ExportJob(
   }
 
   fun start() {
-    if (plan.clips.isEmpty()) {
-      finishOnce(failure(ExportReasons.REASON_NO_CLIPS))
-      return
-    }
-
     val intermediate = File(plan.intermediatePath)
 
     intermediate.parentFile?.mkdirs()

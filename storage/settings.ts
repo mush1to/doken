@@ -7,8 +7,6 @@ import {
 } from '../settings/settingsRules';
 import type { AppSettings, NotificationSettings, TextOverlaySettings } from '../types/settings';
 
-export { isTextOverlayFont } from '../settings/settingsRules';
-
 const SETTINGS_STORAGE_ID = 'doken.settings';
 
 type SettingKind = 'boolean' | 'number' | 'string';

@@ -43,7 +43,7 @@ import {
   withToggleClip,
   type ExportScreenState,
 } from '../export/exportScreenState';
-import { isRunActive } from '../export/exportRunState';
+import { isRunActive, type ExportRunState } from '../export/exportRunState';
 import { resolveExportModalView } from '../export/exportProgressCopy';
 import { EXPORT_SAVE_UNLINKED_NOTICE } from '../export/exportSave';
 import { readSaveFileFn } from '../export/exportSaveNative';
@@ -150,10 +150,7 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
   }, []);
 
   const handleSaveRun = useCallback(() => {
-    if (run.phase !== 'succeeded') {
-      return;
-    }
-
+    const succeededRun = run as Extract<ExportRunState, { phase: 'succeeded' }>;
     const save = readSaveFileFn();
 
     if (save === null) {
@@ -163,11 +160,11 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
     }
 
     const active = getExportRunner();
-    const fileName = buildExportSaveFileName(run.request.selection.dayId);
+    const fileName = buildExportSaveFileName(succeededRun.request.selection.dayId);
 
     active.startSave();
 
-    void runExportSave(save, run.result.outputPath, fileName).then((outcome) => {
+    void runExportSave(save, succeededRun.result.outputPath, fileName).then((outcome) => {
       active.endSave(outcome);
     });
   }, [run]);

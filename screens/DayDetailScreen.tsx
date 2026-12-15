@@ -131,8 +131,7 @@ const EmptyState = ({
 };
 
 const isJobRunningFailure = (error: unknown): boolean =>
-  error instanceof DeleteWhileJobRunningError ||
-  (error instanceof RecordingRemovalError && error.cause instanceof DeleteWhileJobRunningError);
+  error instanceof RecordingRemovalError && error.cause instanceof DeleteWhileJobRunningError;
 
 export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayDetail'>) {
   const { dayId } = route.params;
@@ -174,12 +173,8 @@ export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayD
   );
 
   const handleSubmitComment = async (comment: string) => {
-    const target = commentTarget;
+    const target = commentTarget!;
     setCommentTarget(null);
-
-    if (target === null) {
-      return;
-    }
 
     try {
       await updateRecordingComment(dayId, target.id, comment);
@@ -212,11 +207,7 @@ export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayD
   };
 
   const handleConfirmDelete = async () => {
-    const target = deleteTarget;
-
-    if (target === null || deleting) {
-      return;
-    }
+    const target = deleteTarget!;
 
     setDeleting(true);
 

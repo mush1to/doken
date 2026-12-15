@@ -7,7 +7,5 @@ export const neo = {
   sun: '#FFD447',
   coral: '#FF6B6B',
   mint: '#4ECDC4',
-  sage: '#DCEBC6',
   lime: '#C9E265',
-  lilac: '#B9A5FF',
 };

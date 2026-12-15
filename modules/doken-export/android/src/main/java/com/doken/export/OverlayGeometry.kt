@@ -28,7 +28,6 @@ internal object OverlayGeometry {
   data class Metrics(
       val frameWidth: Float,
       val frameHeight: Float,
-      val scale: Float,
       val timeFontSize: Float,
       val timeLineHeight: Float,
       val commentFontSize: Float,
@@ -39,10 +38,6 @@ internal object OverlayGeometry {
   )
 
   fun scale(settings: Settings, width: Int, height: Int): Float {
-    if (width <= 0 || height <= 0) {
-      return 0f
-    }
-
     val widthScale = width.toFloat() / settings.layout.baseWidth
     val heightScale = height.toFloat() / settings.layout.baseHeight
 
@@ -67,7 +62,6 @@ internal object OverlayGeometry {
     return Metrics(
         frameWidth = frameWidth,
         frameHeight = frameHeight,
-        scale = scale,
         timeFontSize = timeFontSize,
         timeLineHeight = timeFontSize * layout.lineHeightRatio,
         commentFontSize = commentFontSize,

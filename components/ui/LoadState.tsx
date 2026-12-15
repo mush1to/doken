@@ -33,7 +33,7 @@ export function StateBox({
       <Text style={[styles.title, textStyle]}>{title}</Text>
       {body === undefined ? null : <Text style={styles.body}>{body}</Text>}
       {actionLabel === undefined ? null : (
-        <PrimaryButton label={actionLabel} onPress={() => onAction?.()} style={styles.button} />
+        <PrimaryButton label={actionLabel} onPress={() => onAction!()} style={styles.button} />
       )}
     </View>
   );

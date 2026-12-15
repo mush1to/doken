@@ -216,11 +216,7 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   };
 
   const handleConfirmDelete = async () => {
-    const target = deleteTarget;
-
-    if (target === null || deleting) {
-      return;
-    }
+    const target = deleteTarget!;
 
     setDeleting(true);
 

@@ -20,28 +20,15 @@ enum DokenExportVerifier {
       return DokenExportVerifyResult(ok: false, reason: missingOutput, frameCount: 0)
     }
 
-    let readURL: URL
-    let linkURL: URL?
-
-    if url.pathExtension.lowercased() == "mp4" {
-      readURL = url
-      linkURL = nil
-    } else {
-      guard let link = mp4ExtensionLink(for: url) else {
-        return DokenExportVerifyResult(ok: false, reason: unreadableOutput, frameCount: 0)
-      }
-
-      readURL = link
-      linkURL = link
+    guard let link = mp4ExtensionLink(for: url) else {
+      return DokenExportVerifyResult(ok: false, reason: unreadableOutput, frameCount: 0)
     }
 
     defer {
-      if let linkURL {
-        try? FileManager.default.removeItem(at: linkURL)
-      }
+      try? FileManager.default.removeItem(at: link)
     }
 
-    let asset = AVURLAsset(url: readURL)
+    let asset = AVURLAsset(url: link)
 
     guard let track = asset.tracks(withMediaType: .video).first else {
       return DokenExportVerifyResult(ok: false, reason: missingVideoTrack, frameCount: 0)

@@ -1,4 +1,4 @@
-import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
 import type { LucideIcon } from 'lucide-react-native';
 
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
@@ -13,7 +13,6 @@ interface Props {
   loading?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
-  textStyle?: StyleProp<TextStyle>;
   testID?: string;
 }
 
@@ -25,7 +24,6 @@ export default function PrimaryButton({
   loading = false,
   disabled = false,
   style,
-  textStyle,
   testID,
 }: Props) {
   const isDisabled = disabled || loading;
@@ -52,7 +50,7 @@ export default function PrimaryButton({
       ) : (
         <>
           {Icon ? <Icon size={18} color={neo.ink} /> : null}
-          <Text style={[styles.text, textStyle]}>{label}</Text>
+          <Text style={styles.text}>{label}</Text>
         </>
       )}
     </Pressable>

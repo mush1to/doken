@@ -10,7 +10,6 @@ interface Props {
   onPress: () => void;
   size?: number;
   color?: string;
-  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -20,15 +19,12 @@ export default function IconButton({
   onPress,
   size = 28,
   color = neo.ink,
-  disabled = false,
   style,
 }: Props) {
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
       hitSlop={8}
       onPress={onPress}
       style={({ pressed }) => [styles.button, pressed && styles.pressed, style]}

@@ -1,7 +1,6 @@
 package com.doken.export
 
 internal object ExportReasons {
-  const val REASON_NO_CLIPS = "no-clips"
   const val REASON_START_FAILED = "start-failed:"
   const val REASON_ENCODE_EMPTY = "encode-output-empty"
   const val REASON_EXPORT_ERROR = "export-error:"
@@ -16,5 +15,4 @@ internal object ExportReasons {
   const val REASON_TIMEOUT = "foreground-timeout"
   const val REASON_FOREGROUND_DENIED = "foreground-denied"
   const val REASON_OUTPUT_UNAVAILABLE = "output-unavailable"
-  const val REASON_FAILED = "export-failed"
 }

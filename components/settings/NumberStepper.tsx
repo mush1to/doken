@@ -25,7 +25,7 @@ export default function NumberStepper({
   onDecrease,
   onIncrease,
 }: Props) {
-  const name = accessibilityName ?? label;
+  const name = accessibilityName;
 
   return (
     <View style={styles.row}>

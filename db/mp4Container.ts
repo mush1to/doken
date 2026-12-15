@@ -24,11 +24,7 @@ function readUint32(bytes: Uint8Array, offset: number): number {
   );
 }
 
-function readBoxHeader(
-  bytes: Uint8Array,
-  offset: number,
-  remaining: number = bytes.length - offset,
-): BoxHeader | null {
+function readBoxHeader(bytes: Uint8Array, offset: number, remaining: number): BoxHeader | null {
   if (remaining < 8 || bytes.length - offset < 8) {
     return null;
   }

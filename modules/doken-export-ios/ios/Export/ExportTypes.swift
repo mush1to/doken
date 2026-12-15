@@ -219,15 +219,15 @@ struct DokenExportOutcome {
     ]
   }
 
-  static func failure(jobId: String, reason: String, request: DokenExportRequest?) -> DokenExportOutcome {
+  static func failure(jobId: String, reason: String, request: DokenExportRequest) -> DokenExportOutcome {
     DokenExportOutcome(
       jobId: jobId,
       ok: false,
       reason: reason,
       outputPath: "",
-      width: request?.width ?? 0,
-      height: request?.height ?? 0,
-      fps: request?.fps ?? 0,
+      width: request.width,
+      height: request.height,
+      fps: request.fps,
       frameCount: 0,
       resolutionFallback: "",
       encoderFallback: ""

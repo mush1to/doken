@@ -13,15 +13,12 @@ internal object ExportFinisher {
   )
 
   data class Hooks(
-      val onEncodedProgress: () -> Unit = {},
-      val onCompleteProgress: () -> Unit = {},
-      val isCancelled: () -> Boolean = { false },
-      val normalize: (String, String, Int, () -> Boolean) -> FrameRateNormalizer.Result =
-          FrameRateNormalizer::normalize,
-      val verify: (String, CfrContract.Plan) -> CfrVerifier.Result = CfrVerifier::verify,
+      val onEncodedProgress: () -> Unit,
+      val onCompleteProgress: () -> Unit,
+      val isCancelled: () -> Boolean,
   )
 
-  fun finish(input: Input, target: ExportTarget, hooks: Hooks = Hooks()): ExportJob.Outcome =
+  fun finish(input: Input, target: ExportTarget, hooks: Hooks): ExportJob.Outcome =
       try {
         settle(input, target, hooks)
       } catch (error: Throwable) {
@@ -48,7 +45,12 @@ internal object ExportFinisher {
     }
 
     val normalized =
-        hooks.normalize(input.intermediatePath, target.partPath, input.fps, hooks.isCancelled)
+        FrameRateNormalizer.normalize(
+            input.intermediatePath,
+            target.partPath,
+            input.fps,
+            hooks.isCancelled,
+        )
 
     if (!normalized.ok) {
       release(input, target)
@@ -60,14 +62,9 @@ internal object ExportFinisher {
       return failure(input, ExportReasons.REASON_NORMALIZE_FAILED + normalized.reason)
     }
 
-    val plan = normalized.plan
-        ?: run {
-          release(input, target)
+    val plan = normalized.plan!!
 
-          return failure(input, ExportReasons.REASON_NORMALIZE_FAILED + PtsNormalizer.INVALID_PLAN)
-        }
-
-    val verification = hooks.verify(target.partPath, plan)
+    val verification = CfrVerifier.verify(target.partPath, plan)
 
     if (!verification.ok) {
       release(input, target)

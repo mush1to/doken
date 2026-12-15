@@ -42,13 +42,11 @@ internal class TrackScanner private constructor(
 
   override fun scan(): TrackScan.Result {
     val video = collect(videoTrackIndex, true)
-    val audio = collect(audioTrackIndex, false)
 
     return TrackScan.Result(
         videoTrackIndex = videoTrackIndex,
         audioTrackIndex = audioTrackIndex,
         videoTimesUs = video,
-        audioSampleCount = audio.size,
     )
   }
 

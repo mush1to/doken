@@ -1,9 +1,5 @@
-import AVFoundation
 import Foundation
-
-#if os(iOS)
 import UIKit
-#endif
 
 @objc(DokenExportCore)
 public final class DokenExportCore: NSObject, DokenExportCoreBridge {
@@ -70,13 +66,11 @@ public final class DokenExportCore: NSObject, DokenExportCoreBridge {
   private func execute(_ request: DokenExportRequest) -> DokenExportOutcome {
     var keeper: DokenExportKeeper?
 
-#if os(iOS)
     if #available(iOS 26.0, *) {
-      keeper = DokenExportBackgroundKeeper.begin(jobId: request.jobId) { [weak self] in
+      keeper = DokenExportBackgroundKeeper.begin { [weak self] in
         self?.cancelExport(request.jobId)
       }
     }
-#endif
 
     let observer = observeForegroundDeparture(jobId: request.jobId, keeper: keeper)
     let outcome = perform(request: request, keeper: keeper)
@@ -91,7 +85,6 @@ public final class DokenExportCore: NSObject, DokenExportCoreBridge {
   }
 
   private func observeForegroundDeparture(jobId: String, keeper: DokenExportKeeper?) -> NSObjectProtocol? {
-#if os(iOS)
     return NotificationCenter.default.addObserver(
       forName: UIApplication.didEnterBackgroundNotification,
       object: nil,
@@ -103,9 +96,6 @@ public final class DokenExportCore: NSObject, DokenExportCoreBridge {
 
       self?.cancelExport(jobId)
     }
-#else
-    return nil
-#endif
   }
 
   private func perform(request: DokenExportRequest, keeper: DokenExportKeeper?) -> DokenExportOutcome {

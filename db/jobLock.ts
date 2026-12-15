@@ -12,9 +12,7 @@ function beginJob(): void {
 }
 
 function endJob(): void {
-  if (activeJobCount > 0) {
-    activeJobCount -= 1;
-  }
+  activeJobCount -= 1;
 }
 
 function isJobRunning(): boolean {

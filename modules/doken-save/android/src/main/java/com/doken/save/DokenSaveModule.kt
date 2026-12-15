@@ -156,7 +156,7 @@ class DokenSaveModule(reactContext: ReactApplicationContext) :
         val sink = output
 
         if (sink == null) {
-          throw IllegalStateException(REASON_OPEN_FAILED)
+          throw IllegalStateException()
         }
 
         val buffer = ByteArray(BUFFER_SIZE)
@@ -236,7 +236,6 @@ class DokenSaveModule(reactContext: ReactApplicationContext) :
     const val STATUS_FAILED = "failed"
 
     const val REASON_NO_TARGET = "no-target"
-    const val REASON_OPEN_FAILED = "open-failed"
     const val REASON_COPY_FAILED = "copy-failed"
     const val REASON_SIZE_MISMATCH = "size-mismatch"
     const val REASON_DETACHED = "module-detached"

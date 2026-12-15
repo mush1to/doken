@@ -42,20 +42,10 @@ export function clampZoom(zoom: number, bounds: ZoomBounds): number {
   return Math.max(bounds.min, Math.min(bounds.max, zoom));
 }
 
-export function readZoomTarget(zoom: number, bounds: ZoomBounds): number | null {
-  const { min, max } = bounds;
-
-  if (!Number.isFinite(zoom) || !Number.isFinite(min) || !Number.isFinite(max)) {
-    return null;
-  }
-
-  if (min <= 0 || max <= 0 || min > max) {
-    return null;
-  }
-
+export function readZoomTarget(zoom: number, bounds: ZoomBounds): number {
   const target = clampZoom(zoom, bounds);
 
-  return Number.isFinite(target) && target > 0 ? target : null;
+  return target;
 }
 
 export function roundZoom(zoom: number): number {

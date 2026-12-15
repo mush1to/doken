@@ -16,11 +16,7 @@ static NSString *DokenExportErrorMessage(NSString *code)
     return @"Another export is already running.";
   }
 
-  if ([code isEqualToString:@"doken-export-invalid-request"]) {
-    return @"The export request is not valid.";
-  }
-
-  return @"The export could not start.";
+  return @"The export request is not valid.";
 }
 
 static NSDictionary *DokenExportRequestDictionary(JS::NativeDokenExport::ExportRequestInput &request)

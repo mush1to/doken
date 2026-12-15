@@ -37,7 +37,6 @@ RCT_EXPORT_MODULE()
   NSDictionary *dictionary = @{
     @"sourcePath" : request.sourcePath(),
     @"fileName" : request.fileName(),
-    @"mimeType" : request.mimeType(),
   };
 
   [_core saveFile:dictionary

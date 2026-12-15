@@ -7,7 +7,7 @@ export type DurationRounding = 'round' | 'floor';
 
 export function splitDurationMs(
   durationMs: number,
-  rounding: DurationRounding = 'round',
+  rounding: DurationRounding,
 ): DurationParts | null {
   if (!Number.isFinite(durationMs) || durationMs < 0) {
     return null;

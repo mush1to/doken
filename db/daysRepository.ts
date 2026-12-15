@@ -27,7 +27,6 @@ type NewRecordingInput = {
   durationMs: number;
   comment?: string;
   fileName: string;
-  isMuted?: boolean;
 };
 
 let recordingSequence = 0;
@@ -140,7 +139,6 @@ export async function addRecording(input: NewRecordingInput): Promise<Recording>
   const durationMs = normalizeDuration(input.durationMs);
   const fileName = normalizeFileName(input.fileName);
   const comment = input.comment ?? '';
-  const isMuted = input.isMuted === true;
   const dayId = getLocalDayId(startedAt);
   const hour = getLocalHour(startedAt);
   const now = Date.now();
@@ -153,7 +151,7 @@ export async function addRecording(input: NewRecordingInput): Promise<Recording>
     );
     await transaction.executeAsync(
       `INSERT INTO recordings (${RECORDING_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [id, dayId, startedAt, hour, durationMs, comment, fileName, isMuted ? 1 : 0, now, now],
+      [id, dayId, startedAt, hour, durationMs, comment, fileName, 0, now, now],
     );
   });
 
@@ -165,7 +163,7 @@ export async function addRecording(input: NewRecordingInput): Promise<Recording>
     durationMs,
     comment,
     fileName,
-    isMuted,
+    isMuted: false,
   };
 }
 

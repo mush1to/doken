@@ -175,7 +175,7 @@ class DokenExportService : Service() {
     if (!ok) {
       target?.release()
 
-      val reason = failureReason ?: outcome?.reason ?: ExportReasons.REASON_FAILED
+      val reason = failureReason ?: outcome!!.reason
 
       Log.w(TAG, "service-failure job=${surface.jobId} reason=$reason")
 
@@ -187,20 +187,20 @@ class DokenExportService : Service() {
       return
     }
 
-    val success = outcome
+    val success = outcome!!
 
     ExportBridge.complete(
         ExportOutcome(
             jobId = surface.jobId,
             ok = true,
             reason = "",
-            outputPath = success?.outputPath.orEmpty(),
-            width = success?.width ?: surface.width,
-            height = success?.height ?: surface.height,
-            fps = success?.fps ?: surface.fps,
-            frameCount = success?.frameCount ?: 0,
-            resolutionFallback = success?.resolutionFallback.orEmpty(),
-            encoderFallback = success?.encoderFallback.orEmpty(),
+            outputPath = success.outputPath,
+            width = success.width,
+            height = success.height,
+            fps = success.fps,
+            frameCount = success.frameCount,
+            resolutionFallback = success.resolutionFallback,
+            encoderFallback = success.encoderFallback,
         ),
     )
 
@@ -279,14 +279,7 @@ class DokenExportService : Service() {
   }
 
   private fun stopForegroundCompat() {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-      stopForeground(STOP_FOREGROUND_REMOVE)
-
-      return
-    }
-
-    @Suppress("DEPRECATION")
-    stopForeground(true)
+    stopForeground(STOP_FOREGROUND_REMOVE)
   }
 
   private fun notifyProgress(percent: Int, clipIndex: Int, clipCount: Int) {

@@ -42,7 +42,6 @@ export type ClipFormatResult = {
   width: number;
   height: number;
   fps: number;
-  fpsSource: string;
 };
 
 export type ExportProgressEvent = {
@@ -53,7 +52,6 @@ export type ExportProgressEvent = {
 };
 
 export type ExportResultEvent = {
-  jobId: string;
   ok: boolean;
   reason: string;
   outputPath: string;
@@ -61,8 +59,6 @@ export type ExportResultEvent = {
   height: number;
   fps: number;
   frameCount: number;
-  resolutionFallback: string;
-  encoderFallback: string;
 };
 
 export interface Spec extends TurboModule {

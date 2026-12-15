@@ -401,10 +401,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   const displayUnlimited = recordingBusy ? acceptedUnlimited : unlimitedRecording;
   const overlayTime = isRecording ? recordingClockRef.current : clock;
   const recordingTextOverlaySettings = recordingTextOverlaySettingsRef.current;
-  const overlaySettings =
-    isRecording && recordingTextOverlaySettings !== null
-      ? recordingTextOverlaySettings
-      : textOverlaySettings;
+  const overlaySettings = isRecording ? recordingTextOverlaySettings! : textOverlaySettings;
   const CommentIcon = commentIcon(comment);
 
   return (

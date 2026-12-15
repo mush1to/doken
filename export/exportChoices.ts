@@ -67,7 +67,7 @@ export function describeSelectedChoices(selected: readonly SelectionClip[]): Exp
   };
 }
 
-export function describeExportChoices(
+function describeExportChoices(
   clips: readonly SelectionClip[],
   selectedIds: readonly string[],
 ): ExportChoiceState {
@@ -95,7 +95,7 @@ export function reconcileFormatDraftWithChoices(
   return { resolution, frameRate };
 }
 
-export function reconcileFormatDraft(
+function reconcileFormatDraft(
   draft: ExportFormatDraft,
   clips: readonly SelectionClip[],
   selectedIds: readonly string[],

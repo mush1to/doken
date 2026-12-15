@@ -156,7 +156,7 @@ class DokenExportModule(reactContext: ReactApplicationContext) :
     val overlay = parseOverlay(overlayMap) ?: return null
     val clips = ExportClipParser.parse(request.getArray("clips")) ?: return null
 
-    if (width <= 0 || height <= 0 || fps <= 0 || clips.isEmpty()) {
+    if (width <= 0 || height <= 0 || fps <= 0) {
       return null
     }
 

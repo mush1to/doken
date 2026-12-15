@@ -18,7 +18,7 @@ export type ExportModalView =
       title: string;
       detail: string;
       saveNote: string | null;
-      saveTone: 'none' | 'ok' | 'error';
+      saveTone: 'none' | 'error';
       actions: ExportModalAction[];
     }
   | {
@@ -59,7 +59,7 @@ function formatExportElapsed(elapsedMs: number): string {
 }
 
 function describeExportStage(progress: ExportRunProgress): string {
-  const total = progress.clipCount > 0 ? progress.clipCount : 1;
+  const total = progress.clipCount;
   const index = Math.min(total, Math.max(1, progress.clipIndex + 1));
 
   return `クリップ ${index} / ${total}`;
@@ -75,10 +75,10 @@ function describeExportResultDetail(result: ExportRunSuccess): string {
 
 function describeExportSaveState(save: ExportSaveState): {
   note: string | null;
-  tone: 'none' | 'ok' | 'error';
+  tone: 'none' | 'error';
 } {
   if (save.phase === 'saved') {
-    return { note: `保存しました（${save.fileName}）`, tone: 'ok' };
+    return { note: `保存しました（${save.fileName}）`, tone: 'none' };
   }
 
   if (save.phase === 'cancelled') {

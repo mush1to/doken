@@ -32,8 +32,8 @@ internal object EncoderPlanner {
   }
 
   fun fitWithin(width: Int, height: Int, maxWidth: Int, maxHeight: Int): Size {
-    val sourceWidth = if (width > 0) width else maxWidth
-    val sourceHeight = if (height > 0) height else maxHeight
+    val sourceWidth = width
+    val sourceHeight = height
 
     if (sourceWidth <= maxWidth && sourceHeight <= maxHeight) {
       return Size(evenDimension(sourceWidth), evenDimension(sourceHeight))
@@ -56,10 +56,6 @@ internal object EncoderPlanner {
       candidates: List<Candidate>,
       supports: (Candidate, Int, Int, Int) -> Boolean,
   ): Plan? {
-    if (width <= 0 || height <= 0 || fps <= 0) {
-      return null
-    }
-
     val requested = Size(evenDimension(width), evenDimension(height))
     val sizes = listOf(
         requested,

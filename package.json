@@ -8,9 +8,6 @@
     "url": "git+https://github.com/mush1to/doken.git"
   },
   "scripts": {
-    "android": "react-native run-android",
-    "ios": "react-native run-ios",
-    "start": "react-native start",
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "lint": "npm run lint:docs && npm run lint:code && npm run lint:no-comments",
@@ -19,9 +16,7 @@
     "lint:no-comments": "node scripts/check-no-comments.mjs",
     "lint:md": "markdownlint-cli2",
     "lint:text": "textlint \"**/*.md\"",
-    "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "fix": "npm run fix:md && npm run fix:text",
     "fix:md": "markdownlint-cli2 --fix",
     "fix:text": "textlint --fix \"**/*.md\""
   },
@@ -50,7 +45,6 @@
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
-    "@babel/preset-env": "^7.25.3",
     "@babel/runtime": "^7.25.0",
     "@react-native-community/cli": "21.1.1",
     "@react-native-community/cli-platform-android": "21.1.1",

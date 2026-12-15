@@ -12,10 +12,6 @@ enum DokenExportRenderer {
     canvasWidth: Int,
     canvasHeight: Int
   ) -> Bool {
-    guard canvasWidth > 0, canvasHeight > 0 else {
-      return false
-    }
-
     guard let sourceImage = image(from: source) else {
       return false
     }
@@ -57,10 +53,10 @@ enum DokenExportRenderer {
     )
 
     let destinationRect = CGRect(
-      x: fit.rect.x,
-      y: fit.rect.y,
-      width: fit.rect.width,
-      height: fit.rect.height
+      x: fit.x,
+      y: fit.y,
+      width: fit.width,
+      height: fit.height
     )
 
     drawImage(
@@ -92,10 +88,6 @@ enum DokenExportRenderer {
     context: CGContext
   ) {
     let transformed = CGRect(origin: .zero, size: naturalSize).applying(transform)
-
-    guard transformed.width > 0, transformed.height > 0, rect.width > 0, rect.height > 0 else {
-      return
-    }
 
     let normalized = transform.concatenating(
       CGAffineTransform(translationX: -transformed.minX, y: -transformed.minY)

@@ -24,7 +24,7 @@ export default function ToggleRow({
   return (
     <Pressable
       testID={testID}
-      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityRole="switch"
       accessibilityState={{ checked: value, disabled }}
       disabled={disabled}
@@ -35,9 +35,7 @@ export default function ToggleRow({
         <>
           <View style={styles.textBlock}>
             <Text style={[styles.label, pressed && styles.pressed]}>{label}</Text>
-            {description === undefined ? null : (
-              <Text style={styles.description}>{description}</Text>
-            )}
+            <Text style={styles.description}>{description}</Text>
           </View>
           <View
             style={[

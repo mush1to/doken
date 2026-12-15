@@ -1,5 +1,4 @@
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
-import type { LucideIcon } from 'lucide-react-native';
 
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { neo } from '../../theme/colors';
@@ -8,7 +7,6 @@ import { FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
 interface Props {
   label: string;
   onPress: () => void;
-  icon?: LucideIcon;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
@@ -17,7 +15,6 @@ interface Props {
 export default function SecondaryButton({
   label,
   onPress,
-  icon: Icon,
   disabled = false,
   style,
   textStyle,
@@ -36,7 +33,6 @@ export default function SecondaryButton({
         style,
       ]}
     >
-      {Icon ? <Icon size={18} color={neo.ink} /> : null}
       <Text style={[styles.text, textStyle]}>{label}</Text>
     </Pressable>
   );

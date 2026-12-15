@@ -1,8 +1,6 @@
 import type { ExportRequest } from './exportTypes';
 import { formatDurationClock, formatFrameRate } from '../utils/format';
 
-export { formatFrameRate };
-
 export const EXPORT_EMPTY_SELECTION_NOTICE = 'クリップを1件以上選ぶと書き出せます';
 
 export const EXPORT_EMPTY_DAY_NOTICE = 'この日の録画はありません';

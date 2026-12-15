@@ -85,7 +85,6 @@ const FAILURE_PREFIXES: readonly { prefix: string; kind: ExportFailureKind }[] =
   { prefix: EXPORT_REASON_CODES.cancelled, kind: 'cancelled' },
   { prefix: EXPORT_REASON_CODES.foregroundDenied, kind: 'foreground-denied' },
   { prefix: EXPORT_REASON_CODES.foregroundTimeout, kind: 'foreground-timeout' },
-  { prefix: EXPORT_REASON_CODES.busy, kind: 'busy' },
 ];
 
 function classifyExportFailure(reason: string): ExportFailureKind {
