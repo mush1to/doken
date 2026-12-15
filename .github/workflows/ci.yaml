@@ -312,6 +312,8 @@ jobs:
 
       - name: "e2e-ios: run Maestro flows"
         run: bash .github/scripts/run-e2e-ios.sh
+        env:
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
 
       - name: "e2e-ios: upload Maestro reports"
         if: always()
