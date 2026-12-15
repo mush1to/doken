@@ -22,7 +22,7 @@ export default function DataActionRow({
 }: Props) {
   return (
     <Pressable
-      accessibilityLabel={label}
+      accessibilityLabel={`${label} ${description}`}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}

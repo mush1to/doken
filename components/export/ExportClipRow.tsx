@@ -18,9 +18,14 @@ type Props = {
 };
 
 export default function ExportClipRow({ clip, index, total, selected, onToggle }: Props) {
+  const time = formatClipClock(clip.startedAt);
+  const accessibilityLabel = clip.isMuted
+    ? `${time} のクリップを選択 ミュート`
+    : `${time} のクリップを選択`;
+
   return (
     <Pressable
-      accessibilityLabel={`${formatClipClock(clip.startedAt)} のクリップを選択`}
+      accessibilityLabel={accessibilityLabel}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
       onPress={onToggle}
@@ -39,7 +44,7 @@ export default function ExportClipRow({ clip, index, total, selected, onToggle }
           <View style={styles.lengthRow}>
             <Text style={styles.lengthText}>{formatClipLength(clip.durationMs)}</Text>
             {clip.isMuted ? (
-              <VolumeX size={LENGTH_FONT_SIZE} color={neo.coral} accessibilityLabel="ミュート" />
+              <VolumeX size={LENGTH_FONT_SIZE} color={neo.coral} accessible={false} />
             ) : null}
           </View>
         </View>

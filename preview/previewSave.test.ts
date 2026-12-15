@@ -85,6 +85,25 @@ describe('プレビューの破棄', () => {
     await Promise.resolve();
   });
 
+  it('破棄したあとは保存しない', async () => {
+    const save = jest.fn(async (_input: SaveRecordingInput) => RECORDING);
+    const onStatusChange = jest.fn();
+    const onFailed = jest.fn();
+    const { deps } = createDeps({ save, onStatusChange, onFailed });
+    const controller = createPreviewController(deps);
+
+    controller.discard(SOURCE_URI);
+    await controller.save({
+      sourceUri: SOURCE_URI,
+      startedAt: RECORDING.startedAt,
+      durationMs: RECORDING.durationMs,
+    });
+
+    expect(save).not.toHaveBeenCalled();
+    expect(onStatusChange).not.toHaveBeenCalled();
+    expect(onFailed).not.toHaveBeenCalled();
+  });
+
   it('保存中は破棄しない', async () => {
     let release: (() => void) | undefined;
     const pending = new Promise<void>((resolve) => {

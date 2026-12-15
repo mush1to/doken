@@ -140,7 +140,7 @@ function buildExportClips(sources: readonly ExportClipSource[]): ExportClipInput
   return sources.map((source) => ({
     path: source.path,
     timeLabel: formatClipClock(source.recording.startedAt),
-    comment: source.recording.comment,
+    comment: source.recording.comment.trim() === '' ? '' : source.recording.comment,
     isMuted: source.recording.isMuted,
   }));
 }

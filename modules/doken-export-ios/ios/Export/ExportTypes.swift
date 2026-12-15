@@ -55,7 +55,7 @@ struct DokenExportRequest {
       return nil
     }
 
-    guard let fps = readInt(value, "fps"), fps > 0 else {
+    guard let fps = readPositiveInt32(value, "fps") else {
       return nil
     }
 
@@ -278,6 +278,20 @@ func readInt(_ value: [String: Any], _ key: String) -> Int? {
   }
 
   return Int(double.rounded())
+}
+
+func readPositiveInt32(_ value: [String: Any], _ key: String) -> Int? {
+  guard let double = readDouble(value, key) else {
+    return nil
+  }
+
+  let rounded = double.rounded()
+
+  guard rounded >= 1, rounded <= Double(Int32.max) else {
+    return nil
+  }
+
+  return Int(rounded)
 }
 
 func readBool(_ value: [String: Any], _ key: String) -> Bool {

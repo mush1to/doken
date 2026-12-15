@@ -41,7 +41,7 @@ export function createPreviewController(deps: PreviewControllerDeps): PreviewCon
 
   return {
     async save(input) {
-      if (status !== 'idle') {
+      if (status !== 'idle' || discarded) {
         return;
       }
 

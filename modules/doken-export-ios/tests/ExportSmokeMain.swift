@@ -921,6 +921,34 @@ enum ExportSmoke {
   _ = busySemaphore.wait(timeout: .now() + 300)
   check((busyOutcome["ok"] as? NSNumber)?.boolValue == true, "busy test export finishes")
 
+  note("stage: request")
+  let originalFpsRequest = makeRequest(
+    jobId: "original-fps-job",
+    outputPath: exports.appendingPathComponent("2026-12-11-4.mp4").path,
+    width: 480,
+    height: 270,
+    fps: 24,
+    clips: clips
+  )
+  check(
+    DokenExportRequest.parse(originalFpsRequest)?.fps == 24,
+    "original fps other than 30 and 60 is accepted"
+  )
+
+  var invalidFpsRequest = originalFpsRequest
+  invalidFpsRequest["fps"] = 2_147_483_648
+  check(DokenExportRequest.parse(invalidFpsRequest) == nil, "out-of-range fps is rejected")
+
+  let invalidFpsCode = DokenExportCore().startExport(
+    invalidFpsRequest,
+    progress: { _ in },
+    completion: { _ in }
+  )
+  check(
+    invalidFpsCode == "doken-export-invalid-request",
+    "out-of-range fps returns invalid request"
+  )
+
     note("stage: done")
   print("CHECKS \(checks) FAILURES \(failures)")
     exit(failures == 0 ? 0 : 1)

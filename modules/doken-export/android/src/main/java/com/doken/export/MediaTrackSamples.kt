@@ -32,6 +32,8 @@ internal object TrackLocator {
   }
 }
 
+private class VideoSampleLimitExceeded : Exception()
+
 internal class TrackScanner private constructor(
     private val extractor: MediaExtractor,
     private val videoTrackIndex: Int,
@@ -39,8 +41,8 @@ internal class TrackScanner private constructor(
 ) : TrackScan {
 
   override fun scan(): TrackScan.Result {
-    val video = collect(videoTrackIndex)
-    val audio = collect(audioTrackIndex)
+    val video = collect(videoTrackIndex, true)
+    val audio = collect(audioTrackIndex, false)
 
     return TrackScan.Result(
         videoTrackIndex = videoTrackIndex,
@@ -50,7 +52,7 @@ internal class TrackScanner private constructor(
     )
   }
 
-  private fun collect(trackIndex: Int): List<Long> {
+  private fun collect(trackIndex: Int, failOnLimit: Boolean): List<Long> {
     if (trackIndex < 0) {
       return emptyList()
     }
@@ -59,24 +61,35 @@ internal class TrackScanner private constructor(
     extractor.seekTo(0L, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
 
     val times = ArrayList<Long>()
+    var hasNextSample = false
 
-    while (times.size < SAMPLE_LIMIT) {
-      val sampleTime = extractor.sampleTime
+    try {
+      while (times.size < SAMPLE_LIMIT) {
+        val sampleTime = extractor.sampleTime
 
-      if (sampleTime < 0L) {
-        break
+        if (sampleTime < 0L) {
+          hasNextSample = false
+          break
+        }
+
+        if (extractor.sampleTrackIndex == trackIndex) {
+          times.add(sampleTime)
+        }
+
+        if (!extractor.advance()) {
+          hasNextSample = false
+          break
+        }
+
+        hasNextSample = true
       }
-
-      if (extractor.sampleTrackIndex == trackIndex) {
-        times.add(sampleTime)
-      }
-
-      if (!extractor.advance()) {
-        break
-      }
+    } finally {
+      extractor.unselectTrack(trackIndex)
     }
 
-    extractor.unselectTrack(trackIndex)
+    if (failOnLimit && times.size >= SAMPLE_LIMIT && hasNextSample) {
+      throw VideoSampleLimitExceeded()
+    }
 
     return times
   }
