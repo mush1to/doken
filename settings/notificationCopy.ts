@@ -57,5 +57,5 @@ export function notificationSaveMessage(display: NotificationPermissionDisplay):
   const schedule =
     display === 'granted' ? HOURLY_SCHEDULE_GRANTED_NOTICE : HOURLY_SCHEDULE_UNGRANTED_NOTICE;
 
-  return `文字設定は次の撮影から反映されます。${schedule}おやすみ時間の開始と終了は境目の時刻も含みます。`;
+  return `${schedule}おやすみ時間の開始と終了は境目の時刻も含みます。`;
 }

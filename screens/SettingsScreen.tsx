@@ -294,10 +294,6 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
         contentContainerStyle={[styles.content, { paddingBottom: 32 + insets.bottom }]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.notice}>
-          <Text style={styles.noticeText}>テキストの設定は次回の撮影から反映されます。</Text>
-        </View>
-
         <View style={styles.previewCard}>
           <Text style={styles.previewTitle}>プレビュー</Text>
           <SettingsPreview settings={textOverlay} />
@@ -495,20 +491,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 20,
     gap: 22,
-  },
-  notice: {
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    backgroundColor: neo.sun,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
-  },
-  noticeText: {
-    fontSize: 13,
-    lineHeight: 20,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   previewCard: {
     gap: 12,
