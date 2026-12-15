@@ -285,7 +285,6 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
         right={
           <HeaderAction
             icon={BookOpen}
-            tint={neo.lilac}
             accessibilityLabel="ライセンス"
             onPress={() => navigation.navigate('Licenses')}
           />
@@ -426,7 +425,6 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
           <DataActionRow
             icon={Upload}
             label="エクスポート"
-            iconTint={neo.mint}
             description="すべての日付と動画データを1つの .doken ファイルにします。"
             disabled={dataBusy}
             onPress={handleExportDoken}
@@ -449,7 +447,13 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
         </SectionCard>
 
         <View style={styles.footer}>
-          <PrimaryButton label="保存" icon={Save} disabled={!canSave} onPress={handleRequestSave} />
+          <PrimaryButton
+            label="保存"
+            icon={Save}
+            disabled={!canSave}
+            onPress={handleRequestSave}
+            style={styles.saveButton}
+          />
         </View>
       </ScrollView>
       <ConfirmModal
@@ -559,5 +563,8 @@ const styles = StyleSheet.create({
   },
   footer: {
     paddingTop: 4,
+  },
+  saveButton: {
+    boxShadow: SHADOW_CARD,
   },
 });

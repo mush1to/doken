@@ -25,7 +25,7 @@ const styles = StyleSheet.create({
     height: 34,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: neo.sun,
+    backgroundColor: neo.surface,
     borderWidth: 2,
     borderColor: neo.ink,
     borderRadius: 3,

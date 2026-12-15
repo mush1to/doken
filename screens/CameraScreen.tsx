@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Linking, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ellipsis from 'lucide-react-native/icons/ellipsis';
 import MessageSquare from 'lucide-react-native/icons/message-square';
 import SwitchCamera from 'lucide-react-native/icons/switch-camera';
 import X from 'lucide-react-native/icons/x';
@@ -498,7 +499,11 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
           onPress={handleOpenComment}
           disabled={!canRecord || isRecording}
         >
-          <MessageSquare size={24} color={neo.ink} />
+          {comment.length > 0 ? (
+            <Ellipsis size={24} color={neo.ink} />
+          ) : (
+            <MessageSquare size={24} color={neo.ink} />
+          )}
         </SquareButton>
         <SquareButton
           accessibilityLabel="前後カメラを切り替える"

@@ -8,17 +8,8 @@ import { neo } from '../../theme/colors';
 import HeaderAction from './HeaderAction';
 import { FORM_UDP_GOTHIC_BOLD } from '../../theme/fonts';
 
-export const HEADER_BACK_TINT = neo.sage;
-
 function BackButton({ onPress }: { onPress: () => void }) {
-  return (
-    <HeaderAction
-      icon={ChevronLeft}
-      tint={HEADER_BACK_TINT}
-      accessibilityLabel="戻る"
-      onPress={onPress}
-    />
-  );
+  return <HeaderAction icon={ChevronLeft} accessibilityLabel="戻る" onPress={onPress} />;
 }
 
 interface Props {

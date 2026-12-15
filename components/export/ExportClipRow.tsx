@@ -7,6 +7,8 @@ import { formatClipClock, formatClipLength } from '../../dayDetail/dayDetailClip
 import { neo } from '../../theme/colors';
 import { FORM_UDP_GOTHIC_BOLD } from '../../theme/fonts';
 
+const LENGTH_FONT_SIZE = 14;
+
 type Props = {
   clip: SelectionClip;
   index: number;
@@ -34,10 +36,12 @@ export default function ExportClipRow({ clip, index, total, selected, onToggle }
       <View style={styles.body}>
         <View style={styles.titleRow}>
           <Text style={styles.timeText}>{formatClipClock(clip.startedAt)}</Text>
-          <Text style={styles.lengthText}>{formatClipLength(clip.durationMs)}</Text>
-          {clip.isMuted ? (
-            <VolumeX size={18} color={neo.coral} accessibilityLabel="ミュート" />
-          ) : null}
+          <View style={styles.lengthRow}>
+            <Text style={styles.lengthText}>{formatClipLength(clip.durationMs)}</Text>
+            {clip.isMuted ? (
+              <VolumeX size={LENGTH_FONT_SIZE} color={neo.coral} accessibilityLabel="ミュート" />
+            ) : null}
+          </View>
         </View>
       </View>
       <Text style={styles.orderText}>
@@ -92,8 +96,13 @@ const styles = StyleSheet.create({
     fontFamily: FORM_UDP_GOTHIC_BOLD,
     fontVariant: ['tabular-nums'],
   },
+  lengthRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
   lengthText: {
-    fontSize: 14,
+    fontSize: LENGTH_FONT_SIZE,
     color: neo.ink,
     fontFamily: FORM_UDP_GOTHIC_BOLD,
     fontVariant: ['tabular-nums'],

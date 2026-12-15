@@ -2,10 +2,10 @@ import type { LucideIcon } from 'lucide-react-native';
 
 import { Pressable, StyleSheet } from 'react-native';
 import { neo } from '../../theme/colors';
+import { SHADOW_CARD } from '../../theme/shadows';
 
 interface Props {
   icon: LucideIcon;
-  tint: string;
   shape?: 'square' | 'circle';
   accessibilityLabel: string;
   onPress: () => void;
@@ -14,7 +14,6 @@ interface Props {
 
 export default function HeaderAction({
   icon: Icon,
-  tint,
   shape = 'square',
   accessibilityLabel,
   onPress,
@@ -30,7 +29,6 @@ export default function HeaderAction({
       style={({ pressed }) => [
         styles.button,
         shape === 'circle' && styles.circle,
-        { backgroundColor: tint },
         disabled && styles.disabled,
         pressed && styles.pressed,
       ]}
@@ -49,6 +47,8 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: neo.ink,
     borderRadius: 4,
+    backgroundColor: neo.surface,
+    boxShadow: SHADOW_CARD,
   },
   circle: {
     borderRadius: 23,

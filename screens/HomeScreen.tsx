@@ -301,14 +301,12 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
           <>
             <HeaderAction
               icon={Plus}
-              tint={neo.sun}
               accessibilityLabel="日付カードを追加"
               disabled={status === 'ready'}
               onPress={() => setAddDayVisible(true)}
             />
             <HeaderAction
               icon={Settings}
-              tint={neo.lilac}
               accessibilityLabel="設定を開く"
               onPress={() => navigation.navigate('Settings')}
             />
@@ -519,9 +517,9 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     right: 24,
-    width: 66,
-    height: 66,
-    borderRadius: 33,
+    width: 74,
+    height: 74,
+    borderRadius: 37,
     backgroundColor: neo.coral,
     borderWidth: 3,
     borderColor: neo.ink,

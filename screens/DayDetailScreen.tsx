@@ -3,6 +3,7 @@ import { Alert, FlatList, Pressable, StatusBar, StyleSheet, Text, View } from 'r
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Download from 'lucide-react-native/icons/download';
+import Ellipsis from 'lucide-react-native/icons/ellipsis';
 import MessageSquare from 'lucide-react-native/icons/message-square';
 import Play from 'lucide-react-native/icons/play';
 import Timer from 'lucide-react-native/icons/timer';
@@ -74,7 +75,7 @@ const ClipCard = ({
           style={[styles.actionButton, styles.framedAction]}
         />
         <IconButton
-          icon={MessageSquare}
+          icon={clip.comment.length > 0 ? Ellipsis : MessageSquare}
           accessibilityLabel="コメント"
           onPress={onEditComment}
           size={23}
@@ -260,7 +261,6 @@ export default function DayDetailScreen({ navigation, route }: ScreenProps<'DayD
         right={
           <HeaderAction
             icon={Download}
-            tint={neo.mint}
             accessibilityLabel="書き出しを開く"
             disabled={exportDisabled}
             onPress={() => navigation.navigate('Export', { dayId })}
@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
     padding: 16,
-    backgroundColor: neo.surface,
+    backgroundColor: neo.sun,
     borderWidth: 3,
     borderColor: neo.ink,
     borderRadius: 4,
