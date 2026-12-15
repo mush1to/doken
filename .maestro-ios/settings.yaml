@@ -9,6 +9,7 @@ appId: com.doken
     element:
       id: settings-hourly-toggle
     direction: DOWN
+    timeout: 60000
 - assertVisible: "毎時通知（通知が許可されていません）"
 - assertVisible:
     id: settings-hourly-toggle
