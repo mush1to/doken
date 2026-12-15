@@ -3,14 +3,13 @@ import { Alert, FlatList, Pressable, StatusBar, StyleSheet, Text, View } from 'r
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Download from 'lucide-react-native/icons/download';
-import Ellipsis from 'lucide-react-native/icons/ellipsis';
-import MessageSquare from 'lucide-react-native/icons/message-square';
 import Play from 'lucide-react-native/icons/play';
 import Timer from 'lucide-react-native/icons/timer';
 import Trash2 from 'lucide-react-native/icons/trash-2';
 import Volume2 from 'lucide-react-native/icons/volume-2';
 import VolumeX from 'lucide-react-native/icons/volume-x';
 import CommentModal from '../components/CommentModal';
+import { commentIcon } from '../components/ui/commentIcon';
 import ConfirmModal from '../components/ConfirmModal';
 import PreviewPlayer from '../components/dayDetail/PreviewPlayer';
 import HeaderAction from '../components/ui/HeaderAction';
@@ -75,7 +74,7 @@ const ClipCard = ({
           style={[styles.actionButton, styles.framedAction]}
         />
         <IconButton
-          icon={clip.comment.length > 0 ? Ellipsis : MessageSquare}
+          icon={commentIcon(clip.comment)}
           accessibilityLabel="コメント"
           onPress={onEditComment}
           size={23}
