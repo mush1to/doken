@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react-native';
 
 import { Pressable, StyleSheet } from 'react-native';
 import { neo } from '../../theme/colors';
-import { SHADOW_CARD } from '../../theme/shadows';
+import { SHADOW_ICON } from '../../theme/shadows';
 
 interface Props {
   icon: LucideIcon;
@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
     borderColor: neo.ink,
     borderRadius: 4,
     backgroundColor: neo.surface,
-    boxShadow: SHADOW_CARD,
+    boxShadow: SHADOW_ICON,
   },
   circle: {
     borderRadius: 23,
