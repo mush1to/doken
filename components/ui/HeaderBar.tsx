@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
 import type { StyleProp, TextStyle } from 'react-native';
 
-import { StyleSheet, Text, View } from 'react-native';
+import { PixelRatio, StyleSheet, Text, View } from 'react-native';
 import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { neo } from '../../theme/colors';
 import HeaderAction from './HeaderAction';
 import { FORM_UDP_GOTHIC_BOLD } from '../../theme/fonts';
+
+const RULE_HEIGHT = PixelRatio.roundToNearestPixel(3);
+const PAGE_HORIZONTAL_PADDING = PixelRatio.roundToNearestPixel(20);
 
 function BackButton({ onPress }: { onPress: () => void }) {
   return <HeaderAction icon={ChevronLeft} accessibilityLabel="戻る" onPress={onPress} />;
@@ -88,11 +91,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   rule: {
-    height: 3,
+    height: RULE_HEIGHT,
     backgroundColor: neo.ink,
   },
   page: {
-    paddingHorizontal: 20,
+    paddingHorizontal: PAGE_HORIZONTAL_PADDING,
     paddingBottom: 14,
     backgroundColor: neo.canvas,
   },
@@ -111,7 +114,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   pageRule: {
-    height: 3,
+    height: RULE_HEIGHT,
     marginTop: 18,
     backgroundColor: neo.ink,
   },
