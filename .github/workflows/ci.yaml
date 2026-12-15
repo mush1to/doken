@@ -133,7 +133,7 @@ jobs:
             -dname "CN=doken CI, OU=doken, O=doken, L=CI, S=CI, C=JP"
 
       - name: Build release APK
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --build-cache --no-daemon
         working-directory: android
         env:
           DOKEN_UPLOAD_STORE_FILE: ${{ runner.temp }}/doken-release.keystore
@@ -182,8 +182,15 @@ jobs:
       - name: Install CocoaPods dependencies
         run: bundle exec pod install --project-directory=ios
 
+      - name: Cache DerivedData
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/derived
+          key: derived-${{ runner.os }}-${{ hashFiles('ios/Podfile.lock', 'package-lock.json') }}
+          restore-keys: derived-${{ runner.os }}-
+
       - name: Build for iOS Simulator
-        run: xcodebuild -workspace ios/doken.xcworkspace -scheme doken -configuration Release -sdk iphonesimulator -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO build
+        run: xcodebuild -workspace ios/doken.xcworkspace -scheme doken -configuration Release -sdk iphonesimulator -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS=arm64 build
 
       - name: Package simulator app
         run: ditto -c -k --sequesterRsrc --keepParent "$RUNNER_TEMP/derived/Build/Products/Release-iphonesimulator/doken.app" "$RUNNER_TEMP/doken-ios-sim.zip"
