@@ -37,7 +37,18 @@ enum DokenExportTimeline {
         return nil
       }
 
-      let frames = max(1, Int((duration * Double(request.fps)).rounded()))
+      let rounded = (duration * Double(request.fps)).rounded()
+
+      guard let counted = Int(exactly: rounded) else {
+        return nil
+      }
+
+      let frames = max(1, counted)
+
+      if frames > Int.max - startFrame {
+        return nil
+      }
+
       let naturalSize = track.naturalSize
       let transformed = CGRect(origin: .zero, size: naturalSize).applying(track.preferredTransform)
       let displayWidth = abs(transformed.width)

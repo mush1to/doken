@@ -102,13 +102,19 @@ internal class TrackScanner private constructor(
     fun open(path: String): TrackScanner {
       val extractor = MediaExtractor()
 
-      extractor.setDataSource(path)
+      try {
+        extractor.setDataSource(path)
 
-      return TrackScanner(
-          extractor = extractor,
-          videoTrackIndex = TrackLocator.videoTrack(extractor),
-          audioTrackIndex = TrackLocator.audioTrack(extractor),
-      )
+        return TrackScanner(
+            extractor = extractor,
+            videoTrackIndex = TrackLocator.videoTrack(extractor),
+            audioTrackIndex = TrackLocator.audioTrack(extractor),
+        )
+      } catch (error: Exception) {
+        runCatching { extractor.release() }
+
+        throw error
+      }
     }
 
     fun scanOf(path: String): TrackScan.Result {
@@ -260,16 +266,22 @@ internal class ExtractorSampleSource private constructor(
 
       val readers = ArrayList<TrackReader>()
 
-      for (index in intArrayOf(scan.videoTrackIndex, scan.audioTrackIndex)) {
-        if (index < 0 || readers.any { it.trackIndex == index }) {
-          continue
-        }
+      try {
+        for (index in intArrayOf(scan.videoTrackIndex, scan.audioTrackIndex)) {
+          if (index < 0 || readers.any { it.trackIndex == index }) {
+            continue
+          }
 
-        if (!formats.containsKey(index)) {
-          throw IllegalStateException(MISSING_TRACK_FORMAT + index)
-        }
+          if (!formats.containsKey(index)) {
+            throw IllegalStateException(MISSING_TRACK_FORMAT + index)
+          }
 
-        readers.add(MediaExtractorTrackReader.open(path, index))
+          readers.add(MediaExtractorTrackReader.open(path, index))
+        }
+      } catch (error: Exception) {
+        readers.forEach { runCatching { it.release() } }
+
+        throw error
       }
 
       return ExtractorSampleSource(

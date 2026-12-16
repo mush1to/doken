@@ -6,7 +6,7 @@ import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts
 
 type Props = {
   label: string;
-  accessibilityName?: string;
+  accessibilityName: string;
   value: string;
   canDecrease: boolean;
   canIncrease: boolean;

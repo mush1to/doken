@@ -120,7 +120,7 @@ internal class ExportTarget private constructor(
       val requested = File(requestedPath)
       val directory = requested.parentFile ?: return null
 
-      if (!directory.isDirectory && !directory.mkdirs()) {
+      if (!directory.isDirectory && !runCatching { directory.mkdirs() }.getOrDefault(false)) {
         return null
       }
 
@@ -133,7 +133,7 @@ internal class ExportTarget private constructor(
 
         val claim = File(directory, ExportNames.claimNameFor(stem, attempt))
 
-        if (!claim.createNewFile()) {
+        if (!runCatching { claim.createNewFile() }.getOrDefault(false)) {
           continue
         }
 
