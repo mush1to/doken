@@ -5,14 +5,25 @@ import { isNotLinkedError } from '../utils/errors';
 
 const EXPORT_SAVE_MIME_TYPE = 'video/mp4';
 
-const EXPORT_SAVE_FAILED_NOTICE =
-  '保存に失敗しました。動画はアプリ内の書き出しフォルダに残っています。';
+const EXPORT_SAVE_FAILED_NOTICE = '保存に失敗しました。書き出しファイルは削除しました。';
 
-const EXPORT_SAVE_CANCELLED_NOTICE =
-  '保存を取りやめました。動画はアプリ内の書き出しフォルダに残っています。';
+const EXPORT_SAVE_CANCELLED_NOTICE = '保存を取りやめました。書き出しファイルは削除しました。';
 
 export const EXPORT_SAVE_UNLINKED_NOTICE =
-  'この端末では保存先を選べません。動画はアプリ内の書き出しフォルダに残っています。';
+  'この端末では保存先を選べません。書き出しファイルは削除しました。';
+
+type ExportRemoveFileFn = (path: string) => Promise<void>;
+
+async function removeExportOutputQuietly(
+  remove: ExportRemoveFileFn,
+  outputPath: string,
+): Promise<void> {
+  try {
+    await remove(outputPath);
+  } catch {
+    return;
+  }
+}
 
 export function buildExportSaveRequest(
   outputPath: string,
@@ -47,15 +58,27 @@ function readSaveErrorNotice(error: unknown): string {
 }
 
 export async function runExportSave(
-  save: SaveFileFn,
+  save: SaveFileFn | null,
   outputPath: string,
   fileName: string,
+  remove: ExportRemoveFileFn,
 ): Promise<ExportSaveOutcome> {
+  if (save === null) {
+    await removeExportOutputQuietly(remove, outputPath);
+
+    return { phase: 'failed', message: EXPORT_SAVE_UNLINKED_NOTICE };
+  }
+
   try {
     const result = await save(buildExportSaveRequest(outputPath, fileName));
+    const outcome = toExportSaveOutcome(result, fileName);
 
-    return toExportSaveOutcome(result, fileName);
+    await removeExportOutputQuietly(remove, outputPath);
+
+    return outcome;
   } catch (error) {
+    await removeExportOutputQuietly(remove, outputPath);
+
     return { phase: 'failed', message: readSaveErrorNotice(error) };
   }
 }

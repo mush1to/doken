@@ -1,5 +1,9 @@
 import type { ExportLeftoverDeps } from './exportLeftovers';
-import { removeExportLeftovers, resolveExportsDirectory } from './exportLeftovers';
+import {
+  removeAllExportFiles,
+  removeExportLeftovers,
+  resolveExportsDirectory,
+} from './exportLeftovers';
 import ReactNativeBlobUtil from 'react-native-blob-util';
 
 const { fs } = ReactNativeBlobUtil;
@@ -17,4 +21,8 @@ function createBlobLeftoverDeps(exportsDir: string): ExportLeftoverDeps {
 
 export function cleanupExportLeftovers(): Promise<void> {
   return removeExportLeftovers(createBlobLeftoverDeps(resolveExportsDirectory()));
+}
+
+export function cleanupExportsOnLaunch(): Promise<void> {
+  return removeAllExportFiles(createBlobLeftoverDeps(resolveExportsDirectory()));
 }

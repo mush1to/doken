@@ -20,6 +20,8 @@ const ACTION_LABELS: Readonly<Record<ExportModalAction, string>> = {
   close: '閉じる',
 };
 
+const PRIMARY_ACTIONS: readonly ExportModalAction[] = ['save', 'retry', 'close', 'cancel'];
+
 function ProgressBar({ percent }: { percent: number }) {
   const width = `${Math.max(0, Math.min(100, percent))}%` as const;
 
@@ -66,7 +68,7 @@ function renderBody(view: ExportModalView): ReactNode {
             {view.saveNote}
           </Text>
         )}
-        <Text style={styles.hint}>動画はアプリ内の書き出しフォルダに保存されています。</Text>
+        {view.hint === null ? null : <Text style={styles.hint}>{view.hint}</Text>}
       </>
     );
   }
@@ -79,11 +81,8 @@ export default function ExportProgressModal({ view, onAction }: Props) {
     return null;
   }
 
-  const primaryAction: ExportModalAction = view.actions.includes('save')
-    ? 'save'
-    : view.actions.includes('retry')
-      ? 'retry'
-      : 'cancel';
+  const primaryAction: ExportModalAction =
+    PRIMARY_ACTIONS.find((action) => view.actions.includes(action)) ?? 'cancel';
   const secondaryActions = view.actions.filter((action) => action !== primaryAction);
 
   return (

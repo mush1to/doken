@@ -39,13 +39,10 @@ function joinPath(directory: string, name: string): string {
   return `${directory.replace(/\/+$/, '')}/${name}`;
 }
 
-export async function removeExportLeftovers(deps: ExportLeftoverDeps): Promise<void> {
-  if (!(await deps.exists(deps.exportsDir))) {
-    return;
-  }
-
-  const names = selectExportLeftovers(await deps.list(deps.exportsDir));
-
+async function removeExportNames(
+  deps: ExportLeftoverDeps,
+  names: readonly string[],
+): Promise<void> {
   for (const name of names) {
     try {
       await deps.remove(joinPath(deps.exportsDir, name));
@@ -53,4 +50,20 @@ export async function removeExportLeftovers(deps: ExportLeftoverDeps): Promise<v
       continue;
     }
   }
+}
+
+export async function removeExportLeftovers(deps: ExportLeftoverDeps): Promise<void> {
+  if (!(await deps.exists(deps.exportsDir))) {
+    return;
+  }
+
+  await removeExportNames(deps, selectExportLeftovers(await deps.list(deps.exportsDir)));
+}
+
+export async function removeAllExportFiles(deps: ExportLeftoverDeps): Promise<void> {
+  if (!(await deps.exists(deps.exportsDir))) {
+    return;
+  }
+
+  await removeExportNames(deps, await deps.list(deps.exportsDir));
 }

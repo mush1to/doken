@@ -45,7 +45,6 @@ import {
 } from '../export/exportScreenState';
 import { isRunActive, type ExportRunState } from '../export/exportRunState';
 import { resolveExportModalView } from '../export/exportProgressCopy';
-import { EXPORT_SAVE_UNLINKED_NOTICE } from '../export/exportSave';
 import { readSaveFileFn } from '../export/exportSaveNative';
 import { buildExportSaveFileName, runExportSave } from '../export/exportSave';
 import { useExportAppState } from '../export/useExportAppState';
@@ -53,6 +52,7 @@ import { useLoadStatus } from '../hooks/useLoadStatus';
 import { cleanupWhenIdle } from '../export/exportStartup';
 import { getExportRunner } from '../export/exportRunnerInstance';
 import { useExportRun } from '../export/useExportRun';
+import { removeFileQuietly } from '../storage/files';
 import { getTextOverlaySettings } from '../storage/settings';
 import { neo } from '../theme/colors';
 import type { ScreenProps } from '../types/navigation';
@@ -151,20 +151,17 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
 
   const handleSaveRun = useCallback(() => {
     const succeededRun = run as Extract<ExportRunState, { phase: 'succeeded' }>;
-    const save = readSaveFileFn();
-
-    if (save === null) {
-      Alert.alert('保存できません', EXPORT_SAVE_UNLINKED_NOTICE);
-
-      return;
-    }
-
     const active = getExportRunner();
     const fileName = buildExportSaveFileName(succeededRun.request.selection.dayId);
 
     active.startSave();
 
-    void runExportSave(save, succeededRun.result.outputPath, fileName).then((outcome) => {
+    void runExportSave(
+      readSaveFileFn(),
+      succeededRun.result.outputPath,
+      fileName,
+      removeFileQuietly,
+    ).then((outcome) => {
       active.endSave(outcome);
     });
   }, [run]);
