@@ -8,6 +8,11 @@
     "url": "git+https://github.com/mush1to/doken.git"
   },
   "scripts": {
+    "start": "react-native start",
+    "android": "react-native run-android",
+    "ios": "react-native run-ios",
+    "build:android": "node scripts/build-android.mjs",
+    "build:ios": "node scripts/build-ios.mjs",
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "lint": "npm run lint:docs && npm run lint:code && npm run lint:no-comments",

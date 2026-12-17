@@ -16,3 +16,46 @@
 
 - Android
 - iOS
+
+## 開発
+
+前提:
+
+- Node.js 24
+- JDK 17
+- Android SDK
+
+依存関係をインストールする:
+
+```bash
+npm ci
+```
+
+チェックを実行する:
+
+```bash
+npm run typecheck
+npm run lint
+npm run format:check
+npm test
+```
+
+アプリを起動する:
+
+```bash
+npm start
+npm run android
+npm run ios
+```
+
+リリースビルドを実行する:
+
+```bash
+npm run build:android
+npm run build:android -- x86_64
+npm run build:ios
+```
+
+`build:android` は引数が無ければ `arm64-v8a` 向けに `assembleRelease` を実行する。アーキテクチャは引数で変更でき、カンマ区切りで複数指定できる。署名設定の `DOKEN_UPLOAD_*` が環境変数・`~/.gradle/gradle.properties`・`android/gradle.properties` のいずれにも無い場合は `android/app/debug.keystore` の debug 署名を使う。
+
+`build:ios` は macOS でのみ実行でき、iOS Simulator 向けの Release ビルドを `ios/build` へ出力する。
