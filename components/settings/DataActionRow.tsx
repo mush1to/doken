@@ -1,25 +1,16 @@
-import type { LucideIcon } from 'lucide-react-native';
-
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { neo } from '../../theme/colors';
 import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../theme/fonts';
 
 type Props = {
-  icon: LucideIcon;
   label: string;
   description: string;
   disabled?: boolean;
   onPress: () => void;
 };
 
-export default function DataActionRow({
-  icon: Icon,
-  label,
-  description,
-  disabled = false,
-  onPress,
-}: Props) {
+export default function DataActionRow({ label, description, disabled = false, onPress }: Props) {
   return (
     <Pressable
       accessibilityLabel={`${label} ${description}`}
@@ -33,9 +24,6 @@ export default function DataActionRow({
         pressed && styles.rowPressed,
       ]}
     >
-      <View style={styles.iconBox}>
-        <Icon size={20} color={neo.ink} />
-      </View>
       <View style={styles.textBlock}>
         <Text style={styles.label}>{label}</Text>
         <Text style={styles.description}>{description}</Text>
@@ -57,16 +45,6 @@ const styles = StyleSheet.create({
   },
   rowPressed: {
     opacity: 0.7,
-  },
-  iconBox: {
-    width: 34,
-    height: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: neo.surface,
-    borderWidth: 2,
-    borderColor: neo.ink,
-    borderRadius: 3,
   },
   textBlock: {
     flex: 1,

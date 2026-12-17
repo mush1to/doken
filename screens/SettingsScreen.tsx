@@ -9,10 +9,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Bell from 'lucide-react-native/icons/bell';
 import BookOpen from 'lucide-react-native/icons/book-open';
 import Database from 'lucide-react-native/icons/database';
-import Download from 'lucide-react-native/icons/download';
 import Save from 'lucide-react-native/icons/save';
 import Type from 'lucide-react-native/icons/type';
-import Upload from 'lucide-react-native/icons/upload';
 import ConfirmModal from '../components/ConfirmModal';
 import DataActionRow from '../components/settings/DataActionRow';
 import FontSelector from '../components/settings/FontSelector';
@@ -409,7 +407,6 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
 
         <SectionCard icon={Database} title="バックアップ">
           <DataActionRow
-            icon={Download}
             label="インポート"
             description=".doken ファイルを選択し、未登録の日付と動画データを取り込みます。"
             disabled={dataBusy}
@@ -417,7 +414,6 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
           />
           <Divider />
           <DataActionRow
-            icon={Upload}
             label="エクスポート"
             description="すべての日付と動画データを1つの .doken ファイルにします。"
             disabled={dataBusy}
