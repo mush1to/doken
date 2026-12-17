@@ -16,3 +16,19 @@
 
 - Android
 - iOS
+
+## 開発
+
+依存関係をインストールする:
+
+```bash
+npm ci
+```
+
+リリースビルドを実行する:
+
+```bash
+npm run build:android
+npm run build:android -- x86_64
+npm run build:ios
+```
