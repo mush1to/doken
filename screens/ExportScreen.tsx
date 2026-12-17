@@ -49,7 +49,7 @@ import { readSaveFileFn } from '../export/exportSaveNative';
 import { buildExportSaveFileName, runExportSave } from '../export/exportSave';
 import { useExportAppState } from '../export/useExportAppState';
 import { useLoadStatus } from '../hooks/useLoadStatus';
-import { cleanupWhenIdle } from '../export/exportStartup';
+import { cleanupWhenIdle, prepareExportOnLaunch } from '../export/exportStartup';
 import { getExportRunner } from '../export/exportRunnerInstance';
 import { useExportRun } from '../export/useExportRun';
 import { removeFileQuietly } from '../storage/files';
@@ -142,7 +142,10 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
     }
 
     setClockMs(readLocalNowMs());
-    getExportRunner().begin(next);
+
+    void prepareExportOnLaunch().then(() => {
+      getExportRunner().begin(next);
+    });
   }, [state]);
 
   const handleCloseRun = useCallback(() => {
@@ -176,7 +179,10 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
 
       if (action === 'retry') {
         setClockMs(readLocalNowMs());
-        getExportRunner().retry();
+
+        void prepareExportOnLaunch().then(() => {
+          getExportRunner().retry();
+        });
 
         return;
       }
