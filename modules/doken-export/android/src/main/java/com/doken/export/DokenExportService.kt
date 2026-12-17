@@ -344,7 +344,10 @@ class DokenExportService : Service() {
 
     ActivityManager.getMyMemoryState(state)
 
-    return state.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
+    val importance = state.importance
+
+    return importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND ||
+        importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
   }
 
   private fun buildProgressNotification(percent: Int, clipIndex: Int, clipCount: Int): Notification {
