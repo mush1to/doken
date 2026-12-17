@@ -1,0 +1,29 @@
+buildscript {
+    def dokenVersion = { String name ->
+        def value = project.findProperty(name)
+        if (value == null || value.toString().trim().isEmpty()) {
+            throw new GradleException("${name} is not set in android/gradle.properties")
+        }
+        return value.toString()
+    }
+
+    ext {
+        buildToolsVersion = dokenVersion("doken.buildToolsVersion")
+        minSdkVersion = 24
+        compileSdkVersion = dokenVersion("doken.compileSdkVersion").toInteger()
+        targetSdkVersion = 36
+        ndkVersion = dokenVersion("doken.ndkVersion")
+        kotlinVersion = "2.2.0"
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle")
+        classpath("com.facebook.react:react-native-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
+    }
+}
+
+apply plugin: "com.facebook.react.rootproject"

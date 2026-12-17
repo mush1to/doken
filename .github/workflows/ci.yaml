@@ -13,16 +13,20 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  MAESTRO_VERSION: cli-2.13.0
+  MAESTRO_SHA256: ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff
+
 jobs:
-  lint:
+  static:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
           cache: npm
@@ -30,5 +34,298 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run lint
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
         run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm run test
+
+  android:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+
+      - name: Install Android SDK packages
+        run: |
+          read_property() {
+            key=$1
+            value=$(sed -n "s/^${key}=//p" android/gradle.properties)
+            if [ -z "$value" ]; then
+              echo "Missing or empty key: $key" >&2
+              return 1
+            fi
+            echo "$value"
+          }
+          compile_sdk=$(read_property doken.compileSdkVersion) || exit 1
+          build_tools=$(read_property doken.buildToolsVersion) || exit 1
+          ndk=$(read_property doken.ndkVersion) || exit 1
+          platform=$(read_property doken.sdkPlatformPackage) || exit 1
+          echo "compileSdk=$compile_sdk"
+          echo "buildTools=$build_tools"
+          echo "ndk=$ndk"
+          echo "platform=$platform"
+          sdkmanager "$platform" "build-tools;$build_tools" "ndk;$ndk"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Gradle
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/build.gradle', 'android/gradle.properties', 'android/settings.gradle', 'android/app/build.gradle', 'modules/**/android/build.gradle') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Generate disposable signing key
+        run: |
+          keytool -genkeypair -v \
+            -storetype PKCS12 \
+            -keystore "$RUNNER_TEMP/doken-release.keystore" \
+            -storepass doken-ci \
+            -keypass doken-ci \
+            -alias doken-ci \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 3650 \
+            -dname "CN=doken CI, OU=doken, O=doken, L=CI, S=CI, C=JP"
+
+      - name: Build release APK
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --build-cache --no-daemon
+        working-directory: android
+        env:
+          DOKEN_UPLOAD_STORE_FILE: ${{ runner.temp }}/doken-release.keystore
+          DOKEN_UPLOAD_STORE_PASSWORD: doken-ci
+          DOKEN_UPLOAD_KEY_ALIAS: doken-ci
+          DOKEN_UPLOAD_KEY_PASSWORD: doken-ci
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: doken-release-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+  ios:
+    if: github.event_name == 'pull_request'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Cache CocoaPods
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ios/Pods
+          key: pods-${{ runner.os }}-${{ hashFiles('ios/Podfile', 'Gemfile', 'package-lock.json') }}
+          restore-keys: |
+            pods-${{ runner.os }}-
+
+      - name: Install CocoaPods dependencies
+        run: bundle exec pod install --project-directory=ios
+
+      - name: Cache DerivedData
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/derived
+          key: derived-${{ runner.os }}-${{ hashFiles('ios/Podfile.lock', 'package-lock.json') }}
+          restore-keys: derived-${{ runner.os }}-
+
+      - name: Build for iOS Simulator
+        run: xcodebuild -workspace ios/doken.xcworkspace -scheme doken -configuration Release -sdk iphonesimulator -destination "generic/platform=iOS Simulator" -derivedDataPath "$RUNNER_TEMP/derived" CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS=arm64 build
+
+      - name: Package simulator app
+        run: ditto -c -k --sequesterRsrc --keepParent "$RUNNER_TEMP/derived/Build/Products/Release-iphonesimulator/doken.app" "$RUNNER_TEMP/doken-ios-sim.zip"
+
+      - name: Upload simulator app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: doken-ios-sim
+          path: ${{ runner.temp }}/doken-ios-sim.zip
+          if-no-files-found: error
+
+  e2e-android:
+    if: github.event_name == 'pull_request'
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - name: "e2e: checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: "e2e: setup JDK 17"
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: "e2e: setup Android SDK"
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+
+      - name: "e2e: download release APK"
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: doken-release-apk
+          path: artifacts
+
+      - name: "e2e: install Maestro CLI"
+        run: bash .github/scripts/install-maestro.sh
+
+      - name: "e2e: enable KVM"
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: "e2e: cache AVD"
+        id: avd-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-${{ runner.os }}-api-35-google_apis-x86_64
+
+      - name: "e2e: create AVD for caching"
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: false
+          script: echo "Created the AVD snapshot for caching."
+
+      - name: "e2e: run launch and settings flows"
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -no-snapshot-save
+          disable-animations: true
+          script: bash .github/scripts/run-e2e.sh launch-settings
+
+      - name: "e2e: run export flow"
+        if: env.ADB_ROOT_OK == 'true'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -no-snapshot-save
+          disable-animations: true
+          script: bash .github/scripts/run-e2e.sh export
+
+      - name: "e2e: report skipped export flow"
+        if: env.ADB_ROOT_OK != 'true'
+        run: echo "Skipped the export flow because adb root is unavailable."
+
+      - name: "e2e: upload Maestro reports"
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: maestro-e2e
+          path: e2e-artifacts
+          if-no-files-found: ignore
+
+  e2e-ios:
+    if: github.event_name == 'pull_request'
+    needs: ios
+    runs-on: macos-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - name: "e2e-ios: checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: "e2e-ios: setup JDK 17"
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: "e2e-ios: download simulator app"
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: doken-ios-sim
+          path: artifacts
+
+      - name: "e2e-ios: install Maestro CLI"
+        run: bash .github/scripts/install-maestro.sh
+
+      - name: "e2e-ios: run Maestro flows"
+        run: bash .github/scripts/run-e2e-ios.sh
+        env:
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "300000"
+
+      - name: "e2e-ios: upload Maestro reports"
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: maestro-e2e-ios
+          path: e2e-artifacts
+          if-no-files-found: ignore

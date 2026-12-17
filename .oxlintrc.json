@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "rules": {
+    "eslint/no-inline-comments": "error",
+    "eslint/no-warning-comments": "error",
+    "typescript/no-unsafe-type-assertion": "off"
+  }
+}

@@ -1,0 +1,36 @@
+import type { ClipFormat } from './exportTypes';
+import { isUsableClipFormat } from './exportTypes';
+import type { ClipFormatResult } from 'doken-export';
+import { readClipFormats as readClipFormatsNative } from 'doken-export';
+
+function toClipFormat(result: ClipFormatResult): ClipFormat | null {
+  if (!isUsableClipFormat(result, 'non-positive')) {
+    return null;
+  }
+
+  return {
+    width: result.width,
+    height: result.height,
+    fps: result.fps,
+  };
+}
+
+export function toExportFrameRate(fps: number): number {
+  return Math.max(1, Math.round(fps));
+}
+
+export async function readNativeClipFormats(
+  paths: readonly string[],
+): Promise<readonly (ClipFormat | null)[]> {
+  if (paths.length === 0) {
+    return [];
+  }
+
+  try {
+    const results = await readClipFormatsNative(paths);
+
+    return paths.map((_path, index) => toClipFormat(results[index]));
+  } catch {
+    return paths.map(() => null);
+  }
+}

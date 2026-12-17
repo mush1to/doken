@@ -1,0 +1,42 @@
+appId: com.doken
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+- extendedWaitUntil:
+    visible: "設定を開く"
+    timeout: 30000
+- tapOn: "設定を開く"
+- scrollUntilVisible:
+    element:
+      id: settings-hourly-toggle
+    direction: DOWN
+- assertVisible:
+    id: settings-hourly-toggle
+    checked: false
+- tapOn:
+    id: settings-hourly-toggle
+- assertVisible:
+    id: settings-hourly-toggle
+    checked: true
+- scrollUntilVisible:
+    element:
+      text: "保存"
+    direction: DOWN
+- tapOn: "保存"
+- assertVisible: "設定を保存しますか？"
+- tapOn:
+    id: confirm-modal-confirm
+- tapOn: "戻る"
+- extendedWaitUntil:
+    visible: "設定を開く"
+    timeout: 15000
+- tapOn: "設定を開く"
+- scrollUntilVisible:
+    element:
+      id: settings-hourly-toggle
+    direction: DOWN
+- assertVisible:
+    id: settings-hourly-toggle
+    checked: true

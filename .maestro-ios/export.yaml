@@ -1,0 +1,24 @@
+appId: com.doken
+---
+- launchApp
+- extendedWaitUntil:
+    visible: '\d{4}/\d{2}/\d{2}'
+    timeout: 60000
+- tapOn:
+    text: '\d{4}/\d{2}/\d{2}'
+- extendedWaitUntil:
+    visible: "書き出しを開く"
+    timeout: 20000
+- tapOn: "書き出しを開く"
+- extendedWaitUntil:
+    visible: "対象日"
+    timeout: 20000
+- tapOn: "対象日 前日"
+- assertVisible: "この日の録画はありません"
+- tapOn: "対象日 当日"
+- scrollUntilVisible:
+    element:
+      text: "書き出す"
+    direction: DOWN
+- tapOn: "書き出す"
+- assertVisible: "書き出しますか？"
