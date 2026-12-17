@@ -9,14 +9,12 @@ import {
 } from '../db/dokenFile';
 import { SAVE_STATUS_CANCELLED, SAVE_STATUS_SAVED } from '../modules/doken-save/src';
 import { padTwo } from '../utils/format';
-import { isBusyErrorMessage, isNotLinkedError } from '../utils/errors';
+import { isBusyErrorMessage } from '../utils/errors';
 import { RETRY_LATER_NOTICE } from '../utils/notices';
 
 export const DOKEN_FILE_EXTENSION = '.doken';
 
 export const DOKEN_SAVE_MIME_TYPE = 'application/octet-stream';
-
-export const DOKEN_SAVE_UNLINKED_NOTICE = 'この端末では保存先を選べません。';
 
 export type DokenDataMode = 'idle' | 'exporting' | 'saving' | 'picking' | 'importing';
 
@@ -145,10 +143,6 @@ export function readDokenSaveNotice(
 }
 
 export function readDokenSaveError(error: unknown): string {
-  if (isNotLinkedError(error)) {
-    return DOKEN_SAVE_UNLINKED_NOTICE;
-  }
-
   if (isBusyErrorMessage(error)) {
     return 'ほかの保存が実行中です。終わってからもう一度お試しください。';
   }

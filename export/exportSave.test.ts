@@ -13,10 +13,6 @@ function resultFor(status: string): SaveFileResult {
   return { status, uri: 'content://saved', reason: '' };
 }
 
-const notLinkedSave: SaveFileFn = async () => {
-  throw new Error('doken-save is not linked.');
-};
-
 describe('書き出しファイルの保存と後始末', () => {
   it('保存先へ渡し終わった直後に書き出しファイルを消し、保存結果の種別を返す', async () => {
     const events: string[] = [];
@@ -54,15 +50,16 @@ describe('書き出しファイルの保存と後始末', () => {
     }
   });
 
-  it('保存先を選べない端末と例外では失敗を返し、削除に失敗しても保存結果を保つ', async () => {
-    const remove = jest.fn(async (_path: string) => undefined);
-    const saveFailure = await runExportSave(null, OUTPUT_PATH, FILE_NAME, remove);
-
-    expect(saveFailure.phase).toBe('failed');
-    expect(remove).toHaveBeenCalledWith(OUTPUT_PATH);
-
+  it('保存の例外では失敗を返し、削除に失敗しても保存結果を保つ', async () => {
     const removeOnReject = jest.fn(async (_path: string) => undefined);
-    const rejected = await runExportSave(notLinkedSave, OUTPUT_PATH, FILE_NAME, removeOnReject);
+    const rejected = await runExportSave(
+      async () => {
+        throw new Error('save failed');
+      },
+      OUTPUT_PATH,
+      FILE_NAME,
+      removeOnReject,
+    );
 
     expect(rejected.phase).toBe('failed');
     expect(removeOnReject).toHaveBeenCalledWith(OUTPUT_PATH);

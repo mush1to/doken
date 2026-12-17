@@ -1,5 +1,3 @@
-import { isNotLinkedError } from '../utils/errors';
-
 type ExportFailureKind =
   | 'busy'
   | 'cancelled'
@@ -21,9 +19,6 @@ const EXPORT_FAILURE_FALLBACK = '書き出しに失敗しました。もう一�
 const EXPORT_BUSY_NOTICE = 'ほかの書き出しが実行中です。終わってからもう一度お試しください。';
 
 const EXPORT_CANCELLED_NOTICE = '書き出しを中止しました。';
-
-const EXPORT_UNLINKED_NOTICE =
-  'この端末では書き出しを使えません。アプリを入れ直してお試しください。';
 
 const FAILURE_MESSAGES: Readonly<Record<ExportFailureKind, string>> = {
   busy: EXPORT_BUSY_NOTICE,
@@ -134,10 +129,6 @@ export function readExportStartFailure(error: unknown): ExportFailureDescription
 
   if (isExportBusyReason(code)) {
     return { message: EXPORT_BUSY_NOTICE };
-  }
-
-  if (isNotLinkedError(error)) {
-    return { message: EXPORT_UNLINKED_NOTICE };
   }
 
   return { message: EXPORT_FAILURE_FALLBACK };

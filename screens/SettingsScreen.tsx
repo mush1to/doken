@@ -26,11 +26,7 @@ import { useNotificationPermission } from '../hooks/useNotificationPermission';
 import { requestHourlyNotificationSync } from '../notifications/hourlyNotifications';
 import { subscribeNotificationSettingsChange } from '../notifications/settingsSignal';
 import { readDokenSaveFn, runDokenExportFlow, runDokenImportFlow } from '../settings/dokenData';
-import {
-  DOKEN_SAVE_UNLINKED_NOTICE,
-  describeDokenDataStatus,
-  type DokenDataMode,
-} from '../settings/dokenDataCopy';
+import { describeDokenDataStatus, type DokenDataMode } from '../settings/dokenDataCopy';
 import {
   notificationPermissionPrompt,
   notificationSaveMessage,
@@ -196,16 +192,9 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
       return;
     }
 
-    const save = readDokenSaveFn();
-
-    if (save === null) {
-      Alert.alert('保存できませんでした', DOKEN_SAVE_UNLINKED_NOTICE);
-      return;
-    }
-
     dataRunningRef.current = true;
 
-    await runDokenExportFlow(save, {
+    await runDokenExportFlow(readDokenSaveFn(), {
       onMode: setDataMode,
       onPercent: setDataPercent,
       onAlert: (title, message) => Alert.alert(title, message),
