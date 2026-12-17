@@ -9,6 +9,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ANDROID_DIR = path.join(ROOT, 'android');
 const DEBUG_KEYSTORE_PATH = path.join(ANDROID_DIR, 'app', 'debug.keystore');
 const DEFAULT_ARCHITECTURES = 'arm64-v8a';
+const ARCHITECTURES_PATTERN = /^[A-Za-z0-9_-]+(?:,[A-Za-z0-9_-]+)*$/;
+const PROPERTY_LINE_PATTERN = /^([^\s=:]+)(?:\s*[=:]\s*|\s+)(.*)$/;
 const SIGNING_KEYS = [
   'DOKEN_UPLOAD_STORE_FILE',
   'DOKEN_UPLOAD_STORE_PASSWORD',
@@ -30,25 +32,27 @@ function readProperties(filePath) {
       continue;
     }
 
-    const separator = line.search(/[=:]/);
+    const match = line.match(PROPERTY_LINE_PATTERN);
 
-    if (separator === -1) {
-      const match = line.match(/^(\S+)\s+(.*)$/);
-
-      if (match !== null) {
-        properties.set(match[1], match[2].trim());
-      }
-
-      continue;
+    if (match !== null) {
+      properties.set(match[1], match[2].trim());
     }
-
-    properties.set(line.slice(0, separator).trim(), line.slice(separator + 1).trim());
   }
 
   return properties;
 }
 
 function main() {
+  const archArgument = process.argv[2] ?? '';
+  const architectures = archArgument.length > 0 ? archArgument : DEFAULT_ARCHITECTURES;
+
+  if (!ARCHITECTURES_PATTERN.test(architectures)) {
+    process.stderr.write(
+      `build:android のアーキテクチャ指定が不正です: ${architectures}\nカンマ区切りの ABI 名（例: arm64-v8a,armeabi-v7a,x86,x86_64）を指定してください。\n`,
+    );
+    process.exit(1);
+  }
+
   const gradleUserHome = process.env.GRADLE_USER_HOME ?? path.join(os.homedir(), '.gradle');
   const propertySources = [
     readProperties(path.join(gradleUserHome, 'gradle.properties')),
@@ -68,8 +72,6 @@ function main() {
     childEnv.DOKEN_UPLOAD_KEY_PASSWORD = 'android';
   }
 
-  const archArgument = (process.argv[2] ?? '').trim();
-  const architectures = archArgument.length > 0 ? archArgument : DEFAULT_ARCHITECTURES;
   const gradleArgs = ['assembleRelease', `-PreactNativeArchitectures=${architectures}`];
   const isWindows = process.platform === 'win32';
   const result = spawnSync(
