@@ -19,6 +19,7 @@ export type ExportModalView =
       detail: string;
       saveNote: string | null;
       saveTone: 'none' | 'error';
+      hint: string | null;
       actions: ExportModalAction[];
     }
   | {
@@ -47,6 +48,8 @@ const EXPORT_PROGRESS_TITLE = '書き出し中';
 const EXPORT_CANCELLING_TITLE = '書き出しを中止しています';
 
 const EXPORT_SUCCESS_TITLE = '書き出しが完了しました';
+
+const EXPORT_SAVE_HINT = '保存先を選ぶと、書き出しファイルは削除されます。';
 
 const EXPORT_FAILURE_TITLE = '書き出しに失敗しました';
 
@@ -116,6 +119,7 @@ export function resolveExportModalView(
 
   if (state.phase === 'succeeded') {
     const save = describeExportSaveState(state.save);
+    const savePending = state.save.phase === 'idle';
     const saving = state.save.phase === 'saving';
 
     return {
@@ -124,7 +128,8 @@ export function resolveExportModalView(
       detail: describeExportResultDetail(state.result),
       saveNote: save.note,
       saveTone: save.tone,
-      actions: saving ? [] : ['save', 'close'],
+      hint: savePending ? EXPORT_SAVE_HINT : null,
+      actions: saving ? [] : savePending ? ['save', 'close'] : ['close'],
     };
   }
 

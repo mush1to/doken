@@ -1,5 +1,6 @@
 package com.doken.export
 
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -177,10 +178,15 @@ class DokenExportService : Service() {
 
       val reason = failureReason ?: outcome!!.reason
 
-      Log.w(TAG, "service-failure job=${surface.jobId} reason=$reason")
-
       ExportBridge.complete(failureOutcome(surface, reason))
-      notifyFailure(reason)
+
+      if (reason == ExportReasons.REASON_CANCELLED) {
+        Log.i(TAG, "service-cancelled job=${surface.jobId}")
+      } else {
+        Log.w(TAG, "service-failure job=${surface.jobId} reason=$reason")
+        notifyFailure()
+      }
+
       stopForegroundCompat()
       stopSelf()
 
@@ -213,6 +219,7 @@ class DokenExportService : Service() {
     val job = activeJob
     val surface = activeSurface
     val target = activeTarget
+    val jobId = ExportBridge.activeJob() ?: surface?.jobId.orEmpty()
 
     activeJob = null
     activeSurface = null
@@ -220,9 +227,11 @@ class DokenExportService : Service() {
     job?.cancel()
     target?.release()
 
+    Log.w(TAG, "service-failure job=$jobId reason=$reason")
+
     ExportBridge.complete(
         ExportOutcome(
-            jobId = ExportBridge.activeJob() ?: surface?.jobId.orEmpty(),
+            jobId = jobId,
             ok = false,
             reason = reason,
             outputPath = "",
@@ -235,7 +244,10 @@ class DokenExportService : Service() {
         ),
     )
 
-    notifyFailure(reason)
+    if (reason != ExportReasons.REASON_CANCELLED) {
+      notifyFailure()
+    }
+
     stopForegroundCompat()
     stopSelf()
   }
@@ -290,6 +302,10 @@ class DokenExportService : Service() {
   }
 
   private fun notifyCompletion() {
+    if (isAppInForeground()) {
+      return
+    }
+
     val notification =
         NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
@@ -304,17 +320,16 @@ class DokenExportService : Service() {
     notificationManager()?.notify(NOTIFICATION_ID_COMPLETE, notification)
   }
 
-  private fun notifyFailure(reason: String) {
-    val body = getString(R.string.doken_export_notification_failure_body)
+  private fun notifyFailure() {
+    if (isAppInForeground()) {
+      return
+    }
+
     val notification =
         NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_error)
             .setContentTitle(getString(R.string.doken_export_notification_failure_title))
-            .setContentText(body)
-            .setStyle(
-                NotificationCompat.BigTextStyle()
-                    .bigText(String.format(REASON_BODY_FORMAT, body, reason)),
-            )
+            .setContentText(getString(R.string.doken_export_notification_failure_body))
             .setAutoCancel(true)
             .setOngoing(false)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -322,6 +337,17 @@ class DokenExportService : Service() {
             .build()
 
     notificationManager()?.notify(NOTIFICATION_ID_FAILURE, notification)
+  }
+
+  private fun isAppInForeground(): Boolean {
+    val state = ActivityManager.RunningAppProcessInfo()
+
+    ActivityManager.getMyMemoryState(state)
+
+    val importance = state.importance
+
+    return importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND ||
+        importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
   }
 
   private fun buildProgressNotification(percent: Int, clipIndex: Int, clipCount: Int): Notification {
@@ -398,7 +424,6 @@ class DokenExportService : Service() {
     private const val NOTIFICATION_ID_COMPLETE = 7102
     private const val NOTIFICATION_ID_FAILURE = 7103
     private const val PROGRESS_MAX = 100
-    private const val REASON_BODY_FORMAT = "%s（%s）"
 
     private var activeJob: ExportJob? = null
     private var activeSurface: ExportSurface? = null

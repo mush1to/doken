@@ -10,10 +10,6 @@ export type SaveFileStatus = typeof SAVE_STATUS_SAVED | typeof SAVE_STATUS_CANCE
 
 export type SaveFileFn = (request: SaveFileRequest) => Promise<SaveFileResult>;
 
-export function saveFileIfLinked(): SaveFileFn | null {
-  return NativeDokenSave == null ? null : saveFile;
-}
-
 export function saveFile(request: SaveFileRequest): Promise<SaveFileResult> {
   if (NativeDokenSave == null) {
     throw new Error('doken-save is not linked.');

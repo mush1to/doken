@@ -10,10 +10,6 @@ export function readErrorMessage(error: unknown): string {
   return '';
 }
 
-export function isNotLinkedError(error: unknown): boolean {
-  return readErrorMessage(error).includes('not linked');
-}
-
 export function isBusyErrorMessage(error: unknown): boolean {
   return readErrorMessage(error).includes('busy');
 }

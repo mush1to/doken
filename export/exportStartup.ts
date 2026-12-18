@@ -1,4 +1,4 @@
-import { cleanupExportLeftovers } from './exportCleanup';
+import { cleanupExportLeftovers, cleanupExportsOnLaunch } from './exportCleanup';
 import { getExportRunner } from './exportRunnerInstance';
 
 let prepared: Promise<void> | undefined;
@@ -10,7 +10,7 @@ async function runStartup(): Promise<void> {
     return;
   }
 
-  await cleanupExportLeftovers().catch(() => undefined);
+  await cleanupExportsOnLaunch().catch(() => undefined);
 }
 
 export function prepareExportOnLaunch(): Promise<void> {

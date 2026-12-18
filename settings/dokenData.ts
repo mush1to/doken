@@ -9,7 +9,7 @@ import {
   types,
 } from '@react-native-documents/picker';
 import ReactNativeBlobUtil from 'react-native-blob-util';
-import { saveFile, saveFileIfLinked } from '../modules/doken-save/src';
+import { saveFile } from '../modules/doken-save/src';
 import { buildExportSaveRequest } from '../export/exportSave';
 import { removeFileQuietly } from '../storage/files';
 import { exportDoken, importDoken } from '../db/dokenFile';
@@ -125,8 +125,8 @@ function createDokenExportCachePath(): string {
   return `${fs.dirs.CacheDir}/doken-export-${createOperationSuffix()}${DOKEN_FILE_EXTENSION}`;
 }
 
-export function readDokenSaveFn(): DokenSaveFn | null {
-  return saveFileIfLinked() === null ? null : saveDokenFile;
+export function readDokenSaveFn(): DokenSaveFn {
+  return saveDokenFile;
 }
 
 function saveDokenFile(sourcePath: string, fileName: string): Promise<SaveFileResult> {
