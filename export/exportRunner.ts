@@ -2,8 +2,6 @@ import type { ExportRunRequest } from './exportTypes';
 import type { ExportOutcome, ExportProgress } from './exportService';
 import type { ExportJournal } from './exportJournal';
 import { EXPORT_JOURNAL_VERSION } from './exportJournal';
-import type { ExportRunState } from './exportRunState';
-import type { ExportSaveState } from './exportRunState';
 import {
   applyRunProgress,
   beginRun,
@@ -15,6 +13,8 @@ import {
   markRunCancelling,
   retryRequest,
   startSave,
+  type ExportRunState,
+  type ExportSaveState,
 } from './exportRunState';
 import { readExportStartFailure } from './exportFailureCopy';
 import { buildExportJobId } from './exportService';
