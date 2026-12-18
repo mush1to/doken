@@ -13,7 +13,6 @@ type RunLoad = <T>(options: LoadOptions<T>) => Promise<void>;
 export function useLoadStatus(): {
   status: LoadStatus;
   runLoad: RunLoad;
-  markError: () => void;
 } {
   const [status, setStatus] = useState<LoadStatus>('loading');
   const requestRef = useRef(0);
@@ -43,10 +42,5 @@ export function useLoadStatus(): {
     }
   }, []);
 
-  const markError = useCallback(() => {
-    requestRef.current += 1;
-    setStatus('error');
-  }, []);
-
-  return { status, runLoad, markError };
+  return { status, runLoad };
 }

@@ -1,5 +1,5 @@
 import type { DaySummary, Recording } from '../db/daysRepository';
-import { listDays, listRecordings } from '../db/daysRepository';
+import { deleteEmptyPastDays, listDays, listRecordings } from '../db/daysRepository';
 import { formatDurationClock } from '../utils/format';
 
 export type HomeDay = {
@@ -39,7 +39,17 @@ function buildHomeDays(summaries: DaySummary[], todayId: string): HomeDay[] {
   return [{ id: todayId, summary: todaySummary }, ...otherDays];
 }
 
+let launchCleanup: Promise<void> | undefined;
+
+function prepareHomeOnLaunch(todayId: string): Promise<void> {
+  launchCleanup ??= deleteEmptyPastDays(todayId).catch(() => undefined);
+
+  return launchCleanup;
+}
+
 export async function loadHomeDays(todayId: string): Promise<HomeDayData> {
+  await prepareHomeOnLaunch(todayId);
+
   const [summaries, todayRecordings] = await Promise.all([listDays(), listRecordings(todayId)]);
 
   return {

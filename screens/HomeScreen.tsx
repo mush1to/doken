@@ -13,7 +13,6 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Camera from 'lucide-react-native/icons/camera';
 import Film from 'lucide-react-native/icons/film';
-import Plus from 'lucide-react-native/icons/plus';
 import Settings from 'lucide-react-native/icons/settings';
 import Timer from 'lucide-react-native/icons/timer';
 import { enterCamera, type CameraEntryFailure } from '../camera/cameraEntry';
@@ -153,11 +152,10 @@ const DayCard = ({
 
 export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const insets = useSafeAreaInsets();
-  const { status, runLoad, markError } = useLoadStatus();
+  const { status, runLoad } = useLoadStatus();
   const [days, setDays] = useState<HomeDay[]>([]);
   const [recordedHours, setRecordedHours] = useState<number[]>([]);
   const [clock, setClock] = useState(() => toLocalClock(readLocalDate()));
-  const [addDayVisible, setAddDayVisible] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<HomeDay | null>(null);
   const [deleting, setDeleting] = useState(false);
   const openingCameraRef = useRef(false);
@@ -183,19 +181,6 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
       void refresh();
     }, [refresh]),
   );
-
-  const handleConfirmAddDay = async () => {
-    setAddDayVisible(false);
-
-    try {
-      await ensureDay(getLocalDayId(readLocalDate()));
-    } catch {
-      markError();
-      return;
-    }
-
-    await refresh();
-  };
 
   const handleOpenDay = async (day: HomeDay) => {
     if (openingDayRef.current) {
@@ -271,14 +256,10 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
       const outcome = await enterCamera({
         readPermissions: getCapturePermissionStatuses,
         requestPermissions: requestCapturePermissionStatuses,
-        ensureDay,
         navigateToCamera: () => navigation.navigate('Camera'),
-        now: () => readLocalDate(),
       });
 
-      if (outcome === 'dayFailed') {
-        markError();
-      } else if (outcome !== 'entered') {
+      if (outcome !== 'entered') {
         showCaptureGuidance(outcome);
       }
     } finally {
@@ -294,19 +275,11 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
         title="doken"
         titleStyle={styles.headerTitle}
         right={
-          <>
-            <HeaderAction
-              icon={Plus}
-              accessibilityLabel="日付カードを追加"
-              disabled={status === 'ready'}
-              onPress={() => setAddDayVisible(true)}
-            />
-            <HeaderAction
-              icon={Settings}
-              accessibilityLabel="設定を開く"
-              onPress={() => navigation.navigate('Settings')}
-            />
-          </>
+          <HeaderAction
+            icon={Settings}
+            accessibilityLabel="設定を開く"
+            onPress={() => navigation.navigate('Settings')}
+          />
         }
       />
       <FlatList
@@ -347,14 +320,6 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
       >
         <Camera size={28} color={neo.ink} />
       </Pressable>
-      <ConfirmModal
-        visible={addDayVisible}
-        title="日付カードを追加しますか？"
-        message="今日の日付カードを一覧に追加します。"
-        confirmLabel="追加"
-        onCancel={() => setAddDayVisible(false)}
-        onConfirm={() => void handleConfirmAddDay()}
-      />
       <ConfirmModal
         visible={deleteTarget !== null}
         title="日付カードを削除しますか？"

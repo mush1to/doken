@@ -232,3 +232,16 @@ export async function deleteDay(dayId: string): Promise<string[]> {
     return rows.results.map((row) => readString(row, 'file_name'));
   });
 }
+
+export async function deleteEmptyPastDays(todayId: string): Promise<void> {
+  const connection = await getDatabase();
+
+  await connection.executeAsync(
+    `DELETE FROM days
+      WHERE id < ?
+        AND NOT EXISTS (
+          SELECT 1 FROM recordings WHERE recordings.day_id = days.id
+        )`,
+    [todayId],
+  );
+}
