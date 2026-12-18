@@ -161,7 +161,6 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const openingCameraRef = useRef(false);
   const openingDayRef = useRef(false);
   const { todayId, currentHour } = clock;
-  const hasRecordings = days.some((day) => (day.summary?.recordingCount ?? 0) > 0);
 
   const refresh = useCallback(async () => {
     const nextClock = toLocalClock(readLocalDate());
@@ -295,13 +294,6 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             onDelete={item.summary === undefined ? undefined : () => setDeleteTarget(item)}
           />
         )}
-        ListHeaderComponent={
-          status === 'ready' && !hasRecordings ? (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyText}>まだ録画がありません</Text>
-            </View>
-          ) : undefined
-        }
         ListEmptyComponent={
           <LoadState status={status} onRetry={() => void refresh()} textStyle={styles.stateText} />
         }
@@ -357,21 +349,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 20,
     paddingBottom: 120,
-  },
-  emptyCard: {
-    alignItems: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    marginBottom: 22,
-    backgroundColor: neo.surface,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
-  },
-  emptyText: {
-    fontSize: 15,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   card: {
     backgroundColor: neo.sun,
