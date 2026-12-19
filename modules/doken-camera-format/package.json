@@ -1,0 +1,22 @@
+{
+  "name": "doken-camera-format",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Reads supported recording formats for the front and back cameras",
+  "homepage": "https://github.com/mush1to/doken",
+  "license": "ISC",
+  "author": "mush1to",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "peerDependencies": {
+    "react-native": ">=0.88.0"
+  },
+  "codegenConfig": {
+    "name": "DokenCameraFormatSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "com.doken.cameraformat"
+    }
+  }
+}
