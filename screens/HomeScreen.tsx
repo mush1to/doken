@@ -13,7 +13,6 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Camera from 'lucide-react-native/icons/camera';
 import Film from 'lucide-react-native/icons/film';
-import Plus from 'lucide-react-native/icons/plus';
 import Settings from 'lucide-react-native/icons/settings';
 import Timer from 'lucide-react-native/icons/timer';
 import { enterCamera, type CameraEntryFailure } from '../camera/cameraEntry';
@@ -153,17 +152,15 @@ const DayCard = ({
 
 export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
   const insets = useSafeAreaInsets();
-  const { status, runLoad, markError } = useLoadStatus();
+  const { status, runLoad } = useLoadStatus();
   const [days, setDays] = useState<HomeDay[]>([]);
   const [recordedHours, setRecordedHours] = useState<number[]>([]);
   const [clock, setClock] = useState(() => toLocalClock(readLocalDate()));
-  const [addDayVisible, setAddDayVisible] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<HomeDay | null>(null);
   const [deleting, setDeleting] = useState(false);
   const openingCameraRef = useRef(false);
   const openingDayRef = useRef(false);
   const { todayId, currentHour } = clock;
-  const hasRecordings = days.some((day) => (day.summary?.recordingCount ?? 0) > 0);
 
   const refresh = useCallback(async () => {
     const nextClock = toLocalClock(readLocalDate());
@@ -183,19 +180,6 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
       void refresh();
     }, [refresh]),
   );
-
-  const handleConfirmAddDay = async () => {
-    setAddDayVisible(false);
-
-    try {
-      await ensureDay(getLocalDayId(readLocalDate()));
-    } catch {
-      markError();
-      return;
-    }
-
-    await refresh();
-  };
 
   const handleOpenDay = async (day: HomeDay) => {
     if (openingDayRef.current) {
@@ -271,14 +255,10 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
       const outcome = await enterCamera({
         readPermissions: getCapturePermissionStatuses,
         requestPermissions: requestCapturePermissionStatuses,
-        ensureDay,
         navigateToCamera: () => navigation.navigate('Camera'),
-        now: () => readLocalDate(),
       });
 
-      if (outcome === 'dayFailed') {
-        markError();
-      } else if (outcome !== 'entered') {
+      if (outcome !== 'entered') {
         showCaptureGuidance(outcome);
       }
     } finally {
@@ -294,19 +274,11 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
         title="doken"
         titleStyle={styles.headerTitle}
         right={
-          <>
-            <HeaderAction
-              icon={Plus}
-              accessibilityLabel="日付カードを追加"
-              disabled={status === 'ready'}
-              onPress={() => setAddDayVisible(true)}
-            />
-            <HeaderAction
-              icon={Settings}
-              accessibilityLabel="設定を開く"
-              onPress={() => navigation.navigate('Settings')}
-            />
-          </>
+          <HeaderAction
+            icon={Settings}
+            accessibilityLabel="設定を開く"
+            onPress={() => navigation.navigate('Settings')}
+          />
         }
       />
       <FlatList
@@ -322,13 +294,6 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
             onDelete={item.summary === undefined ? undefined : () => setDeleteTarget(item)}
           />
         )}
-        ListHeaderComponent={
-          status === 'ready' && !hasRecordings ? (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyText}>まだ録画がありません</Text>
-            </View>
-          ) : undefined
-        }
         ListEmptyComponent={
           <LoadState status={status} onRetry={() => void refresh()} textStyle={styles.stateText} />
         }
@@ -347,14 +312,6 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
       >
         <Camera size={28} color={neo.ink} />
       </Pressable>
-      <ConfirmModal
-        visible={addDayVisible}
-        title="日付カードを追加しますか？"
-        message="今日の日付カードを一覧に追加します。"
-        confirmLabel="追加"
-        onCancel={() => setAddDayVisible(false)}
-        onConfirm={() => void handleConfirmAddDay()}
-      />
       <ConfirmModal
         visible={deleteTarget !== null}
         title="日付カードを削除しますか？"
@@ -392,21 +349,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 20,
     paddingBottom: 120,
-  },
-  emptyCard: {
-    alignItems: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    marginBottom: 22,
-    backgroundColor: neo.surface,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
-  },
-  emptyText: {
-    fontSize: 15,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   card: {
     backgroundColor: neo.sun,

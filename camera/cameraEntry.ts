@@ -1,18 +1,15 @@
-import { getLocalDayId } from '../db/dates';
 import type { CapturePermissionStatuses } from '../permissions';
 
 type CaptureAccess = 'granted' | 'requestable' | 'blocked' | 'unavailable';
 
 export type CameraEntryFailure = Exclude<CaptureAccess, 'granted'>;
 
-type CameraEntryOutcome = 'entered' | CameraEntryFailure | 'dayFailed';
+type CameraEntryOutcome = 'entered' | CameraEntryFailure;
 
 type CameraEntryDeps = {
   readPermissions: () => Promise<CapturePermissionStatuses>;
   requestPermissions: () => Promise<CapturePermissionStatuses>;
-  ensureDay: (dayId: string) => Promise<void>;
   navigateToCamera: () => void;
-  now: () => Date;
 };
 
 export function resolveCaptureAccess(statuses: CapturePermissionStatuses): CaptureAccess {
@@ -52,12 +49,6 @@ export async function enterCamera(deps: CameraEntryDeps): Promise<CameraEntryOut
 
   if (access !== 'granted') {
     return access;
-  }
-
-  try {
-    await deps.ensureDay(getLocalDayId(deps.now()));
-  } catch {
-    return 'dayFailed';
   }
 
   deps.navigateToCamera();
