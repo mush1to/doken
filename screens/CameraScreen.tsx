@@ -7,7 +7,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SwitchCamera from 'lucide-react-native/icons/switch-camera';
 import X from 'lucide-react-native/icons/x';
-import { Camera, useCameraDevice, useVideoOutput } from 'react-native-vision-camera';
+import { Camera, useCameraDevice } from 'react-native-vision-camera';
 import { CAMERA_ZOOM_FAILURE_MESSAGE, describeCameraFailure } from '../camera/cameraFailure';
 import {
   createPreviewParams,
@@ -27,6 +27,8 @@ import PrimaryButton from '../components/ui/PrimaryButton';
 import { useCameraScreenMode } from '../hooks/useCameraScreenMode';
 import { useCameraZoom } from '../hooks/useCameraZoom';
 import { useCapturePermissions } from '../hooks/useCapturePermissions';
+import { useRecordingFormats } from '../hooks/useRecordingFormats';
+import { useRecordingVideoOutput } from '../hooks/useRecordingVideoOutput';
 import { useVideoRecorder, type VideoRecording } from '../hooks/useVideoRecorder';
 import { getTextOverlaySettings } from '../storage/settings';
 import { neo } from '../theme/colors';
@@ -119,14 +121,9 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   const cameraRef = useRef<CameraRef>(null);
 
   const device = useCameraDevice(position);
-  const formatPlan = useMemo(
-    () => createRecordingFormatPlan((fps) => device !== undefined && device.supportsFPS(fps)),
-    [device],
-  );
-  const videoOutput = useVideoOutput({
-    targetResolution: formatPlan.targetResolution,
-    enableAudio: true,
-  });
+  const formats = useRecordingFormats(position);
+  const formatPlan = useMemo(() => createRecordingFormatPlan(formats ?? []), [formats]);
+  const videoOutput = useRecordingVideoOutput(formatPlan.targetResolution);
   const cameraOutputs = useMemo(() => pinCameraOutputOrientation([videoOutput]), [videoOutput]);
 
   const captureAccess = permissions === null ? null : resolveCaptureAccess(permissions);
@@ -371,19 +368,21 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     );
   }
 
-  if (device === undefined) {
+  if (device === undefined || formats === undefined) {
+    const deviceUnavailable = device === undefined && deviceWaitExpired;
+
     return (
       <CaptureNotice onBack={handleClose}>
         <MessageCard
           variant="capture"
-          title={deviceWaitExpired ? 'カメラが見つかりません' : '準備中'}
+          title={deviceUnavailable ? 'カメラが見つかりません' : '準備中'}
           body={
-            deviceWaitExpired
+            deviceUnavailable
               ? '使用できるカメラが見つかりませんでした。端末のカメラを確認してください。'
               : 'カメラを準備しています。'
           }
         >
-          {position === 'front' ? (
+          {position === 'front' && device === undefined ? (
             <PrimaryButton
               label="背面カメラに切り替える"
               onPress={() => {
