@@ -11,7 +11,17 @@ internal object EncoderPlanner {
 
   const val ENCODER_SOFTWARE = "software"
 
-  data class Candidate(val name: String, val hardware: Boolean, val software: Boolean)
+  enum class Codec(val mimeType: String) {
+    HEVC("video/hevc"),
+    H264("video/avc"),
+  }
+
+  data class Candidate(
+      val name: String,
+      val hardware: Boolean,
+      val software: Boolean,
+      val codec: Codec,
+  )
 
   data class Size(val width: Int, val height: Int)
 
@@ -63,12 +73,14 @@ internal object EncoderPlanner {
         fitWithin(requested.width, requested.height, 1280, 720),
     )
     val pools = listOf(
-        candidates.filter { it.hardware } to ENCODER_HARDWARE,
-        candidates.filter { it.software } to ENCODER_SOFTWARE,
+        candidates.filter { it.codec == Codec.HEVC && it.hardware } to ENCODER_HARDWARE,
+        candidates.filter { it.codec == Codec.HEVC && it.software } to ENCODER_SOFTWARE,
+        candidates.filter { it.codec == Codec.H264 && it.hardware } to ENCODER_HARDWARE,
+        candidates.filter { it.codec == Codec.H264 && it.software } to ENCODER_SOFTWARE,
     )
 
-    for ((pool, encoderFallback) in pools) {
-      for (size in sizes) {
+    for (size in sizes) {
+      for ((pool, encoderFallback) in pools) {
         val candidate = pool.firstOrNull { supports(it, size.width, size.height, fps) }
 
         if (candidate != null) {

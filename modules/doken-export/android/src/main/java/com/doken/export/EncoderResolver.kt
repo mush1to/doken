@@ -7,12 +7,13 @@ internal object EncoderResolver {
       val height: Int,
       val fps: Int,
       val encoderName: String,
+      val videoMimeType: String,
       val resolutionFallback: String,
       val encoderFallback: String,
   )
 
   fun resolve(width: Int, height: Int, fps: Int): Resolved? {
-    val candidates = CodecCatalog.h264Candidates()
+    val candidates = CodecCatalog.hevcCandidates() + CodecCatalog.h264Candidates()
 
     if (candidates.isEmpty()) {
       return null
@@ -28,6 +29,7 @@ internal object EncoderResolver {
         height = plan.height,
         fps = fps,
         encoderName = plan.candidate.name,
+        videoMimeType = plan.candidate.codec.mimeType,
         resolutionFallback = plan.resolutionFallback,
         encoderFallback = plan.encoderFallback,
     )

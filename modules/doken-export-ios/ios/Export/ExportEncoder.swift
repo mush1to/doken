@@ -34,6 +34,20 @@ private final class DokenExportFailureBox {
 }
 
 enum DokenExportEncoder {
+  private enum Codec {
+    case hevc
+    case h264
+
+    var avCodec: AVVideoCodecType {
+      switch self {
+      case .hevc:
+        return .hevc
+      case .h264:
+        return .h264
+      }
+    }
+  }
+
   static func encode(
     request: DokenExportRequest,
     plans: [DokenExportClipPlan],
@@ -43,11 +57,56 @@ enum DokenExportEncoder {
     progress: (Int, Int) -> Void,
     isCancelled: @escaping () -> Bool
   ) throws -> DokenExportEncodeResult {
-    let fileManager = FileManager.default
+    var highestReportedPercent = -1
+    var lastError: Error = DokenExportEncodeError.start("codec")
 
-    if fileManager.fileExists(atPath: outputURL.path) {
-      try? fileManager.removeItem(at: outputURL)
+    for codec in [Codec.hevc, Codec.h264] {
+      if isCancelled() {
+        removeOutputFile(at: outputURL)
+
+        throw DokenExportEncodeError.cancelled
+      }
+
+      do {
+        return try encode(
+          codec: codec,
+          request: request,
+          plans: plans,
+          width: width,
+          height: height,
+          outputURL: outputURL,
+          progress: { percent, clipIndex in
+            if percent > highestReportedPercent {
+              highestReportedPercent = percent
+              progress(percent, clipIndex)
+            }
+          },
+          isCancelled: isCancelled
+        )
+      } catch {
+        removeOutputFile(at: outputURL)
+        lastError = error
+
+        if isCancelled() {
+          throw error
+        }
+      }
     }
+
+    throw lastError
+  }
+
+  private static func encode(
+    codec: Codec,
+    request: DokenExportRequest,
+    plans: [DokenExportClipPlan],
+    width: Int,
+    height: Int,
+    outputURL: URL,
+    progress: (Int, Int) -> Void,
+    isCancelled: @escaping () -> Bool
+  ) throws -> DokenExportEncodeResult {
+    removeOutputFile(at: outputURL)
 
     let writer: AVAssetWriter
 
@@ -59,7 +118,7 @@ enum DokenExportEncoder {
 
     let videoInput = AVAssetWriterInput(
       mediaType: .video,
-      outputSettings: videoSettings(width: width, height: height, fps: request.fps)
+      outputSettings: videoSettings(width: width, height: height, fps: request.fps, codec: codec)
     )
     videoInput.expectsMediaDataInRealTime = false
 
@@ -359,21 +418,32 @@ enum DokenExportEncoder {
     }
   }
 
-  private static func videoSettings(width: Int, height: Int, fps: Int) -> [String: Any] {
-    let compression: [String: Any] = [
+  private static func videoSettings(width: Int, height: Int, fps: Int, codec: Codec) -> [String: Any] {
+    var compression: [String: Any] = [
       AVVideoAverageBitRateKey: bitRate(width: width, height: height, fps: fps),
       AVVideoExpectedSourceFrameRateKey: fps,
       AVVideoMaxKeyFrameIntervalKey: fps * 2,
       AVVideoAllowFrameReorderingKey: false,
-      AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
     ]
 
+    if codec == .h264 {
+      compression[AVVideoProfileLevelKey] = AVVideoProfileLevelH264HighAutoLevel
+    }
+
     return [
-      AVVideoCodecKey: AVVideoCodecType.h264,
+      AVVideoCodecKey: codec.avCodec,
       AVVideoWidthKey: width,
       AVVideoHeightKey: height,
       AVVideoCompressionPropertiesKey: compression,
     ]
+  }
+
+  private static func removeOutputFile(at outputURL: URL) {
+    let fileManager = FileManager.default
+
+    if fileManager.fileExists(atPath: outputURL.path) {
+      try? fileManager.removeItem(at: outputURL)
+    }
   }
 
   private static func bitRate(width: Int, height: Int, fps: Int) -> Int {

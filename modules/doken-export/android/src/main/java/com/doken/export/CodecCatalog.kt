@@ -5,17 +5,20 @@ import android.media.MediaCodecList
 import android.os.Build
 
 internal object CodecCatalog {
-  const val H264_MIME = "video/avc"
+  fun hevcCandidates(): List<EncoderPlanner.Candidate> = candidates(EncoderPlanner.Codec.HEVC)
 
-  fun h264Candidates(): List<EncoderPlanner.Candidate> =
+  fun h264Candidates(): List<EncoderPlanner.Candidate> = candidates(EncoderPlanner.Codec.H264)
+
+  private fun candidates(codec: EncoderPlanner.Codec): List<EncoderPlanner.Candidate> =
       MediaCodecList(MediaCodecList.REGULAR_CODECS)
           .codecInfos
-          .filter { it.isEncoder && it.supportsType(H264_MIME) }
+          .filter { it.isEncoder && it.supportsType(codec.mimeType) }
           .map { info ->
             EncoderPlanner.Candidate(
                 name = info.name,
                 hardware = isHardware(info),
                 software = isSoftware(info),
+                codec = codec,
             )
           }
 
@@ -26,7 +29,7 @@ internal object CodecCatalog {
       fps: Int,
   ): Boolean {
     val info = findCodecInfo(candidate.name) ?: return false
-    val capabilities = info.getCapabilitiesForType(H264_MIME)
+    val capabilities = info.getCapabilitiesForType(candidate.codec.mimeType)
     val videoCapabilities = capabilities.videoCapabilities ?: return false
 
     if (!videoCapabilities.isSizeSupported(width, height)) {

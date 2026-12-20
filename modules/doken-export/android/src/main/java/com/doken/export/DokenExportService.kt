@@ -89,6 +89,7 @@ class DokenExportService : Service() {
             height = resolved.height,
             fps = resolved.fps,
             encoderName = resolved.encoderName,
+            videoMimeType = resolved.videoMimeType,
             clips = surface.clips,
             overlay = surface.overlay,
             timeFont = surface.timeFont,

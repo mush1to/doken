@@ -47,6 +47,7 @@ internal class ExportJob(
       val height: Int,
       val fps: Int,
       val encoderName: String,
+      val videoMimeType: String,
       val clips: List<Clip>,
       val overlay: OverlayGeometry.Settings,
       val timeFont: String,
@@ -132,7 +133,7 @@ internal class ExportJob(
             .build()
 
     return Transformer.Builder(context)
-        .setVideoMimeType(MimeTypes.VIDEO_H264)
+        .setVideoMimeType(plan.videoMimeType)
         .setAudioMimeType(MimeTypes.AUDIO_AAC)
         .setEncoderFactory(encoderFactory)
         .setLooper(dispatcher.looper)
