@@ -1,20 +1,15 @@
-import type { OnLoadData } from 'react-native-video';
 import type { TextOverlaySettings } from '../../../shared/types/settings';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, StatusBar, StyleSheet, View } from 'react-native';
+import { AppState, Pressable, StatusBar, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Maximize from 'lucide-react-native/icons/maximize';
-import Minimize from 'lucide-react-native/icons/minimize';
-import Video from 'react-native-video';
+import Video, { type OnLoadData, type OnProgressData, type VideoRef } from 'react-native-video';
 import TextOverlay from '../../camera/components/TextOverlay';
 import { TEXT_OVERLAY_BASE_HEIGHT, TEXT_OVERLAY_BASE_WIDTH } from '../../camera/textOverlayLayout';
 import { useMeasuredSize } from '../../../shared/hooks/useMeasuredSize';
 import HeaderBar from '../../../shared/ui/HeaderBar';
-import IconButton from '../../../shared/ui/IconButton';
 import { StateBox } from '../../../shared/ui/LoadState';
 import MessageCard from '../../../shared/ui/MessageCard';
-import PrimaryButton from '../../../shared/ui/PrimaryButton';
 import {
   describePlaybackFailure,
   formatClipClock,
@@ -27,11 +22,12 @@ import {
   readFiniteSize,
   type FrameSize,
 } from '../playerFrame';
+import { clampSeekTime } from '../seekBar';
 import { useFullscreenPlayback } from '../useFullscreenPlayback';
+import PlayerControls from './PlayerControls';
 import type { Recording } from '../../../shared/db/daysRepository';
 import { resolveRecordingSource } from '../../../shared/storage/recordingFile';
 import { neo } from '../../../shared/theme/colors';
-import { SHADOW_CARD, SHADOW_ICON } from '../../../shared/theme/shadows';
 import { formatDayLabel } from '../../../shared/utils/dayLabel';
 
 type PlaybackState = 'loading' | 'ready' | 'error';
@@ -43,7 +39,6 @@ type Props = {
 };
 
 const CARD_BORDER_WIDTH = 3;
-const CARD_BUTTON_GAP = 20;
 const EXPORT_BASE_FRAME: FrameSize = {
   width: TEXT_OVERLAY_BASE_WIDTH,
   height: TEXT_OVERLAY_BASE_HEIGHT,
@@ -73,11 +68,14 @@ export default function PreviewPlayer({ clip, settings, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const [naturalSize, setNaturalSize] = useState<FrameSize | null>(null);
   const { size: stageSize, handleLayout: handleStageLayout } = useMeasuredSize();
-  const { size: buttonSize, handleLayout: handleButtonLayout } = useMeasuredSize();
   const [playbackState, setPlaybackState] = useState<PlaybackState>('loading');
   const [appActive, setAppActive] = useState(() => AppState.currentState === 'active');
   const [retryKey, setRetryKey] = useState(0);
+  const [userPaused, setUserPaused] = useState(false);
+  const [duration, setDuration] = useState(() => clip.durationMs / 1000);
+  const [currentTime, setCurrentTime] = useState(0);
   const retriedRef = useRef(false);
+  const videoRef = useRef<VideoRef>(null);
   const source = useMemo(() => resolveRecordingSource(clip.fileName), [clip.fileName]);
   const { fullscreen, enterFullscreen, exitFullscreen } = useFullscreenPlayback(
     source.ok && playbackState !== 'error',
@@ -86,8 +84,35 @@ export default function PreviewPlayer({ clip, settings, onClose }: Props) {
   const handleLoad = useCallback((event: OnLoadData | null | undefined) => {
     retriedRef.current = false;
     setNaturalSize(readFiniteSize(event?.naturalSize));
+
+    const loadedDuration = event?.duration;
+
+    if (
+      typeof loadedDuration === 'number' &&
+      Number.isFinite(loadedDuration) &&
+      loadedDuration > 0
+    ) {
+      setDuration(loadedDuration);
+    }
+
     setPlaybackState('ready');
   }, []);
+
+  const handleProgress = useCallback((event: OnProgressData) => {
+    setCurrentTime(event.currentTime);
+  }, []);
+
+  const handleSeek = useCallback(
+    (time: number) => {
+      const target = clampSeekTime(time, duration);
+
+      videoRef.current?.seek(target);
+      setCurrentTime(target);
+    },
+    [duration],
+  );
+
+  const togglePaused = useCallback(() => setUserPaused((current) => !current), []);
 
   const handlePlaybackError = useCallback(() => {
     if (!retriedRef.current) {
@@ -128,17 +153,17 @@ export default function PreviewPlayer({ clip, settings, onClose }: Props) {
   }
 
   const cardBorder = fullscreen ? 0 : CARD_BORDER_WIDTH;
-  const reservedHeight = fullscreen ? 0 : buttonSize.height + CARD_BUTTON_GAP;
   const frame = getContainedVideoFrame(
     {
       width: Math.max(0, stageSize.width - cardBorder * 2),
-      height: Math.max(0, stageSize.height - reservedHeight - cardBorder * 2),
+      height: Math.max(0, stageSize.height - cardBorder * 2),
     },
     naturalSize ?? EXPORT_BASE_FRAME,
   );
   const cardWidth = frame.width + cardBorder * 2;
   const overlayScale = getOverlayFrameScale(frame);
   const time = formatClipClock(clip.startedAt);
+  const ready = playbackState === 'ready';
 
   return (
     <View
@@ -181,16 +206,26 @@ export default function PreviewPlayer({ clip, settings, onClose }: Props) {
           >
             <Video
               key={retryKey}
+              ref={videoRef}
               source={{ uri: source.uri }}
               style={styles.fill}
               resizeMode="contain"
               repeat
-              paused={!appActive}
+              paused={!appActive || userPaused}
               muted={clip.isMuted}
               onLoad={handleLoad}
+              onProgress={handleProgress}
               onError={handlePlaybackError}
             />
-            {playbackState === 'ready' && overlayScale > 0 ? (
+            {ready ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={userPaused ? '動画を再生' : '動画を一時停止'}
+                onPress={togglePaused}
+                style={styles.fill}
+              />
+            ) : null}
+            {ready && overlayScale > 0 ? (
               <TextOverlay time={time} comment={clip.comment} settings={settings} />
             ) : null}
             {playbackState === 'loading' ? (
@@ -202,25 +237,19 @@ export default function PreviewPlayer({ clip, settings, onClose }: Props) {
                 />
               </View>
             ) : null}
+            {ready ? (
+              <PlayerControls
+                paused={userPaused}
+                currentTime={currentTime}
+                duration={duration}
+                fullscreen={fullscreen}
+                onTogglePaused={togglePaused}
+                onSeek={handleSeek}
+                onToggleFullscreen={fullscreen ? exitFullscreen : enterFullscreen}
+              />
+            ) : null}
           </View>
-          {fullscreen ? null : (
-            <View
-              style={[styles.fullscreenAction, { width: cardWidth }]}
-              onLayout={handleButtonLayout}
-            >
-              <PrimaryButton label="全画面表示" icon={Maximize} onPress={enterFullscreen} />
-            </View>
-          )}
         </View>
-        {fullscreen ? (
-          <IconButton
-            icon={Minimize}
-            accessibilityLabel="全画面表示を終了"
-            onPress={exitFullscreen}
-            size={24}
-            style={styles.exitButton}
-          />
-        ) : null}
       </View>
     </View>
   );
@@ -253,7 +282,6 @@ const styles = StyleSheet.create({
     borderWidth: CARD_BORDER_WIDTH,
     borderColor: neo.ink,
     borderRadius: 4,
-    boxShadow: SHADOW_CARD,
     overflow: 'hidden',
   },
   fullscreenFrame: {
@@ -271,20 +299,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: neo.surface,
-  },
-  fullscreenAction: {
-    marginTop: CARD_BUTTON_GAP,
-  },
-  exitButton: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    width: 46,
-    height: 46,
-    backgroundColor: neo.surface,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
-    boxShadow: SHADOW_ICON,
   },
 });
