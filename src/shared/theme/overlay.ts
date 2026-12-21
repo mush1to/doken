@@ -11,3 +11,5 @@ const hexToRgba = (hex: string, alpha: number): string => {
 export const OVERLAY_COLOR = hexToRgba(neo.ink, 0.45);
 export const OVERLAY_TEXT_COLOR = '#FFFFFF';
 export const OVERLAY_TEXT_SHADOW_COLOR = 'rgba(0, 0, 0, 0.8)';
+export const PLAYER_CONTROL_BAR_COLOR = hexToRgba(neo.ink, 0.6);
+export const PLAYER_SEEK_TRACK_COLOR = hexToRgba(neo.surface, 0.35);

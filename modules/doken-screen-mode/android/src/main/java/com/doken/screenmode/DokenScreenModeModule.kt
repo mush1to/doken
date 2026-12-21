@@ -32,6 +32,25 @@ class DokenScreenModeModule(reactContext: ReactApplicationContext) :
     }
   }
 
+  override fun lockPortraitOrientation() {
+    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+  }
+
+  override fun lockLandscapeOrientation() {
+    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
+  }
+
+  override fun unlockOrientation() {
+    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)
+  }
+
+  private fun setRequestedOrientation(orientation: Int) {
+    onUiThread {
+      val activity = reactApplicationContext.currentActivity ?: return@onUiThread
+      activity.requestedOrientation = orientation
+    }
+  }
+
   @Suppress("DEPRECATION")
   private fun hideStatusBar(activity: Activity) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
