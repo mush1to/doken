@@ -4,13 +4,14 @@ import { FORM_UDP_GOTHIC_BOLD } from '../../../shared/theme/fonts';
 
 type Props = {
   label: string;
+  left: number;
   bottom: number;
   opacity: Animated.Value;
 };
 
-export default function ZoomBadge({ label, bottom, opacity }: Props) {
+export default function ZoomBadge({ label, left, bottom, opacity }: Props) {
   return (
-    <Animated.View pointerEvents="none" style={[styles.badge, { bottom, opacity }]}>
+    <Animated.View pointerEvents="none" style={[styles.badge, { left, bottom, opacity }]}>
       <Text style={styles.label}>{label}</Text>
     </Animated.View>
   );
@@ -19,9 +20,7 @@ export default function ZoomBadge({ label, bottom, opacity }: Props) {
 const styles = StyleSheet.create({
   badge: {
     position: 'absolute',
-    left: '50%',
     width: 76,
-    marginLeft: -38,
     alignItems: 'center',
     paddingVertical: 8,
     backgroundColor: neo.surface,

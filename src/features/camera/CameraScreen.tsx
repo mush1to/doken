@@ -2,7 +2,16 @@ import type { ReactNode } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import type { CameraRef, CameraSessionConfig } from 'react-native-vision-camera';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Linking, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
+import {
+  AppState,
+  Linking,
+  Pressable,
+  StatusBar,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import SwitchCamera from 'lucide-react-native/icons/switch-camera';
@@ -16,6 +25,18 @@ import {
   RECORDING_MAX_DURATION_SECONDS,
 } from './recordingFormat';
 import { CAMERA_OUTPUT_ORIENTATION_SOURCE, pinCameraOutputOrientation } from './screenMode';
+import {
+  CONTROL_GAP,
+  CONTROLS_EDGE_OFFSET,
+  fitPreviewFrame,
+  getPreviewAspectRatio,
+  getPreviewBands,
+  isLandscapeScreen,
+  layoutPreviewControls,
+  PREVIEW_FRAME_BORDER_WIDTH,
+  RECORD_BUTTON_SIZE,
+  SQUARE_BUTTON_SIZE,
+} from './previewFrame';
 import { ZOOM_PRESETS } from './zoom';
 import CommentModal from '../../shared/ui/CommentModal';
 import { commentIcon } from '../../shared/ui/commentIcon';
@@ -48,13 +69,16 @@ import { resolveCaptureAccess } from './cameraEntry';
 
 const CAMERA_POSITIONS = ['back', 'front'] as const;
 
-const CONTROLS_EDGE_OFFSET = 16;
-const RECORD_BUTTON_SIZE = 84;
-const SQUARE_BUTTON_SIZE = 44;
-const CONTROL_GAP = 10;
 const TOP_AREA_PADDING_TOP = 12;
-const ERROR_AREA_BOTTOM = 24;
-const RAIL_EDGE_OFFSET = CONTROLS_EDGE_OFFSET + RECORD_BUTTON_SIZE + 12;
+
+type RailButton = {
+  key: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+  disabled: boolean;
+  active?: boolean;
+  content: ReactNode;
+};
 
 const SquareButton = ({
   accessibilityLabel,
@@ -98,6 +122,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   useCameraScreenMode();
 
   const insets = useSafeAreaInsets();
+  const screen = useWindowDimensions();
   const isFocused = useIsFocused();
   const { permissions, requesting, request } = useCapturePermissions();
   const [position, setPosition] = useState<(typeof CAMERA_POSITIONS)[number]>('back');
@@ -368,34 +393,8 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     );
   }
 
-  if (device === undefined || formats === undefined) {
-    const deviceUnavailable = device === undefined && deviceWaitExpired;
-
-    return (
-      <CaptureNotice onBack={handleClose}>
-        <MessageCard
-          variant="capture"
-          title={deviceUnavailable ? 'カメラが見つかりません' : '準備中'}
-          body={
-            deviceUnavailable
-              ? '使用できるカメラが見つかりませんでした。端末のカメラを確認してください。'
-              : 'カメラを準備しています。'
-          }
-        >
-          {position === 'front' && device === undefined ? (
-            <PrimaryButton
-              label="背面カメラに切り替える"
-              onPress={() => {
-                setDeviceWaitExpired(false);
-                setPosition('back');
-              }}
-            />
-          ) : null}
-        </MessageCard>
-      </CaptureNotice>
-    );
-  }
-
+  const cameraReady = device !== undefined && formats !== undefined;
+  const deviceUnavailable = device === undefined && deviceWaitExpired;
   const recordingBusy = isRecording || isStarting;
   const displayUnlimited = recordingBusy ? acceptedUnlimited : unlimitedRecording;
   const overlayTime = isRecording ? recordingClockRef.current : clock;
@@ -403,187 +402,216 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   const overlaySettings = isRecording ? recordingTextOverlaySettings! : textOverlaySettings;
   const CommentIcon = commentIcon(comment);
 
+  const landscape = isLandscapeScreen(screen);
+  const frame = fitPreviewFrame(
+    screen,
+    getPreviewBands(insets, landscape),
+    getPreviewAspectRatio(formatPlan.targetResolution, landscape),
+  );
+  const frameRight = frame.left + frame.width;
+  const frameBottom = frame.top + frame.height;
+  const railButtons: RailButton[] = [
+    {
+      key: 'comment',
+      accessibilityLabel: 'コメントを入力',
+      onPress: handleOpenComment,
+      disabled: !canRecord || isRecording,
+      content: <CommentIcon size={24} color={neo.ink} />,
+    },
+    {
+      key: 'flip',
+      accessibilityLabel: '前後カメラを切り替える',
+      onPress: handleFlip,
+      disabled: isRecording || !isSessionReady,
+      content: <SwitchCamera size={24} color={neo.ink} />,
+    },
+    ...ZOOM_PRESETS.map((preset) => ({
+      key: `zoom-${preset}`,
+      accessibilityLabel: `ズーム ${preset}倍`,
+      onPress: () => selectZoomPreset(preset),
+      disabled: !canZoom || preset < zoomBounds.min || preset > zoomBounds.max,
+      active: Math.abs(zoom - preset) < 0.01,
+      content: (
+        <Text style={styles.controlText}>
+          <Text style={preset === 1 ? styles.tabularOneTightened : undefined}>{preset}</Text>x
+        </Text>
+      ),
+    })),
+    {
+      key: 'unlimited',
+      accessibilityLabel: `無制限録画 ${unlimitedRecording ? 'オン' : 'オフ'}`,
+      onPress: handleToggleUnlimited,
+      disabled: recordingBusy,
+      active: unlimitedRecording,
+      content: (
+        <Text style={styles.controlText}>
+          {unlimitedRecording ? '∞' : `${RECORDING_MAX_DURATION_SECONDS}s`}
+        </Text>
+      ),
+    },
+  ];
+  const railLayout = layoutPreviewControls(frame, railButtons.length);
+  const badgeBottom =
+    CONTROLS_EDGE_OFFSET + (errorAreaHeight > 0 ? errorAreaHeight + CONTROL_GAP : 0);
+
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
-      <Camera
-        ref={cameraRef}
-        style={StyleSheet.absoluteFill}
-        device={device}
-        isActive={cameraActive}
-        outputs={cameraOutputs}
-        constraints={formatPlan.constraints}
-        orientationSource={CAMERA_OUTPUT_ORIENTATION_SOURCE}
-        onSessionConfigSelected={handleSessionConfigSelected}
-        onStarted={handleCameraStarted}
-        onStopped={handleCameraStopped}
-        onError={handleCameraError}
-        resizeMode="cover"
-        implementationMode="compatible"
-      />
-      <View
-        pointerEvents={canZoom ? 'auto' : 'none'}
-        style={styles.gestureLayer}
-        onStartShouldSetResponder={shouldHandleZoomGesture}
-        onMoveShouldSetResponder={shouldHandleZoomGesture}
-        onResponderGrant={handleZoomGestureStart}
-        onResponderMove={handleZoomGestureMove}
-        onResponderRelease={handleZoomGestureEnd}
-        onResponderTerminate={handleZoomGestureEnd}
-      />
-      <View
-        pointerEvents="none"
-        style={[
-          styles.overlaySafeArea,
-          {
-            top: insets.top,
-            bottom: insets.bottom,
-            left: insets.left,
-            right: insets.right,
-          },
-        ]}
-      >
-        <TextOverlay time={overlayTime} comment={comment} settings={overlaySettings} />
+      <StatusBar barStyle="dark-content" />
+      <View style={[styles.previewFrame, frame]}>
+        {cameraReady ? (
+          <>
+            <Camera
+              ref={cameraRef}
+              style={StyleSheet.absoluteFill}
+              device={device}
+              isActive={cameraActive}
+              outputs={cameraOutputs}
+              constraints={formatPlan.constraints}
+              orientationSource={CAMERA_OUTPUT_ORIENTATION_SOURCE}
+              onSessionConfigSelected={handleSessionConfigSelected}
+              onStarted={handleCameraStarted}
+              onStopped={handleCameraStopped}
+              onError={handleCameraError}
+              resizeMode="cover"
+              implementationMode="compatible"
+            />
+            <View
+              pointerEvents={canZoom ? 'auto' : 'none'}
+              style={StyleSheet.absoluteFill}
+              onStartShouldSetResponder={shouldHandleZoomGesture}
+              onMoveShouldSetResponder={shouldHandleZoomGesture}
+              onResponderGrant={handleZoomGestureStart}
+              onResponderMove={handleZoomGestureMove}
+              onResponderRelease={handleZoomGestureEnd}
+              onResponderTerminate={handleZoomGestureEnd}
+            />
+            <TextOverlay time={overlayTime} comment={comment} settings={overlaySettings} />
+            {badgeVisible ? (
+              <ZoomBadge
+                label={badgeLabel}
+                left={CONTROLS_EDGE_OFFSET}
+                bottom={badgeBottom}
+                opacity={badgeOpacity}
+              />
+            ) : null}
+            <View
+              pointerEvents="box-none"
+              style={styles.errorArea}
+              onLayout={handleErrorAreaLayout}
+            >
+              {errorMessage !== null ? <Text style={styles.errorChip}>{errorMessage}</Text> : null}
+            </View>
+          </>
+        ) : null}
       </View>
-      {badgeVisible ? (
-        <ZoomBadge
-          label={badgeLabel}
-          bottom={insets.bottom + ERROR_AREA_BOTTOM + errorAreaHeight + CONTROL_GAP}
-          opacity={badgeOpacity}
-        />
-      ) : null}
+      {cameraReady ? null : (
+        <View pointerEvents="box-none" style={[styles.previewCardLayer, frame]}>
+          <MessageCard
+            variant="capture"
+            title={deviceUnavailable ? 'カメラが見つかりません' : '準備中'}
+            body={
+              deviceUnavailable
+                ? '使用できるカメラが見つかりませんでした。端末のカメラを確認してください。'
+                : 'カメラを準備しています。'
+            }
+          >
+            {position === 'front' && device === undefined ? (
+              <PrimaryButton
+                label="背面カメラに切り替える"
+                onPress={() => {
+                  setDeviceWaitExpired(false);
+                  setPosition('back');
+                }}
+              />
+            ) : null}
+          </MessageCard>
+        </View>
+      )}
       <View
         pointerEvents="box-none"
         style={[
-          styles.topArea,
+          styles.controlsCluster,
           {
-            paddingTop: insets.top + TOP_AREA_PADDING_TOP,
-            paddingLeft: insets.left + CONTROLS_EDGE_OFFSET,
-            paddingRight: insets.right + CONTROLS_EDGE_OFFSET,
+            top: insets.top + TOP_AREA_PADDING_TOP,
+            left: insets.left + CONTROLS_EDGE_OFFSET,
           },
         ]}
       >
-        <View pointerEvents="box-none" style={styles.topRow}>
-          <SquareButton
-            accessibilityLabel="撮影画面を閉じる"
-            onPress={handleClose}
-            disabled={isRecording}
-          >
-            <X size={24} color={neo.ink} />
-          </SquareButton>
+        <SquareButton
+          accessibilityLabel="撮影画面を閉じる"
+          onPress={handleClose}
+          disabled={isRecording}
+        >
+          <X size={24} color={neo.ink} />
+        </SquareButton>
+        {cameraReady ? (
           <View pointerEvents="none" style={styles.timerChip}>
             {isRecording ? <View style={styles.recordingDot} /> : null}
             <Text style={styles.timerText}>
               {formatRecordingTimer(elapsedMs, displayUnlimited)}
             </Text>
           </View>
-        </View>
+        ) : null}
       </View>
-      <View
-        pointerEvents="box-none"
-        style={[
-          styles.rail,
-          {
-            top: insets.top,
-            bottom: insets.bottom,
-            right: insets.right + RAIL_EDGE_OFFSET,
-          },
-        ]}
-      >
-        <SquareButton
-          accessibilityLabel="コメントを入力"
-          onPress={handleOpenComment}
-          disabled={!canRecord || isRecording}
-        >
-          <CommentIcon size={24} color={neo.ink} />
-        </SquareButton>
-        <SquareButton
-          accessibilityLabel="前後カメラを切り替える"
-          onPress={handleFlip}
-          disabled={isRecording || !isSessionReady}
-        >
-          <SwitchCamera size={24} color={neo.ink} />
-        </SquareButton>
-        {ZOOM_PRESETS.map((preset) => {
-          const active = Math.abs(zoom - preset) < 0.01;
-          const disabled = !canZoom || preset < zoomBounds.min || preset > zoomBounds.max;
-
-          return (
-            <SquareButton
-              key={preset}
-              accessibilityLabel={`ズーム ${preset}倍`}
-              onPress={() => selectZoomPreset(preset)}
-              disabled={disabled}
-              active={active}
+      {cameraReady ? (
+        <>
+          {railButtons.map((button, index) => (
+            <View
+              key={button.key}
+              pointerEvents="box-none"
+              style={[styles.railSlot, railLayout.rects[index]]}
             >
-              <Text style={styles.controlText}>
-                <Text style={preset === 1 ? styles.tabularOneTightened : undefined}>{preset}</Text>x
-              </Text>
-            </SquareButton>
-          );
-        })}
-        <SquareButton
-          accessibilityLabel={`無制限録画 ${unlimitedRecording ? 'オン' : 'オフ'}`}
-          onPress={handleToggleUnlimited}
-          disabled={recordingBusy}
-          active={unlimitedRecording}
-        >
-          <Text style={styles.controlText}>
-            {unlimitedRecording ? '∞' : `${RECORDING_MAX_DURATION_SECONDS}s`}
-          </Text>
-        </SquareButton>
-      </View>
-      <View
-        pointerEvents="box-none"
-        style={[
-          styles.recordDock,
-          {
-            top: insets.top,
-            bottom: insets.bottom,
-            right: insets.right + CONTROLS_EDGE_OFFSET,
-          },
-        ]}
-      >
-        {isRecording ? (
-          <Pressable
-            accessibilityLabel="録画を停止"
-            accessibilityRole="button"
-            onPress={handleStopRecording}
-            style={({ pressed }) => [styles.stopButton, pressed && styles.captureButtonPressed]}
-          >
-            <View style={styles.stopGlyph} />
-          </Pressable>
-        ) : (
-          <Pressable
-            accessibilityLabel="録画を開始"
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canRecord }}
-            disabled={!canRecord}
-            onPress={handleStartRecording}
-            style={({ pressed }) => [
-              styles.recordButton,
-              !canRecord && styles.captureButtonDisabled,
-              pressed && styles.captureButtonPressed,
+              <SquareButton
+                accessibilityLabel={button.accessibilityLabel}
+                onPress={button.onPress}
+                disabled={button.disabled}
+                active={button.active}
+              >
+                {button.content}
+              </SquareButton>
+            </View>
+          ))}
+          <View
+            pointerEvents="box-none"
+            style={[
+              styles.recordDock,
+              landscape ? { top: 0, left: frameRight } : { top: frameBottom, left: 0 },
+              {
+                paddingTop: landscape ? insets.top : 0,
+                paddingRight: insets.right,
+                paddingBottom: insets.bottom,
+                paddingLeft: landscape ? 0 : insets.left,
+              },
             ]}
           >
-            <View style={styles.recordGlyph} />
-          </Pressable>
-        )}
-      </View>
-      <View
-        pointerEvents="box-none"
-        style={[
-          styles.errorArea,
-          {
-            bottom: insets.bottom + ERROR_AREA_BOTTOM,
-            paddingLeft: insets.left + CONTROLS_EDGE_OFFSET,
-            paddingRight: insets.right + CONTROLS_EDGE_OFFSET,
-          },
-        ]}
-        onLayout={handleErrorAreaLayout}
-      >
-        {errorMessage !== null ? <Text style={styles.errorChip}>{errorMessage}</Text> : null}
-      </View>
+            {isRecording ? (
+              <Pressable
+                accessibilityLabel="録画を停止"
+                accessibilityRole="button"
+                onPress={handleStopRecording}
+                style={({ pressed }) => [styles.stopButton, pressed && styles.captureButtonPressed]}
+              >
+                <View style={styles.stopGlyph} />
+              </Pressable>
+            ) : (
+              <Pressable
+                accessibilityLabel="録画を開始"
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !canRecord }}
+                disabled={!canRecord}
+                onPress={handleStartRecording}
+                style={({ pressed }) => [
+                  styles.recordButton,
+                  !canRecord && styles.captureButtonDisabled,
+                  pressed && styles.captureButtonPressed,
+                ]}
+              >
+                <View style={styles.recordGlyph} />
+              </Pressable>
+            )}
+          </View>
+        </>
+      ) : null}
       <CommentModal
         visible={commentModalVisible}
         initialComment={comment}
@@ -599,32 +627,24 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: neo.canvas,
   },
-  gestureLayer: {
+  previewFrame: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+    borderWidth: PREVIEW_FRAME_BORDER_WIDTH,
+    borderColor: neo.ink,
+    borderRadius: 4,
+    overflow: 'hidden',
   },
-  overlaySafeArea: {
+  previewCardLayer: {
     position: 'absolute',
   },
-  topArea: {
+  controlsCluster: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-  },
-  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: CONTROL_GAP,
   },
-  rail: {
+  railSlot: {
     position: 'absolute',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: CONTROL_GAP,
   },
   squareButton: {
     width: SQUARE_BUTTON_SIZE,
@@ -657,6 +677,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
+    bottom: CONTROLS_EDGE_OFFSET,
+    paddingHorizontal: CONTROLS_EDGE_OFFSET,
     alignItems: 'center',
   },
   errorChip: {
@@ -673,8 +695,11 @@ const styles = StyleSheet.create({
   },
   recordDock: {
     position: 'absolute',
+    right: 0,
+    bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: neo.canvas,
   },
   timerChip: {
     height: SQUARE_BUTTON_SIZE,
