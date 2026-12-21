@@ -9,7 +9,7 @@ type DayDetailData = {
   hasExportableClips: boolean;
 };
 
-type PlaybackNotice = {
+export type PlaybackNotice = {
   title: string;
   body: string;
 };

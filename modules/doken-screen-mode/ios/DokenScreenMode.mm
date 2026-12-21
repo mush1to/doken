@@ -32,6 +32,21 @@ RCT_EXPORT_MODULE(DokenScreenMode)
 {
   [self applyExitCameraMode];
 }
+
+- (void)lockPortraitOrientation
+{
+  [self setOrientationLocked:NO];
+}
+
+- (void)lockLandscapeOrientation
+{
+  [self setOrientationLocked:YES];
+}
+
+- (void)unlockOrientation
+{
+  [self setOrientationLocked:NO];
+}
 #else
 RCT_EXPORT_METHOD(enterCameraMode)
 {
@@ -41,6 +56,21 @@ RCT_EXPORT_METHOD(enterCameraMode)
 RCT_EXPORT_METHOD(exitCameraMode)
 {
   [self applyExitCameraMode];
+}
+
+RCT_EXPORT_METHOD(lockPortraitOrientation)
+{
+  [self setOrientationLocked:NO];
+}
+
+RCT_EXPORT_METHOD(lockLandscapeOrientation)
+{
+  [self setOrientationLocked:YES];
+}
+
+RCT_EXPORT_METHOD(unlockOrientation)
+{
+  [self setOrientationLocked:NO];
 }
 #endif
 
