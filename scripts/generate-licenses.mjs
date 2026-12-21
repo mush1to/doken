@@ -9,9 +9,22 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const NODE_MODULES = path.join(ROOT, 'node_modules');
 const REACT_NATIVE_DIR = path.join(NODE_MODULES, 'react-native');
-const OUTPUT_PATH = path.join(ROOT, 'licenses', 'thirdPartyLicensesData.json');
-const APACHE_LICENSE_PATH = path.join(ROOT, 'licenses', 'spdx', 'Apache-2.0.txt');
-const UPSTREAM_SOURCES_PATH = path.join(ROOT, 'licenses', 'upstreamLicenses.json');
+const OUTPUT_PATH = path.join(ROOT, 'src', 'features', 'licenses', 'thirdPartyLicensesData.json');
+const APACHE_LICENSE_PATH = path.join(
+  ROOT,
+  'src',
+  'features',
+  'licenses',
+  'spdx',
+  'Apache-2.0.txt',
+);
+const UPSTREAM_SOURCES_PATH = path.join(
+  ROOT,
+  'src',
+  'features',
+  'licenses',
+  'upstreamLicenses.json',
+);
 const RAW_GITHUB_ORIGIN = 'https://raw.githubusercontent.com';
 const GRADLE_CACHE = path.join(
   process.env.GRADLE_USER_HOME ?? path.join(os.homedir(), '.gradle'),
