@@ -1,6 +1,6 @@
 import type { AccessibilityActionEvent } from 'react-native';
 
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, StyleSheet, Text, View } from 'react-native';
 import Maximize from 'lucide-react-native/icons/maximize';
 import Minimize from 'lucide-react-native/icons/minimize';
@@ -106,6 +106,7 @@ type Props = {
   fullscreen: boolean;
   onTogglePaused: () => void;
   onSeek: (time: number) => void;
+  onScrubbingChange: (scrubbing: boolean) => void;
   onToggleFullscreen: () => void;
 };
 
@@ -116,9 +117,21 @@ export default function PlayerControls({
   fullscreen,
   onTogglePaused,
   onSeek,
+  onScrubbingChange,
   onToggleFullscreen,
 }: Props) {
   const [scrubTime, setScrubTime] = useState<number | null>(null);
+
+  const handleScrub = useCallback(
+    (time: number | null) => {
+      setScrubTime(time);
+      onScrubbingChange(time !== null);
+    },
+    [onScrubbingChange],
+  );
+
+  useEffect(() => () => onScrubbingChange(false), [onScrubbingChange]);
+
   const shownTime = scrubTime ?? currentTime;
   const timeText = `${formatPlaybackTime(shownTime)} / ${formatClipLength(duration * 1000)}`;
 
@@ -139,7 +152,7 @@ export default function PlayerControls({
         currentTime={shownTime}
         duration={duration}
         timeText={timeText}
-        onScrub={setScrubTime}
+        onScrub={handleScrub}
         onSeek={onSeek}
       />
       <IconButton

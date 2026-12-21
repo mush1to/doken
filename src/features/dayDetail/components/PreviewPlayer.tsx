@@ -23,6 +23,7 @@ import {
   type FrameSize,
 } from '../playerFrame';
 import { clampSeekTime } from '../seekBar';
+import { useAutoHideControls } from '../useAutoHideControls';
 import { useFullscreenPlayback } from '../useFullscreenPlayback';
 import PlayerControls from './PlayerControls';
 import type { Recording } from '../../../shared/db/daysRepository';
@@ -112,7 +113,33 @@ export default function PreviewPlayer({ clip, settings, onClose }: Props) {
     [duration],
   );
 
-  const togglePaused = useCallback(() => setUserPaused((current) => !current), []);
+  const ready = playbackState === 'ready';
+  const { controlsVisible, revealControls, holdControls } = useAutoHideControls(
+    ready && !userPaused,
+  );
+
+  const togglePaused = useCallback(() => {
+    setUserPaused((current) => !current);
+    revealControls();
+  }, [revealControls]);
+
+  const handleControlsSeek = useCallback(
+    (time: number) => {
+      handleSeek(time);
+      revealControls();
+    },
+    [handleSeek, revealControls],
+  );
+
+  const toggleFullscreen = useCallback(() => {
+    if (fullscreen) {
+      exitFullscreen();
+    } else {
+      enterFullscreen();
+    }
+
+    revealControls();
+  }, [enterFullscreen, exitFullscreen, fullscreen, revealControls]);
 
   const handlePlaybackError = useCallback(() => {
     if (!retriedRef.current) {
@@ -163,7 +190,6 @@ export default function PreviewPlayer({ clip, settings, onClose }: Props) {
   const cardWidth = frame.width + cardBorder * 2;
   const overlayScale = getOverlayFrameScale(frame);
   const time = formatClipClock(clip.startedAt);
-  const ready = playbackState === 'ready';
 
   return (
     <View
@@ -194,10 +220,7 @@ export default function PreviewPlayer({ clip, settings, onClose }: Props) {
               },
         ]}
       >
-        <View
-          style={[styles.stage, fullscreen ? styles.stageFullscreen : null]}
-          onLayout={handleStageLayout}
-        >
+        <View style={styles.stage} onLayout={handleStageLayout}>
           <View
             style={[
               fullscreen ? styles.fullscreenFrame : styles.videoCard,
@@ -237,15 +260,16 @@ export default function PreviewPlayer({ clip, settings, onClose }: Props) {
                 />
               </View>
             ) : null}
-            {ready ? (
+            {ready && controlsVisible ? (
               <PlayerControls
                 paused={userPaused}
                 currentTime={currentTime}
                 duration={duration}
                 fullscreen={fullscreen}
                 onTogglePaused={togglePaused}
-                onSeek={handleSeek}
-                onToggleFullscreen={fullscreen ? exitFullscreen : enterFullscreen}
+                onSeek={handleControlsSeek}
+                onScrubbingChange={holdControls}
+                onToggleFullscreen={toggleFullscreen}
               />
             ) : null}
           </View>
@@ -273,8 +297,6 @@ const styles = StyleSheet.create({
   stage: {
     flex: 1,
     alignItems: 'center',
-  },
-  stageFullscreen: {
     justifyContent: 'center',
   },
   videoCard: {
