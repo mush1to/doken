@@ -25,6 +25,7 @@ import {
   RECORDING_MAX_DURATION_SECONDS,
 } from './recordingFormat';
 import { CAMERA_OUTPUT_ORIENTATION_SOURCE, pinCameraOutputOrientation } from './screenMode';
+import type { CameraControlDefinition } from './previewFrame';
 import {
   CONTROL_GAP,
   CONTROLS_EDGE_OFFSET,
@@ -34,8 +35,7 @@ import {
   getPreviewAspectRatio,
   getPreviewBands,
   isLandscapeScreen,
-  layoutPreviewControls,
-  layoutRecordColumn,
+  layoutCameraControls,
   PREVIEW_FRAME_BORDER_WIDTH,
   RECORD_BUTTON_SIZE,
   SQUARE_BUTTON_SIZE,
@@ -77,13 +77,12 @@ const CONTROL_FONT_SIZE = 15;
 const RECORD_GLYPH_SIZE = 32;
 const STOP_GLYPH_SIZE = 30;
 
-type RailButton = {
-  key: string;
+type CameraControl = CameraControlDefinition & {
   accessibilityLabel: string;
   onPress: () => void;
   disabled: boolean;
   active?: boolean;
-  content: ReactNode;
+  renderContent: (scale: number) => ReactNode;
 };
 
 const SquareButton = ({
@@ -417,33 +416,32 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     getPreviewBands(insets, landscape),
     getPreviewAspectRatio(formatPlan.targetResolution, landscape),
   );
-  const recordColumn = landscape ? layoutRecordColumn(screen, insets, frame) : null;
-  const recordSize = recordColumn?.record.width ?? RECORD_BUTTON_SIZE;
-  const recordScale = recordSize / RECORD_BUTTON_SIZE;
-  const railScale = (recordColumn?.comment.width ?? SQUARE_BUTTON_SIZE) / SQUARE_BUTTON_SIZE;
   const frameBottom = frame.top + frame.height;
-  const railButtons: RailButton[] = [
+  const controlDefinitions: CameraControl[] = [
     {
       key: 'comment',
+      placement: 'aboveRecord',
       accessibilityLabel: 'コメントを入力',
       onPress: handleOpenComment,
       disabled: !canRecord || isRecording,
-      content: <CommentIcon size={24 * railScale} color={neo.ink} />,
+      renderContent: (scale) => <CommentIcon size={24 * scale} color={neo.ink} />,
     },
     {
       key: 'flip',
+      placement: 'aboveRecord',
       accessibilityLabel: '前後カメラを切り替える',
       onPress: handleFlip,
       disabled: isRecording || !isSessionReady,
-      content: <SwitchCamera size={24 * railScale} color={neo.ink} />,
+      renderContent: (scale) => <SwitchCamera size={24 * scale} color={neo.ink} />,
     },
-    ...ZOOM_PRESETS.map((preset) => ({
+    ...ZOOM_PRESETS.map((preset): CameraControl => ({
       key: `zoom-${preset}`,
+      placement: 'zoom',
       accessibilityLabel: `ズーム ${preset}倍`,
       onPress: () => selectZoomPreset(preset),
       disabled: !canZoom || preset < zoomBounds.min || preset > zoomBounds.max,
       active: Math.abs(zoom - preset) < 0.01,
-      content: (
+      renderContent: () => (
         <Text style={styles.controlText}>
           <Text style={preset === 1 ? styles.tabularOneTightened : undefined}>{preset}</Text>x
         </Text>
@@ -451,29 +449,26 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     })),
     {
       key: 'unlimited',
+      placement: 'belowRecord',
       accessibilityLabel: `無制限録画 ${unlimitedRecording ? 'オン' : 'オフ'}`,
       onPress: handleToggleUnlimited,
       disabled: recordingBusy,
       active: unlimitedRecording,
-      content: (
-        <Text style={[styles.controlText, { fontSize: CONTROL_FONT_SIZE * railScale }]}>
+      renderContent: (scale) => (
+        <Text style={[styles.controlText, { fontSize: CONTROL_FONT_SIZE * scale }]}>
           {unlimitedRecording ? '∞' : `${RECORDING_MAX_DURATION_SECONDS}s`}
         </Text>
       ),
     },
   ];
-  const zoomRects = recordColumn
-    ? layoutPreviewControls(frame, ZOOM_PRESETS.length, recordColumn.record.left).rects
-    : [];
-  const railRects = recordColumn
-    ? [recordColumn.comment, recordColumn.flip, ...zoomRects, recordColumn.duration]
-    : layoutPreviewControls(frame, railButtons.length).rects;
+  const controlLayout = layoutCameraControls(screen, insets, frame, controlDefinitions);
+  const recordRect = controlLayout.column?.record;
+  const recordSize = recordRect?.width ?? RECORD_BUTTON_SIZE;
+  const recordScale = recordSize / RECORD_BUTTON_SIZE;
   const overlayOffset = landscape
     ? getLandscapeOverlayOffset(screen, insets, frame)
     : { left: CONTROLS_EDGE_OFFSET, bottom: CONTROLS_EDGE_OFFSET };
-  const errorChipMaxWidth = recordColumn
-    ? getErrorChipMaxWidth(frame, recordColumn, zoomRects)
-    : undefined;
+  const errorChipMaxWidth = getErrorChipMaxWidth(frame, controlLayout);
   const badgeBottom =
     overlayOffset.bottom + (errorAreaHeight > 0 ? errorAreaHeight + CONTROL_GAP : 0);
 
@@ -582,28 +577,28 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       </View>
       {cameraReady ? (
         <>
-          {railButtons.map((button, index) => (
+          {controlLayout.controls.map((control) => (
             <View
-              key={button.key}
+              key={control.key}
               pointerEvents="box-none"
-              style={[styles.controlSlot, railRects[index]]}
+              style={[styles.controlSlot, control.rect]}
             >
               <SquareButton
-                size={railRects[index].width}
-                accessibilityLabel={button.accessibilityLabel}
-                onPress={button.onPress}
-                disabled={button.disabled}
-                active={button.active}
+                size={control.rect.width}
+                accessibilityLabel={control.accessibilityLabel}
+                onPress={control.onPress}
+                disabled={control.disabled}
+                active={control.active}
               >
-                {button.content}
+                {control.renderContent(control.rect.width / SQUARE_BUTTON_SIZE)}
               </SquareButton>
             </View>
           ))}
           <View
             pointerEvents="box-none"
             style={
-              recordColumn
-                ? [styles.controlSlot, recordColumn.record]
+              recordRect
+                ? [styles.controlSlot, recordRect]
                 : [
                     styles.recordDock,
                     {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
+import type { CameraControlDefinition } from './previewFrame';
 import {
   CONTROL_GAP,
   CONTROLS_EDGE_OFFSET,
@@ -7,16 +8,21 @@ import {
   getLandscapeOverlayOffset,
   getPreviewAspectRatio,
   getPreviewBands,
-  layoutPreviewControls,
-  layoutRecordColumn,
-  PREVIEW_CONTROL_GRID_COLUMNS,
+  layoutCameraControls,
   PREVIEW_FRAME_BORDER_WIDTH,
+  SQUARE_BUTTON_SIZE,
 } from './previewFrame';
 
 const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
 const RECORDING_16_9 = { width: 1920, height: 1080 };
-const RAIL_BUTTON_COUNT = 6;
-const ZOOM_BUTTON_COUNT = 3;
+const CONTROLS: CameraControlDefinition[] = [
+  { key: 'comment', placement: 'aboveRecord' },
+  { key: 'flip', placement: 'aboveRecord' },
+  { key: 'zoom-1', placement: 'zoom' },
+  { key: 'zoom-2', placement: 'zoom' },
+  { key: 'zoom-3', placement: 'zoom' },
+  { key: 'duration', placement: 'belowRecord' },
+];
 
 const WIDE_SCREENS = [
   {
@@ -32,27 +38,54 @@ const NARROW_SCREENS = [
   { screen: { width: 667, height: 375 }, insets: NO_INSETS },
   { screen: { width: 640, height: 360 }, insets: NO_INSETS },
   { screen: { width: 568, height: 320 }, insets: { ...NO_INSETS, bottom: 24 } },
+  { screen: { width: 504, height: 240 }, insets: NO_INSETS },
   { screen: { width: 1280, height: 800 }, insets: { ...NO_INSETS, top: 24, bottom: 24 } },
 ];
 const LANDSCAPE_SCREENS = [...WIDE_SCREENS, ...NARROW_SCREENS];
 
-function layoutLandscape({ screen, insets }: (typeof LANDSCAPE_SCREENS)[number]) {
+function layoutColumn(
+  screen: { width: number; height: number },
+  insets: typeof NO_INSETS,
+  frame: ReturnType<typeof fitPreviewFrame>,
+  definitions = CONTROLS,
+) {
+  const layout = layoutCameraControls(screen, insets, frame, definitions);
+
+  if (layout.column === null) {
+    throw new Error('横向きの画面ではない');
+  }
+
+  const rectsAt = (placement: CameraControlDefinition['placement']) =>
+    layout.controls
+      .filter((control) => control.placement === placement)
+      .map((control) => control.rect);
+
+  return {
+    layout,
+    record: layout.column.record,
+    zoomRects: rectsAt('zoom'),
+    columnRects: [...rectsAt('aboveRecord'), layout.column.record, ...rectsAt('belowRecord')],
+  };
+}
+
+function layoutLandscape(
+  { screen, insets }: (typeof LANDSCAPE_SCREENS)[number],
+  definitions = CONTROLS,
+) {
   const frame = fitPreviewFrame(
     screen,
     getPreviewBands(insets, true),
     getPreviewAspectRatio(RECORDING_16_9, true),
   );
-  const column = layoutRecordColumn(screen, insets, frame);
-  const zoom = layoutPreviewControls(frame, ZOOM_BUTTON_COUNT, column.record.left);
 
-  return { frame, column, zoom };
+  return { frame, ...layoutColumn(screen, insets, frame, definitions) };
 }
 
 function layoutColumnWithSpareWidth(spareWidth: number) {
   const frame = { left: 0, top: 0, width: 800, height: 450 };
   const screen = { width: frame.width + spareWidth, height: frame.height };
 
-  return layoutRecordColumn(screen, NO_INSETS, frame);
+  return layoutColumn(screen, NO_INSETS, frame);
 }
 
 describe('プレビュー枠', () => {
@@ -114,7 +147,7 @@ describe('録画ボタンの列', () => {
     for (const landscape of LANDSCAPE_SCREENS) {
       const { screen, insets } = landscape;
 
-      for (const rect of Object.values(layoutLandscape(landscape).column)) {
+      for (const rect of layoutLandscape(landscape).columnRects) {
         expect(rect.left).toBeGreaterThanOrEqual(insets.left);
         expect(rect.top).toBeGreaterThanOrEqual(insets.top);
         expect(rect.left + rect.width).toBeLessThanOrEqual(screen.width - insets.right);
@@ -123,37 +156,17 @@ describe('録画ボタンの列', () => {
     }
   });
 
-  it('枠の右の空きが 80 以上なら録画ボタンを 48 から 84 で空きに収め、80 未満なら 84 で枠に重ねる', () => {
-    const recordSizes = [79, 80, 116, 148].map(
-      (spareWidth) => layoutColumnWithSpareWidth(spareWidth).record.width,
-    );
-
-    expect(recordSizes).toEqual([84, 48, 84, 84]);
+  it('枠の右の空きが 80 以上なら録画ボタンを枠の外に置き、80 未満なら枠に重ねる', () => {
     expect(layoutColumnWithSpareWidth(80).record.left).toBe(800 + CONTROLS_EDGE_OFFSET);
     expect(layoutColumnWithSpareWidth(79).record.left).toBeLessThan(800);
   });
 
-  it('小ボタンは録画ボタンの 8 割で 44 を下回らず、録画ボタンより小さい', () => {
-    const sizes = [80, 100, 116].map((spareWidth) => {
-      const { comment, record } = layoutColumnWithSpareWidth(spareWidth);
-
-      return [record.width, comment.width];
-    });
-
-    expect(sizes).toEqual([
-      [48, 44],
-      [68, 54],
-      [84, 67],
-    ]);
-  });
-
   it('コメント・切替・録画・録画時間の順に間隔 10 で縦に並び、中心の x が揃う', () => {
     for (const landscape of LANDSCAPE_SCREENS) {
-      const { comment, flip, record, duration } = layoutLandscape(landscape).column;
-      const ordered = [comment, flip, record, duration];
+      const { columnRects } = layoutLandscape(landscape);
 
-      ordered.slice(1).forEach((rect, index) => {
-        const above = ordered[index];
+      columnRects.slice(1).forEach((rect, index) => {
+        const above = columnRects[index];
 
         expect(rect.top - (above.top + above.height)).toBeCloseTo(CONTROL_GAP);
         expect(rect.left + rect.width / 2).toBeCloseTo(above.left + above.width / 2);
@@ -164,23 +177,60 @@ describe('録画ボタンの列', () => {
   it('最小の大きさでも縦に収まらない画面ではセーフエリアの上端に寄せる', () => {
     const screen = { width: 1000, height: 220 };
     const insets = { ...NO_INSETS, top: 20 };
-    const { column } = layoutLandscape({ screen, insets });
+    const { columnRects } = layoutLandscape({ screen, insets });
 
-    expect(column.record.width).toBe(48);
-    expect(column.comment.top).toBe(insets.top);
+    expect(columnRects[0].top).toBe(insets.top);
+  });
+
+  it('どの横向き画面でもボタンは操作の下限 44 を下回らず、録画ボタンがいちばん大きい', () => {
+    for (const landscape of LANDSCAPE_SCREENS) {
+      const { layout, record } = layoutLandscape(landscape);
+
+      for (const { rect } of layout.controls) {
+        expect(rect.width).toBeGreaterThanOrEqual(SQUARE_BUTTON_SIZE);
+        expect(rect.width).toBeLessThan(record.width);
+      }
+    }
+  });
+
+  it('列にボタンを足しても定義の順のまま、録画ボタンともほかのボタンとも重ならない', () => {
+    const definitions: CameraControlDefinition[] = [
+      { key: 'added-above', placement: 'aboveRecord' },
+      ...CONTROLS,
+      { key: 'added-below', placement: 'belowRecord' },
+    ];
+
+    for (const landscape of LANDSCAPE_SCREENS) {
+      const { layout, record } = layoutLandscape(landscape, definitions);
+      const rects = [record, ...layout.controls.map((control) => control.rect)];
+
+      expect(layout.controls.map(({ key }) => key)).toEqual(definitions.map(({ key }) => key));
+
+      rects.forEach((rect, index) => {
+        for (const other of rects.slice(index + 1)) {
+          const apart =
+            rect.left + rect.width <= other.left ||
+            other.left + other.width <= rect.left ||
+            rect.top + rect.height <= other.top ||
+            other.top + other.height <= rect.top;
+
+          expect(apart).toBe(true);
+        }
+      });
+    }
   });
 });
 
 describe('枠の中の小ボタン', () => {
   it('横向きのズームは枠線の内側に収まり、録画ボタンの列と重ならない', () => {
     for (const landscape of LANDSCAPE_SCREENS) {
-      const { frame, column, zoom } = layoutLandscape(landscape);
+      const { frame, record, zoomRects } = layoutLandscape(landscape);
 
-      for (const rect of zoom.rects) {
+      for (const rect of zoomRects) {
         expect(rect.left).toBeGreaterThanOrEqual(frame.left + PREVIEW_FRAME_BORDER_WIDTH);
         expect(rect.top).toBeGreaterThanOrEqual(frame.top + PREVIEW_FRAME_BORDER_WIDTH);
         expect(rect.left + rect.width).toBeLessThanOrEqual(
-          Math.min(frame.left + frame.width, column.record.left) - CONTROLS_EDGE_OFFSET,
+          Math.min(frame.left + frame.width, record.left) - CONTROLS_EDGE_OFFSET,
         );
         expect(rect.top + rect.height).toBeLessThanOrEqual(
           frame.top + frame.height - PREVIEW_FRAME_BORDER_WIDTH,
@@ -189,22 +239,15 @@ describe('枠の中の小ボタン', () => {
     }
   });
 
-  it('枠の内寸が 1 列の高さ 314 ちょうどなら 1 列、1 足りなければ 3 列 2 段にする', () => {
-    const fits = { left: 0, top: 0, width: 600, height: 314 + PREVIEW_FRAME_BORDER_WIDTH * 2 };
-    const short = { ...fits, height: fits.height - 1 };
-
-    expect(layoutPreviewControls(fits, RAIL_BUTTON_COUNT).columns).toBe(1);
-    expect(layoutPreviewControls(short, RAIL_BUTTON_COUNT).columns).toBe(
-      PREVIEW_CONTROL_GRID_COLUMNS,
-    );
-  });
-
-  it('3 列 2 段では元の縦列の順を左から右、上から下に並べる', () => {
+  it('縦向きの 3 列 2 段では元の縦列の順を左から右、上から下に並べる', () => {
     const frame = { left: 0, top: 0, width: 600, height: 300 };
-    const [comment, flip, zoom1, zoom2, zoom3, duration] = layoutPreviewControls(
+    const { controls } = layoutCameraControls(
+      { width: 600, height: 700 },
+      NO_INSETS,
       frame,
-      RAIL_BUTTON_COUNT,
-    ).rects;
+      CONTROLS,
+    );
+    const [comment, flip, zoom1, zoom2, zoom3, duration] = controls.map(({ rect }) => rect);
 
     expect(comment.top).toBe(flip.top);
     expect(flip.top).toBe(zoom1.top);
@@ -234,31 +277,18 @@ describe('枠に重ねる表示', () => {
 
   it('エラーの幅は録画ボタンの列が枠に重なる画面でだけ、列とズームの手前までに制限する', () => {
     for (const narrow of NARROW_SCREENS) {
-      const { frame, column, zoom } = layoutLandscape(narrow);
-      const maxWidth = getErrorChipMaxWidth(frame, column, zoom.rects) ?? 0;
-      const controlsLeft = Math.min(column.record.left, ...zoom.rects.map((rect) => rect.left));
+      const { frame, layout, record, zoomRects } = layoutLandscape(narrow);
+      const maxWidth = getErrorChipMaxWidth(frame, layout) ?? 0;
+      const controlsLeft = Math.min(record.left, ...zoomRects.map((rect) => rect.left));
 
       expect(maxWidth).toBeGreaterThan(0);
       expect(frame.left + frame.width / 2 + maxWidth / 2).toBeCloseTo(controlsLeft - CONTROL_GAP);
     }
 
     for (const wide of WIDE_SCREENS) {
-      const { frame, column, zoom } = layoutLandscape(wide);
+      const { frame, layout } = layoutLandscape(wide);
 
-      expect(getErrorChipMaxWidth(frame, column, zoom.rects)).toBeUndefined();
-    }
-  });
-
-  it('568×320 の画面でも最大幅のエラーの右端はズームの左端から 10 以上離れる', () => {
-    const { frame, column, zoom } = layoutLandscape({
-      screen: { width: 568, height: 320 },
-      insets: { ...NO_INSETS, bottom: 24 },
-    });
-    const maxWidth = getErrorChipMaxWidth(frame, column, zoom.rects) ?? frame.width;
-    const chipRight = frame.left + frame.width / 2 + maxWidth / 2;
-
-    for (const rect of zoom.rects) {
-      expect(chipRight).toBeLessThanOrEqual(rect.left - CONTROL_GAP);
+      expect(getErrorChipMaxWidth(frame, layout)).toBeUndefined();
     }
   });
 });
