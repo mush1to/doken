@@ -180,3 +180,32 @@ export function layoutRecordColumn(
     duration: rectAt(squareSize, recordTop + recordSize + CONTROL_GAP),
   };
 }
+
+export function getLandscapeOverlayOffset(
+  screen: Size,
+  insets: Insets,
+  frame: PreviewFrame,
+): { left: number; bottom: number } {
+  const frameBottom = frame.top + frame.height;
+  const visibleLeft = Math.max(insets.left, frame.left);
+  const visibleBottom = Math.min(screen.height - insets.bottom, frameBottom);
+  const edgeOffset = CONTROLS_EDGE_OFFSET - PREVIEW_FRAME_BORDER_WIDTH;
+
+  return {
+    left: visibleLeft - frame.left + edgeOffset,
+    bottom: frameBottom - visibleBottom + edgeOffset,
+  };
+}
+
+export function getErrorChipMaxWidth(
+  frame: PreviewFrame,
+  column: RecordColumnLayout,
+): number | undefined {
+  const columnLeft = column.record.left;
+
+  if (columnLeft >= frame.left + frame.width) {
+    return undefined;
+  }
+
+  return 2 * (columnLeft - CONTROL_GAP - (frame.left + frame.width / 2));
+}

@@ -29,6 +29,8 @@ import {
   CONTROL_GAP,
   CONTROLS_EDGE_OFFSET,
   fitPreviewFrame,
+  getErrorChipMaxWidth,
+  getLandscapeOverlayOffset,
   getPreviewAspectRatio,
   getPreviewBands,
   isLandscapeScreen,
@@ -468,8 +470,12 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
         recordColumn.duration,
       ]
     : layoutPreviewControls(frame, railButtons.length).rects;
+  const overlayOffset = landscape
+    ? getLandscapeOverlayOffset(screen, insets, frame)
+    : { left: CONTROLS_EDGE_OFFSET, bottom: CONTROLS_EDGE_OFFSET };
+  const errorChipMaxWidth = recordColumn ? getErrorChipMaxWidth(frame, recordColumn) : undefined;
   const badgeBottom =
-    CONTROLS_EDGE_OFFSET + (errorAreaHeight > 0 ? errorAreaHeight + CONTROL_GAP : 0);
+    overlayOffset.bottom + (errorAreaHeight > 0 ? errorAreaHeight + CONTROL_GAP : 0);
 
   return (
     <View style={styles.container}>
@@ -506,17 +512,21 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
             {badgeVisible ? (
               <ZoomBadge
                 label={badgeLabel}
-                left={CONTROLS_EDGE_OFFSET}
+                left={overlayOffset.left}
                 bottom={badgeBottom}
                 opacity={badgeOpacity}
               />
             ) : null}
             <View
               pointerEvents="box-none"
-              style={styles.errorArea}
+              style={[styles.errorArea, { bottom: overlayOffset.bottom }]}
               onLayout={handleErrorAreaLayout}
             >
-              {errorMessage !== null ? <Text style={styles.errorChip}>{errorMessage}</Text> : null}
+              {errorMessage !== null ? (
+                <Text style={[styles.errorChip, { maxWidth: errorChipMaxWidth }]}>
+                  {errorMessage}
+                </Text>
+              ) : null}
             </View>
           </>
         ) : null}
@@ -717,7 +727,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: CONTROLS_EDGE_OFFSET,
     paddingHorizontal: CONTROLS_EDGE_OFFSET,
     alignItems: 'center',
   },

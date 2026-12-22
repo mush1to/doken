@@ -3,6 +3,8 @@ import {
   CONTROL_GAP,
   CONTROLS_EDGE_OFFSET,
   fitPreviewFrame,
+  getErrorChipMaxWidth,
+  getLandscapeOverlayOffset,
   getPreviewAspectRatio,
   getPreviewBands,
   layoutPreviewControls,
@@ -211,5 +213,40 @@ describe('枠の中の小ボタン', () => {
     expect(zoom2.top).toBeGreaterThan(comment.top);
     expect([zoom2.left, zoom3.left, duration.left]).toEqual([comment.left, flip.left, zoom1.left]);
     expect([zoom3.top, duration.top]).toEqual([zoom2.top, zoom2.top]);
+  });
+});
+
+describe('枠に重ねる表示', () => {
+  it('横向きのズーム倍率とエラーは枠とセーフエリアの両方の端から 16 内側に置く', () => {
+    for (const landscape of LANDSCAPE_SCREENS) {
+      const { screen, insets } = landscape;
+      const { frame } = layoutLandscape(landscape);
+      const offset = getLandscapeOverlayOffset(screen, insets, frame);
+      const left = frame.left + PREVIEW_FRAME_BORDER_WIDTH + offset.left;
+      const bottom = frame.top + frame.height - PREVIEW_FRAME_BORDER_WIDTH - offset.bottom;
+
+      expect(left).toBeCloseTo(insets.left + CONTROLS_EDGE_OFFSET);
+      expect(bottom).toBeCloseTo(
+        Math.min(screen.height - insets.bottom, frame.top + frame.height) - CONTROLS_EDGE_OFFSET,
+      );
+    }
+  });
+
+  it('エラーの幅は列が枠に重なる画面でだけ列の手前までに制限する', () => {
+    for (const narrow of NARROW_SCREENS) {
+      const { frame, column } = layoutLandscape(narrow);
+      const maxWidth = getErrorChipMaxWidth(frame, column) ?? 0;
+
+      expect(maxWidth).toBeGreaterThan(0);
+      expect(frame.left + frame.width / 2 + maxWidth / 2).toBeCloseTo(
+        column.record.left - CONTROL_GAP,
+      );
+    }
+
+    for (const wide of WIDE_SCREENS) {
+      const { frame, column } = layoutLandscape(wide);
+
+      expect(getErrorChipMaxWidth(frame, column)).toBeUndefined();
+    }
   });
 });
