@@ -200,12 +200,13 @@ export function getLandscapeOverlayOffset(
 export function getErrorChipMaxWidth(
   frame: PreviewFrame,
   column: RecordColumnLayout,
+  zoomRects: readonly PreviewFrame[],
 ): number | undefined {
-  const columnLeft = column.record.left;
-
-  if (columnLeft >= frame.left + frame.width) {
+  if (column.record.left >= frame.left + frame.width) {
     return undefined;
   }
 
-  return 2 * (columnLeft - CONTROL_GAP - (frame.left + frame.width / 2));
+  const controlsLeft = Math.min(column.record.left, ...zoomRects.map((rect) => rect.left));
+
+  return 2 * (controlsLeft - CONTROL_GAP - (frame.left + frame.width / 2));
 }

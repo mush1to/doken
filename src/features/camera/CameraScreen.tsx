@@ -462,18 +462,18 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       ),
     },
   ];
+  const zoomRects = recordColumn
+    ? layoutPreviewControls(frame, ZOOM_PRESETS.length, recordColumn.record.left).rects
+    : [];
   const railRects = recordColumn
-    ? [
-        recordColumn.comment,
-        recordColumn.flip,
-        ...layoutPreviewControls(frame, ZOOM_PRESETS.length, recordColumn.record.left).rects,
-        recordColumn.duration,
-      ]
+    ? [recordColumn.comment, recordColumn.flip, ...zoomRects, recordColumn.duration]
     : layoutPreviewControls(frame, railButtons.length).rects;
   const overlayOffset = landscape
     ? getLandscapeOverlayOffset(screen, insets, frame)
     : { left: CONTROLS_EDGE_OFFSET, bottom: CONTROLS_EDGE_OFFSET };
-  const errorChipMaxWidth = recordColumn ? getErrorChipMaxWidth(frame, recordColumn) : undefined;
+  const errorChipMaxWidth = recordColumn
+    ? getErrorChipMaxWidth(frame, recordColumn, zoomRects)
+    : undefined;
   const badgeBottom =
     overlayOffset.bottom + (errorAreaHeight > 0 ? errorAreaHeight + CONTROL_GAP : 0);
 

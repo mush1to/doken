@@ -232,21 +232,33 @@ describe('枠に重ねる表示', () => {
     }
   });
 
-  it('エラーの幅は列が枠に重なる画面でだけ列の手前までに制限する', () => {
+  it('エラーの幅は録画ボタンの列が枠に重なる画面でだけ、列とズームの手前までに制限する', () => {
     for (const narrow of NARROW_SCREENS) {
-      const { frame, column } = layoutLandscape(narrow);
-      const maxWidth = getErrorChipMaxWidth(frame, column) ?? 0;
+      const { frame, column, zoom } = layoutLandscape(narrow);
+      const maxWidth = getErrorChipMaxWidth(frame, column, zoom.rects) ?? 0;
+      const controlsLeft = Math.min(column.record.left, ...zoom.rects.map((rect) => rect.left));
 
       expect(maxWidth).toBeGreaterThan(0);
-      expect(frame.left + frame.width / 2 + maxWidth / 2).toBeCloseTo(
-        column.record.left - CONTROL_GAP,
-      );
+      expect(frame.left + frame.width / 2 + maxWidth / 2).toBeCloseTo(controlsLeft - CONTROL_GAP);
     }
 
     for (const wide of WIDE_SCREENS) {
-      const { frame, column } = layoutLandscape(wide);
+      const { frame, column, zoom } = layoutLandscape(wide);
 
-      expect(getErrorChipMaxWidth(frame, column)).toBeUndefined();
+      expect(getErrorChipMaxWidth(frame, column, zoom.rects)).toBeUndefined();
+    }
+  });
+
+  it('568×320 の画面でも最大幅のエラーの右端はズームの左端から 10 以上離れる', () => {
+    const { frame, column, zoom } = layoutLandscape({
+      screen: { width: 568, height: 320 },
+      insets: { ...NO_INSETS, bottom: 24 },
+    });
+    const maxWidth = getErrorChipMaxWidth(frame, column, zoom.rects) ?? frame.width;
+    const chipRight = frame.left + frame.width / 2 + maxWidth / 2;
+
+    for (const rect of zoom.rects) {
+      expect(chipRight).toBeLessThanOrEqual(rect.left - CONTROL_GAP);
     }
   });
 });
