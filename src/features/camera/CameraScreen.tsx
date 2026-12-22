@@ -33,6 +33,7 @@ import {
   getPreviewBands,
   isLandscapeScreen,
   layoutPreviewControls,
+  layoutRecordColumn,
   PREVIEW_FRAME_BORDER_WIDTH,
   RECORD_BUTTON_SIZE,
   SQUARE_BUTTON_SIZE,
@@ -70,6 +71,9 @@ import { resolveCaptureAccess } from './cameraEntry';
 const CAMERA_POSITIONS = ['back', 'front'] as const;
 
 const TOP_AREA_PADDING_TOP = 12;
+const CONTROL_FONT_SIZE = 15;
+const RECORD_GLYPH_SIZE = 32;
+const STOP_GLYPH_SIZE = 30;
 
 type RailButton = {
   key: string;
@@ -83,11 +87,13 @@ type RailButton = {
 const SquareButton = ({
   accessibilityLabel,
   onPress,
+  size = SQUARE_BUTTON_SIZE,
   disabled = false,
   active = false,
   children,
 }: {
   accessibilityLabel: string;
+  size?: number;
   onPress: () => void;
   disabled?: boolean;
   active?: boolean;
@@ -101,6 +107,7 @@ const SquareButton = ({
     onPress={onPress}
     style={({ pressed }) => [
       styles.squareButton,
+      { width: size, height: size },
       active && styles.squareButtonActive,
       disabled && styles.squareButtonDisabled,
       pressed && styles.squareButtonPressed,
@@ -408,7 +415,10 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     getPreviewBands(insets, landscape),
     getPreviewAspectRatio(formatPlan.targetResolution, landscape),
   );
-  const frameRight = frame.left + frame.width;
+  const recordColumn = landscape ? layoutRecordColumn(screen, insets, frame) : null;
+  const recordSize = recordColumn?.record.width ?? RECORD_BUTTON_SIZE;
+  const recordScale = recordSize / RECORD_BUTTON_SIZE;
+  const railScale = (recordColumn?.comment.width ?? SQUARE_BUTTON_SIZE) / SQUARE_BUTTON_SIZE;
   const frameBottom = frame.top + frame.height;
   const railButtons: RailButton[] = [
     {
@@ -416,14 +426,14 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       accessibilityLabel: 'コメントを入力',
       onPress: handleOpenComment,
       disabled: !canRecord || isRecording,
-      content: <CommentIcon size={24} color={neo.ink} />,
+      content: <CommentIcon size={24 * railScale} color={neo.ink} />,
     },
     {
       key: 'flip',
       accessibilityLabel: '前後カメラを切り替える',
       onPress: handleFlip,
       disabled: isRecording || !isSessionReady,
-      content: <SwitchCamera size={24} color={neo.ink} />,
+      content: <SwitchCamera size={24 * railScale} color={neo.ink} />,
     },
     ...ZOOM_PRESETS.map((preset) => ({
       key: `zoom-${preset}`,
@@ -444,13 +454,20 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       disabled: recordingBusy,
       active: unlimitedRecording,
       content: (
-        <Text style={styles.controlText}>
+        <Text style={[styles.controlText, { fontSize: CONTROL_FONT_SIZE * railScale }]}>
           {unlimitedRecording ? '∞' : `${RECORDING_MAX_DURATION_SECONDS}s`}
         </Text>
       ),
     },
   ];
-  const railLayout = layoutPreviewControls(frame, railButtons.length);
+  const railRects = recordColumn
+    ? [
+        recordColumn.comment,
+        recordColumn.flip,
+        ...layoutPreviewControls(frame, ZOOM_PRESETS.length, recordColumn.record.left).rects,
+        recordColumn.duration,
+      ]
+    : layoutPreviewControls(frame, railButtons.length).rects;
   const badgeBottom =
     CONTROLS_EDGE_OFFSET + (errorAreaHeight > 0 ? errorAreaHeight + CONTROL_GAP : 0);
 
@@ -559,9 +576,10 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
             <View
               key={button.key}
               pointerEvents="box-none"
-              style={[styles.railSlot, railLayout.rects[index]]}
+              style={[styles.controlSlot, railRects[index]]}
             >
               <SquareButton
+                size={railRects[index].width}
                 accessibilityLabel={button.accessibilityLabel}
                 onPress={button.onPress}
                 disabled={button.disabled}
@@ -573,25 +591,40 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
           ))}
           <View
             pointerEvents="box-none"
-            style={[
-              styles.recordDock,
-              landscape ? { top: 0, left: frameRight } : { top: frameBottom, left: 0 },
-              {
-                paddingTop: landscape ? insets.top : 0,
-                paddingRight: insets.right,
-                paddingBottom: insets.bottom,
-                paddingLeft: landscape ? 0 : insets.left,
-              },
-            ]}
+            style={
+              recordColumn
+                ? [styles.controlSlot, recordColumn.record]
+                : [
+                    styles.recordDock,
+                    {
+                      top: frameBottom,
+                      paddingRight: insets.right,
+                      paddingBottom: insets.bottom,
+                      paddingLeft: insets.left,
+                    },
+                  ]
+            }
           >
             {isRecording ? (
               <Pressable
                 accessibilityLabel="録画を停止"
                 accessibilityRole="button"
                 onPress={handleStopRecording}
-                style={({ pressed }) => [styles.stopButton, pressed && styles.captureButtonPressed]}
+                style={({ pressed }) => [
+                  styles.stopButton,
+                  { width: recordSize, height: recordSize },
+                  pressed && styles.captureButtonPressed,
+                ]}
               >
-                <View style={styles.stopGlyph} />
+                <View
+                  style={[
+                    styles.stopGlyph,
+                    {
+                      width: STOP_GLYPH_SIZE * recordScale,
+                      height: STOP_GLYPH_SIZE * recordScale,
+                    },
+                  ]}
+                />
               </Pressable>
             ) : (
               <Pressable
@@ -602,11 +635,20 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
                 onPress={handleStartRecording}
                 style={({ pressed }) => [
                   styles.recordButton,
+                  { width: recordSize, height: recordSize },
                   !canRecord && styles.captureButtonDisabled,
                   pressed && styles.captureButtonPressed,
                 ]}
               >
-                <View style={styles.recordGlyph} />
+                <View
+                  style={[
+                    styles.recordGlyph,
+                    {
+                      width: RECORD_GLYPH_SIZE * recordScale,
+                      height: RECORD_GLYPH_SIZE * recordScale,
+                    },
+                  ]}
+                />
               </Pressable>
             )}
           </View>
@@ -643,12 +685,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: CONTROL_GAP,
   },
-  railSlot: {
+  controlSlot: {
     position: 'absolute',
   },
   squareButton: {
-    width: SQUARE_BUTTON_SIZE,
-    height: SQUARE_BUTTON_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: neo.surface,
@@ -666,7 +706,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   controlText: {
-    fontSize: 15,
+    fontSize: CONTROL_FONT_SIZE,
     color: neo.ink,
     fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
@@ -695,6 +735,7 @@ const styles = StyleSheet.create({
   },
   recordDock: {
     position: 'absolute',
+    left: 0,
     right: 0,
     bottom: 0,
     alignItems: 'center',
@@ -727,8 +768,6 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   recordButton: {
-    width: RECORD_BUTTON_SIZE,
-    height: RECORD_BUTTON_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: neo.coral,
@@ -737,8 +776,6 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   stopButton: {
-    width: RECORD_BUTTON_SIZE,
-    height: RECORD_BUTTON_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: neo.surface,
@@ -753,16 +790,12 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   recordGlyph: {
-    width: 32,
-    height: 32,
     backgroundColor: neo.surface,
     borderWidth: 3,
     borderColor: neo.ink,
     borderRadius: 2,
   },
   stopGlyph: {
-    width: 30,
-    height: 30,
     backgroundColor: neo.coral,
     borderWidth: 3,
     borderColor: neo.ink,
