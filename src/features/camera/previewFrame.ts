@@ -137,18 +137,21 @@ function getColumnSquareSize(recordSize: number): number {
   return Math.max(SQUARE_BUTTON_SIZE, Math.round(recordSize * COLUMN_SQUARE_RATIO));
 }
 
-function getColumnHeight(recordSize: number, squareCount: number): number {
-  return recordSize + squareCount * (getColumnSquareSize(recordSize) + CONTROL_GAP);
+function getReachFromRecordCenter(recordSize: number, squareCount: number): number {
+  return recordSize / 2 + squareCount * (getColumnSquareSize(recordSize) + CONTROL_GAP);
 }
 
-function shrinkRecordSizeToHeight(
+function shrinkRecordSizeToReach(
   recordSize: number,
   squareCount: number,
-  availableHeight: number,
+  availableReach: number,
 ): number {
   let size = recordSize;
 
-  while (size > RECORD_BUTTON_MIN_SIZE && getColumnHeight(size, squareCount) > availableHeight) {
+  while (
+    size > RECORD_BUTTON_MIN_SIZE &&
+    getReachFromRecordCenter(size, squareCount) > availableReach
+  ) {
     size -= 1;
   }
 
@@ -162,25 +165,24 @@ function layoutRecordColumn(
   aboveKeys: readonly string[],
   belowKeys: readonly string[],
 ): RecordColumnLayout {
-  const squareCount = aboveKeys.length + belowKeys.length;
+  const longerSideCount = Math.max(aboveKeys.length, belowKeys.length);
   const frameRight = frame.left + frame.width;
   const safeRight = screen.width - insets.right;
   const bandButtonWidth = safeRight - frameRight - CONTROLS_EDGE_OFFSET * 2;
   const besideFrame = bandButtonWidth >= RECORD_BUTTON_MIN_SIZE;
   const availableHeight = screen.height - insets.top - insets.bottom;
-  const recordSize = shrinkRecordSizeToHeight(
+  const recordSize = shrinkRecordSizeToReach(
     besideFrame ? Math.round(Math.min(bandButtonWidth, RECORD_BUTTON_SIZE)) : RECORD_BUTTON_SIZE,
-    squareCount,
-    availableHeight,
+    longerSideCount,
+    availableHeight / 2,
   );
   const squareSize = getColumnSquareSize(recordSize);
   const centerX = besideFrame
     ? (frameRight + safeRight) / 2
     : safeRight - CONTROLS_EDGE_OFFSET - recordSize / 2;
-  const top =
-    insets.top + Math.max((availableHeight - getColumnHeight(recordSize, squareCount)) / 2, 0);
   const squarePitch = squareSize + CONTROL_GAP;
-  const recordTop = top + squarePitch * aboveKeys.length;
+  const recordTop = insets.top + (availableHeight - recordSize) / 2;
+  const aboveTop = recordTop - squarePitch * aboveKeys.length;
   const belowTop = recordTop + recordSize + CONTROL_GAP;
   const rectAt = (size: number, rectTop: number): PreviewFrame => ({
     left: centerX - size / 2,
@@ -193,7 +195,7 @@ function layoutRecordColumn(
     besideFrame,
     record: rectAt(recordSize, recordTop),
     rects: Object.fromEntries([
-      ...aboveKeys.map((key, index) => [key, rectAt(squareSize, top + squarePitch * index)]),
+      ...aboveKeys.map((key, index) => [key, rectAt(squareSize, aboveTop + squarePitch * index)]),
       ...belowKeys.map((key, index) => [key, rectAt(squareSize, belowTop + squarePitch * index)]),
     ]),
   };

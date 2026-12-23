@@ -34,13 +34,14 @@ const WIDE_SCREENS = [
     insets: { top: 0, right: 0, bottom: 24, left: 51.81 },
   },
 ];
-const NARROW_SCREENS = [
+const TOO_SHORT_SCREEN = { screen: { width: 504, height: 240 }, insets: NO_INSETS };
+const FITTING_NARROW_SCREENS = [
   { screen: { width: 667, height: 375 }, insets: NO_INSETS },
   { screen: { width: 640, height: 360 }, insets: NO_INSETS },
   { screen: { width: 568, height: 320 }, insets: { ...NO_INSETS, bottom: 24 } },
-  { screen: { width: 504, height: 240 }, insets: NO_INSETS },
   { screen: { width: 1280, height: 800 }, insets: { ...NO_INSETS, top: 24, bottom: 24 } },
 ];
+const NARROW_SCREENS = [...FITTING_NARROW_SCREENS, TOO_SHORT_SCREEN];
 const LANDSCAPE_SCREENS = [...WIDE_SCREENS, ...NARROW_SCREENS];
 
 function layoutColumn(
@@ -143,8 +144,8 @@ describe('プレビュー枠', () => {
 });
 
 describe('録画ボタンの列', () => {
-  it('どの横向き画面でも全ボタンがセーフエリアに収まる', () => {
-    for (const landscape of LANDSCAPE_SCREENS) {
+  it('最小の大きさで縦に収まる横向き画面では全ボタンがセーフエリアに収まる', () => {
+    for (const landscape of [...WIDE_SCREENS, ...FITTING_NARROW_SCREENS]) {
       const { screen, insets } = landscape;
 
       for (const rect of layoutLandscape(landscape).columnRects) {
@@ -161,7 +162,7 @@ describe('録画ボタンの列', () => {
     expect(layoutColumnWithSpareWidth(79).record.left).toBeLessThan(800);
   });
 
-  it('コメント・切替・録画・録画時間の順に間隔 10 で縦に並び、中心の x が揃う', () => {
+  it('録画ボタンの上にコメントと切替、下に録画時間が間隔 10 で並び、中心の x が揃う', () => {
     for (const landscape of LANDSCAPE_SCREENS) {
       const { columnRects } = layoutLandscape(landscape);
 
@@ -174,12 +175,15 @@ describe('録画ボタンの列', () => {
     }
   });
 
-  it('最小の大きさでも縦に収まらない画面ではセーフエリアの上端に寄せる', () => {
-    const screen = { width: 1000, height: 220 };
-    const insets = { ...NO_INSETS, top: 20 };
-    const { columnRects } = layoutLandscape({ screen, insets });
+  it('縦に収まらない画面でも録画ボタンの中心はセーフエリアの縦中央にある', () => {
+    for (const landscape of LANDSCAPE_SCREENS) {
+      const { screen, insets } = landscape;
+      const { record } = layoutLandscape(landscape);
 
-    expect(columnRects[0].top).toBe(insets.top);
+      expect(record.top + record.height / 2).toBeCloseTo(
+        (insets.top + screen.height - insets.bottom) / 2,
+      );
+    }
   });
 
   it('どの横向き画面でもボタンは操作の下限 44 を下回らず、録画ボタンがいちばん大きい', () => {
