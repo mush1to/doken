@@ -9,7 +9,6 @@ import {
   getPreviewAspectRatio,
   getPreviewBands,
   layoutCameraControls,
-  PREVIEW_FRAME_BORDER_WIDTH,
   SQUARE_BUTTON_SIZE,
 } from './previewFrame';
 
@@ -226,19 +225,17 @@ describe('録画ボタンの列', () => {
 });
 
 describe('枠の中の小ボタン', () => {
-  it('横向きのズームは枠線の内側に収まり、録画ボタンの列と重ならない', () => {
+  it('横向きのズームは枠の内側に収まり、録画ボタンの列と重ならない', () => {
     for (const landscape of LANDSCAPE_SCREENS) {
       const { frame, record, zoomRects } = layoutLandscape(landscape);
 
       for (const rect of zoomRects) {
-        expect(rect.left).toBeGreaterThanOrEqual(frame.left + PREVIEW_FRAME_BORDER_WIDTH);
-        expect(rect.top).toBeGreaterThanOrEqual(frame.top + PREVIEW_FRAME_BORDER_WIDTH);
+        expect(rect.left).toBeGreaterThanOrEqual(frame.left);
+        expect(rect.top).toBeGreaterThanOrEqual(frame.top);
         expect(rect.left + rect.width).toBeLessThanOrEqual(
           Math.min(frame.left + frame.width, record.left) - CONTROLS_EDGE_OFFSET,
         );
-        expect(rect.top + rect.height).toBeLessThanOrEqual(
-          frame.top + frame.height - PREVIEW_FRAME_BORDER_WIDTH,
-        );
+        expect(rect.top + rect.height).toBeLessThanOrEqual(frame.top + frame.height);
       }
     }
   });
@@ -269,8 +266,8 @@ describe('枠に重ねる表示', () => {
       const { screen, insets } = landscape;
       const { frame } = layoutLandscape(landscape);
       const offset = getLandscapeOverlayOffset(screen, insets, frame);
-      const left = frame.left + PREVIEW_FRAME_BORDER_WIDTH + offset.left;
-      const bottom = frame.top + frame.height - PREVIEW_FRAME_BORDER_WIDTH - offset.bottom;
+      const left = frame.left + offset.left;
+      const bottom = frame.top + frame.height - offset.bottom;
 
       expect(left).toBeCloseTo(insets.left + CONTROLS_EDGE_OFFSET);
       expect(bottom).toBeCloseTo(

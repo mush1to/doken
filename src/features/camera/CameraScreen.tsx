@@ -36,7 +36,6 @@ import {
   getPreviewBands,
   isLandscapeScreen,
   layoutCameraControls,
-  PREVIEW_FRAME_BORDER_WIDTH,
   RECORD_BUTTON_SIZE,
   SQUARE_BUTTON_SIZE,
 } from './previewFrame';
@@ -676,9 +675,6 @@ const styles = StyleSheet.create({
   },
   previewFrame: {
     position: 'absolute',
-    borderWidth: PREVIEW_FRAME_BORDER_WIDTH,
-    borderColor: neo.ink,
-    borderRadius: 4,
     overflow: 'hidden',
   },
   previewCardLayer: {

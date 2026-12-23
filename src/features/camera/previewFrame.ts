@@ -44,7 +44,6 @@ export const RECORD_BUTTON_SIZE = 84;
 export const SQUARE_BUTTON_SIZE = 44;
 export const CONTROL_GAP = 10;
 export const RECORD_BAND_DEPTH = CONTROLS_EDGE_OFFSET * 2 + RECORD_BUTTON_SIZE;
-export const PREVIEW_FRAME_BORDER_WIDTH = 3;
 const PREVIEW_CONTROL_GRID_COLUMNS = 3;
 
 const NO_BANDS: PreviewBands = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -107,17 +106,12 @@ function layoutPreviewControls(
   rightLimit = frame.left + frame.width,
 ): ControlRects {
   const count = keys.length;
-  const innerTop = frame.top + PREVIEW_FRAME_BORDER_WIDTH;
-  const innerBottom = frame.top + frame.height - PREVIEW_FRAME_BORDER_WIDTH;
-  const columns = innerBottom - innerTop >= stackLength(count) ? 1 : PREVIEW_CONTROL_GRID_COLUMNS;
+  const columns = frame.height >= stackLength(count) ? 1 : PREVIEW_CONTROL_GRID_COLUMNS;
   const rows = Math.ceil(count / columns);
   const width = stackLength(Math.min(columns, count));
   const height = stackLength(rows);
   const left = Math.min(frame.left + frame.width, rightLimit) - CONTROLS_EDGE_OFFSET - width;
-  const top = Math.max(
-    innerTop,
-    Math.min(frame.top + (frame.height - height) / 2, innerBottom - height),
-  );
+  const top = frame.top + Math.max((frame.height - height) / 2, 0);
   const pitch = SQUARE_BUTTON_SIZE + CONTROL_GAP;
 
   return Object.fromEntries(
@@ -240,11 +234,10 @@ export function getLandscapeOverlayOffset(
   const frameBottom = frame.top + frame.height;
   const visibleLeft = Math.max(insets.left, frame.left);
   const visibleBottom = Math.min(screen.height - insets.bottom, frameBottom);
-  const edgeOffset = CONTROLS_EDGE_OFFSET - PREVIEW_FRAME_BORDER_WIDTH;
 
   return {
-    left: visibleLeft - frame.left + edgeOffset,
-    bottom: frameBottom - visibleBottom + edgeOffset,
+    left: visibleLeft - frame.left + CONTROLS_EDGE_OFFSET,
+    bottom: frameBottom - visibleBottom + CONTROLS_EDGE_OFFSET,
   };
 }
 
