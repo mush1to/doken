@@ -43,7 +43,7 @@ export const CONTROLS_EDGE_OFFSET = 16;
 export const RECORD_BUTTON_SIZE = 84;
 export const SQUARE_BUTTON_SIZE = 44;
 export const COLUMN_SQUARE_MIN_SIZE = 36;
-export const COLUMN_EDGE_MARGIN = 8;
+export const COLUMN_TOP_MARGIN = 8;
 export const CONTROL_GAP = 10;
 export const RECORD_BAND_DEPTH = CONTROLS_EDGE_OFFSET * 2 + RECORD_BUTTON_SIZE;
 const PREVIEW_CONTROL_GRID_COLUMNS = 3;
@@ -133,39 +133,22 @@ function getPreferredColumnSquareSize(recordSize: number): number {
   return Math.max(SQUARE_BUTTON_SIZE, Math.round(recordSize * COLUMN_SQUARE_RATIO));
 }
 
-function getReachFromRecordCenter(recordSize: number, squareCount: number): number {
-  return recordSize / 2 + squareCount * (getPreferredColumnSquareSize(recordSize) + CONTROL_GAP);
+function getReachFromRecordCenter(
+  recordSize: number,
+  squareSize: number,
+  squareCount: number,
+): number {
+  return recordSize / 2 + squareCount * (squareSize + CONTROL_GAP);
 }
 
-function shrinkRecordSizeToReach(
-  recordSize: number,
-  squareCount: number,
-  availableReach: number,
-): number {
-  let size = recordSize;
+function shrinkUntil(size: number, minSize: number, fits: (size: number) => boolean): number {
+  let shrunkSize = size;
 
-  while (
-    size > RECORD_BUTTON_MIN_SIZE &&
-    getReachFromRecordCenter(size, squareCount) > availableReach
-  ) {
-    size -= 1;
+  while (shrunkSize > minSize && !fits(shrunkSize)) {
+    shrunkSize -= 1;
   }
 
-  return size;
-}
-
-function shrinkColumnSquareSizeToEdgeMargin(
-  recordSize: number,
-  squareCount: number,
-  availableReach: number,
-): number {
-  const squaresReach = availableReach - COLUMN_EDGE_MARGIN - recordSize / 2;
-  const fittingSize = Math.floor(squaresReach / squareCount - CONTROL_GAP);
-
-  return Math.min(
-    getPreferredColumnSquareSize(recordSize),
-    Math.max(fittingSize, COLUMN_SQUARE_MIN_SIZE),
-  );
+  return shrunkSize;
 }
 
 function layoutRecordColumn(
@@ -175,28 +158,31 @@ function layoutRecordColumn(
   aboveKeys: readonly string[],
   belowKeys: readonly string[],
 ): RecordColumnLayout {
-  const longerSideCount = Math.max(aboveKeys.length, belowKeys.length);
   const frameRight = frame.left + frame.width;
   const safeRight = screen.width - insets.right;
   const bandButtonWidth = safeRight - frameRight - CONTROLS_EDGE_OFFSET * 2;
   const besideFrame = bandButtonWidth >= RECORD_BUTTON_MIN_SIZE;
-  const availableHeight = screen.height - insets.top - insets.bottom;
-  const availableReach = availableHeight / 2;
-  const recordSize = shrinkRecordSizeToReach(
+  const centerY = screen.height / 2;
+  const fitsColumn = (recordSize: number, squareSize: number, topMargin: number) =>
+    getReachFromRecordCenter(recordSize, squareSize, aboveKeys.length) <=
+      centerY - insets.top - topMargin &&
+    getReachFromRecordCenter(recordSize, squareSize, belowKeys.length) <=
+      screen.height - insets.bottom - centerY;
+  const recordSize = shrinkUntil(
     besideFrame ? Math.round(Math.min(bandButtonWidth, RECORD_BUTTON_SIZE)) : RECORD_BUTTON_SIZE,
-    longerSideCount,
-    availableReach,
+    RECORD_BUTTON_MIN_SIZE,
+    (size) => fitsColumn(size, getPreferredColumnSquareSize(size), 0),
   );
-  const squareSize = shrinkColumnSquareSizeToEdgeMargin(
-    recordSize,
-    longerSideCount,
-    availableReach,
+  const squareSize = shrinkUntil(
+    getPreferredColumnSquareSize(recordSize),
+    COLUMN_SQUARE_MIN_SIZE,
+    (size) => fitsColumn(recordSize, size, COLUMN_TOP_MARGIN),
   );
   const centerX = besideFrame
     ? (frameRight + safeRight) / 2
     : safeRight - CONTROLS_EDGE_OFFSET - recordSize / 2;
   const squarePitch = squareSize + CONTROL_GAP;
-  const recordTop = insets.top + (availableHeight - recordSize) / 2;
+  const recordTop = centerY - recordSize / 2;
   const aboveTop = recordTop - squarePitch * aboveKeys.length;
   const belowTop = recordTop + recordSize + CONTROL_GAP;
   const rectAt = (size: number, rectTop: number): PreviewFrame => ({

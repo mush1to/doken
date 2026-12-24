@@ -1,8 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import type { CameraControlDefinition } from './previewFrame';
 import {
-  COLUMN_EDGE_MARGIN,
   COLUMN_SQUARE_MIN_SIZE,
+  COLUMN_TOP_MARGIN,
   CONTROL_GAP,
   CONTROLS_EDGE_OFFSET,
   fitPreviewFrame,
@@ -176,26 +176,18 @@ describe('録画ボタンの列', () => {
     }
   });
 
-  it('縦に収まらない画面でも録画ボタンの中心はセーフエリアの縦中央にある', () => {
+  it('どの横向き画面でも録画ボタンの中心は画面の縦中央にある', () => {
     for (const landscape of LANDSCAPE_SCREENS) {
-      const { screen, insets } = landscape;
       const { record } = layoutLandscape(landscape);
 
-      expect(record.top + record.height / 2).toBeCloseTo(
-        (insets.top + screen.height - insets.bottom) / 2,
-      );
+      expect(record.top + record.height / 2).toBeCloseTo(landscape.screen.height / 2);
     }
   });
 
-  it('縦に収まる横向き画面では列の上下の端がセーフエリアの端から余白の下限以上離れる', () => {
+  it('縦に収まる横向き画面では列の上端がセーフエリアの上端から余白の下限以上離れる', () => {
     for (const landscape of [...WIDE_SCREENS, ...FITTING_NARROW_SCREENS]) {
-      const { screen, insets } = landscape;
-
       for (const rect of layoutLandscape(landscape).columnRects) {
-        expect(rect.top - insets.top).toBeGreaterThanOrEqual(COLUMN_EDGE_MARGIN);
-        expect(screen.height - insets.bottom - (rect.top + rect.height)).toBeGreaterThanOrEqual(
-          COLUMN_EDGE_MARGIN,
-        );
+        expect(rect.top - landscape.insets.top).toBeGreaterThanOrEqual(COLUMN_TOP_MARGIN);
       }
     }
   });
