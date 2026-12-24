@@ -42,6 +42,8 @@ export type CameraControlLayout<T extends CameraControlDefinition> = {
 export const CONTROLS_EDGE_OFFSET = 16;
 export const RECORD_BUTTON_SIZE = 84;
 export const SQUARE_BUTTON_SIZE = 44;
+export const COLUMN_SQUARE_MIN_SIZE = 36;
+export const COLUMN_EDGE_MARGIN = 8;
 export const CONTROL_GAP = 10;
 export const RECORD_BAND_DEPTH = CONTROLS_EDGE_OFFSET * 2 + RECORD_BUTTON_SIZE;
 const PREVIEW_CONTROL_GRID_COLUMNS = 3;
@@ -127,12 +129,12 @@ function layoutPreviewControls(
   );
 }
 
-function getColumnSquareSize(recordSize: number): number {
+function getPreferredColumnSquareSize(recordSize: number): number {
   return Math.max(SQUARE_BUTTON_SIZE, Math.round(recordSize * COLUMN_SQUARE_RATIO));
 }
 
 function getReachFromRecordCenter(recordSize: number, squareCount: number): number {
-  return recordSize / 2 + squareCount * (getColumnSquareSize(recordSize) + CONTROL_GAP);
+  return recordSize / 2 + squareCount * (getPreferredColumnSquareSize(recordSize) + CONTROL_GAP);
 }
 
 function shrinkRecordSizeToReach(
@@ -152,6 +154,20 @@ function shrinkRecordSizeToReach(
   return size;
 }
 
+function shrinkColumnSquareSizeToEdgeMargin(
+  recordSize: number,
+  squareCount: number,
+  availableReach: number,
+): number {
+  const squaresReach = availableReach - COLUMN_EDGE_MARGIN - recordSize / 2;
+  const fittingSize = Math.floor(squaresReach / squareCount - CONTROL_GAP);
+
+  return Math.min(
+    getPreferredColumnSquareSize(recordSize),
+    Math.max(fittingSize, COLUMN_SQUARE_MIN_SIZE),
+  );
+}
+
 function layoutRecordColumn(
   screen: Size,
   insets: Insets,
@@ -165,12 +181,17 @@ function layoutRecordColumn(
   const bandButtonWidth = safeRight - frameRight - CONTROLS_EDGE_OFFSET * 2;
   const besideFrame = bandButtonWidth >= RECORD_BUTTON_MIN_SIZE;
   const availableHeight = screen.height - insets.top - insets.bottom;
+  const availableReach = availableHeight / 2;
   const recordSize = shrinkRecordSizeToReach(
     besideFrame ? Math.round(Math.min(bandButtonWidth, RECORD_BUTTON_SIZE)) : RECORD_BUTTON_SIZE,
     longerSideCount,
-    availableHeight / 2,
+    availableReach,
   );
-  const squareSize = getColumnSquareSize(recordSize);
+  const squareSize = shrinkColumnSquareSizeToEdgeMargin(
+    recordSize,
+    longerSideCount,
+    availableReach,
+  );
   const centerX = besideFrame
     ? (frameRight + safeRight) / 2
     : safeRight - CONTROLS_EDGE_OFFSET - recordSize / 2;

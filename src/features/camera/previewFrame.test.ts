@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import type { CameraControlDefinition } from './previewFrame';
 import {
+  COLUMN_EDGE_MARGIN,
+  COLUMN_SQUARE_MIN_SIZE,
   CONTROL_GAP,
   CONTROLS_EDGE_OFFSET,
   fitPreviewFrame,
@@ -185,12 +187,27 @@ describe('録画ボタンの列', () => {
     }
   });
 
-  it('どの横向き画面でもボタンは操作の下限 44 を下回らず、録画ボタンがいちばん大きい', () => {
+  it('縦に収まる横向き画面では列の上下の端がセーフエリアの端から余白の下限以上離れる', () => {
+    for (const landscape of [...WIDE_SCREENS, ...FITTING_NARROW_SCREENS]) {
+      const { screen, insets } = landscape;
+
+      for (const rect of layoutLandscape(landscape).columnRects) {
+        expect(rect.top - insets.top).toBeGreaterThanOrEqual(COLUMN_EDGE_MARGIN);
+        expect(screen.height - insets.bottom - (rect.top + rect.height)).toBeGreaterThanOrEqual(
+          COLUMN_EDGE_MARGIN,
+        );
+      }
+    }
+  });
+
+  it('どの横向き画面でもボタンは置き場所ごとの操作の下限を下回らず、録画ボタンがいちばん大きい', () => {
     for (const landscape of LANDSCAPE_SCREENS) {
       const { layout, record } = layoutLandscape(landscape);
 
-      for (const { rect } of layout.controls) {
-        expect(rect.width).toBeGreaterThanOrEqual(SQUARE_BUTTON_SIZE);
+      for (const { placement, rect } of layout.controls) {
+        expect(rect.width).toBeGreaterThanOrEqual(
+          placement === 'zoom' ? SQUARE_BUTTON_SIZE : COLUMN_SQUARE_MIN_SIZE,
+        );
         expect(rect.width).toBeLessThan(record.width);
       }
     }
