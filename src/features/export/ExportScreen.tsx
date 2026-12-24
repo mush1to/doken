@@ -285,7 +285,7 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
           />
         </SectionCard>
 
-        <SectionCard icon={Clock} title="時刻の表示">
+        <SectionCard icon={Clock} title="時刻">
           <ToggleRow
             label="シンプル"
             description="時・分を表示を切り替えます。"
