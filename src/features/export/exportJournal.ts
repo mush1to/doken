@@ -132,7 +132,11 @@ function parseRequest(value: unknown): ExportRunRequest | null {
     return null;
   }
 
-  return { selection, overlay: parseOverlay(value.overlay) };
+  return {
+    selection,
+    overlay: parseOverlay(value.overlay),
+    simpleTime: value.simpleTime === true,
+  };
 }
 
 function parseProgress(value: unknown, clipCount: number): ExportRunProgress {

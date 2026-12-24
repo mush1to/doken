@@ -22,6 +22,10 @@ export type NotificationSettings = {
   quietHoursEndHour: number;
 };
 
+export type ExportSettings = {
+  simpleTime: boolean;
+};
+
 export type AppSettings = {
   textOverlay: TextOverlaySettings;
   notifications: NotificationSettings;

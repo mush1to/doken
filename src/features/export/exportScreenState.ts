@@ -168,6 +168,7 @@ function readExportRequest(state: ExportScreenState): ExportRequest | null {
 export function readRunRequest(
   state: ExportScreenState,
   overlay: TextOverlaySettings,
+  simpleTime: boolean,
 ): ExportRunRequest | null {
   const selection = readExportRequest(state);
 
@@ -175,5 +176,5 @@ export function readRunRequest(
     return null;
   }
 
-  return { selection, overlay };
+  return { selection, overlay, simpleTime };
 }

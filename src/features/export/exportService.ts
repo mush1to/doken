@@ -27,6 +27,7 @@ import {
 import { formatClipClock } from '../dayDetail/dayDetailClips';
 import { ensureDirectory, resolveDocumentPath } from '../../shared/storage/files';
 import { listRecordingsAround, readClipFormatsFor, resolveRecordingPath } from './exportData';
+import { formatExportClock } from './exportCopy';
 import { toExportFrameRate } from './exportNative';
 import { EXPORTS_DIR_NAME, resolveExportsDirectory } from './exportLeftovers';
 import { EXPORT_REASON_CODES } from './exportFailureCopy';
@@ -126,10 +127,13 @@ function buildExportSources(
   });
 }
 
-function buildExportClips(sources: readonly ExportClipSource[]): ExportClipInput[] {
+function buildExportClips(
+  sources: readonly ExportClipSource[],
+  simpleTime: boolean,
+): ExportClipInput[] {
   return sources.map((source) => ({
     path: source.path,
-    timeLabel: formatClipClock(source.recording.startedAt),
+    timeLabel: formatExportClock(formatClipClock(source.recording.startedAt), simpleTime),
     comment: source.recording.comment.trim() === '' ? '' : source.recording.comment,
     isMuted: source.recording.isMuted,
   }));
@@ -204,7 +208,7 @@ export async function startExport(
   runRequest: ExportRunRequest,
   options: ExportStartOptions,
 ): Promise<ExportOutcome> {
-  const { selection: request, overlay } = runRequest;
+  const { selection: request, overlay, simpleTime } = runRequest;
   const { jobId } = options;
 
   let sources: ExportClipSource[];
@@ -231,7 +235,7 @@ export async function startExport(
 
   await ensureDirectory(resolveExportsDirectory());
 
-  const clips = buildExportClips(sources);
+  const clips = buildExportClips(sources, simpleTime);
   const nativeRequest = buildNativeExportRequest(jobId, dimensions, fps, clips, overlay, paths);
   const pending = startNativeExport(nativeRequest);
 

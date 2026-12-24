@@ -9,6 +9,10 @@ export function formatExportDuration(durationMs: number): string {
   return formatDurationClock(durationMs, '00:00', 'round');
 }
 
+export function formatExportClock(clock: string, simpleTime: boolean): string {
+  return simpleTime ? clock.replace(/^(\d{2}):\d{2}$/, '$1:00') : clock;
+}
+
 function describeResolutionChoice(request: ExportRequest): string {
   if (request.resolution.choice !== 'original') {
     return request.resolution.choice;

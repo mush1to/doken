@@ -85,6 +85,7 @@ export type ExportRequest = {
 export type ExportRunRequest = {
   selection: ExportRequest;
   overlay: TextOverlaySettings;
+  simpleTime: boolean;
 };
 
 export const FIXED_RESOLUTIONS: Readonly<
