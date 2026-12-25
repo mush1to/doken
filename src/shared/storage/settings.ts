@@ -1,11 +1,18 @@
 import { createMMKV, type MMKV } from 'react-native-mmkv';
 import {
+  DEFAULT_EXPORT_SETTINGS,
   DEFAULT_NOTIFICATION_SETTINGS,
   DEFAULT_TEXT_OVERLAY_SETTINGS,
+  normalizeExportSettings,
   normalizeNotificationSettings,
   normalizeTextOverlaySettings,
 } from '../settingsRules';
-import type { AppSettings, NotificationSettings, TextOverlaySettings } from '../types/settings';
+import type {
+  AppSettings,
+  ExportSettings,
+  NotificationSettings,
+  TextOverlaySettings,
+} from '../types/settings';
 
 const SETTINGS_STORAGE_ID = 'doken.settings';
 
@@ -39,6 +46,10 @@ const NOTIFICATION_SETTING_FIELDS: SettingFields<NotificationSettings> = {
   quietHoursEnabled: { key: 'notification.quietHoursEnabled', kind: 'boolean' },
   quietHoursStartHour: { key: 'notification.quietHoursStartHour', kind: 'number' },
   quietHoursEndHour: { key: 'notification.quietHoursEndHour', kind: 'number' },
+};
+
+const EXPORT_SETTING_FIELDS: SettingFields<ExportSettings> = {
+  simpleTime: { key: 'export.simpleTime', kind: 'boolean' },
 };
 
 let settingsStorage: MMKV | undefined;
@@ -112,6 +123,10 @@ export function getNotificationSettings(): NotificationSettings {
   );
 }
 
+export function getExportSettings(): ExportSettings {
+  return normalizeExportSettings(readSettingsInput(EXPORT_SETTING_FIELDS), DEFAULT_EXPORT_SETTINGS);
+}
+
 export function getAppSettings(): AppSettings {
   return {
     textOverlay: getTextOverlaySettings(),
@@ -124,6 +139,10 @@ export function setNotificationSettings(settings: NotificationSettings): void {
     NOTIFICATION_SETTING_FIELDS,
     normalizeNotificationSettings(settings, DEFAULT_NOTIFICATION_SETTINGS),
   );
+}
+
+export function setExportSettings(settings: ExportSettings): void {
+  writeSettings(EXPORT_SETTING_FIELDS, normalizeExportSettings(settings, DEFAULT_EXPORT_SETTINGS));
 }
 
 export function setAppSettings(settings: AppSettings): void {

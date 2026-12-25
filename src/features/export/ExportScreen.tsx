@@ -7,6 +7,7 @@ import { Alert, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-nati
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
+import Clock from 'lucide-react-native/icons/clock';
 import Download from 'lucide-react-native/icons/download';
 import Film from 'lucide-react-native/icons/film';
 import Gauge from 'lucide-react-native/icons/gauge';
@@ -14,11 +15,13 @@ import Ratio from 'lucide-react-native/icons/ratio';
 import ChoiceGroup from './components/ChoiceGroup';
 import ExportClipRow from './components/ExportClipRow';
 import ExportProgressModal from './components/ExportProgressModal';
+import ExportTimeSample from './components/ExportTimeSample';
 import TargetDaySelector from './components/TargetDaySelector';
+import ToggleRow from '../settings/components/ToggleRow';
 import ConfirmModal from '../../shared/ui/ConfirmModal';
 import HeaderBar from '../../shared/ui/HeaderBar';
 import LoadState from '../../shared/ui/LoadState';
-import { SectionCard } from '../../shared/ui/SectionCard';
+import { Divider, SectionCard } from '../../shared/ui/SectionCard';
 import PrimaryButton from '../../shared/ui/PrimaryButton';
 import SecondaryButton from '../../shared/ui/SecondaryButton';
 import { canStartExport } from './exportChoices';
@@ -53,7 +56,11 @@ import { cleanupWhenIdle, prepareExportOnLaunch } from './exportStartup';
 import { getExportRunner } from './exportRunnerInstance';
 import { useExportRun } from './useExportRun';
 import { removeFileQuietly } from '../../shared/storage/files';
-import { getTextOverlaySettings } from '../../shared/storage/settings';
+import {
+  getExportSettings,
+  getTextOverlaySettings,
+  setExportSettings,
+} from '../../shared/storage/settings';
 import { neo } from '../../shared/theme/colors';
 import type { ScreenProps } from '../../shared/types/navigation';
 import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../shared/theme/fonts';
@@ -68,6 +75,7 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
   const insets = useSafeAreaInsets();
   const { status, runLoad } = useLoadStatus();
   const [state, setState] = useState<ExportScreenState>(() => createExportScreenState(baseDayId));
+  const [simpleTime, setSimpleTime] = useState(() => getExportSettings().simpleTime);
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [cancelConfirmVisible, setCancelConfirmVisible] = useState(false);
   const [clockMs, setClockMs] = useState(readLocalNowMs);
@@ -130,10 +138,15 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
     [],
   );
 
+  const handleSimpleTimeChange = useCallback((value: boolean) => {
+    setSimpleTime(value);
+    setExportSettings({ simpleTime: value });
+  }, []);
+
   const handleConfirmExport = useCallback(() => {
     setConfirmVisible(false);
 
-    const next = readRunRequest(state, getTextOverlaySettings());
+    const next = readRunRequest(state, getTextOverlaySettings(), simpleTime);
 
     if (next === null || !canStartExport(next.selection)) {
       Alert.alert('書き出せません', EXPORT_EMPTY_SELECTION_NOTICE);
@@ -146,7 +159,7 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
     void prepareExportOnLaunch().then(() => {
       getExportRunner().begin(next);
     });
-  }, [state]);
+  }, [state, simpleTime]);
 
   const handleCloseRun = useCallback(() => {
     getExportRunner().reset();
@@ -270,6 +283,17 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
             body={RETRY_LATER_NOTICE}
             style={styles.stateBox}
           />
+        </SectionCard>
+
+        <SectionCard icon={Clock} title="時刻">
+          <ToggleRow
+            label="シンプル"
+            description="時・分を表示を切り替えます。"
+            value={simpleTime}
+            onChange={handleSimpleTimeChange}
+          />
+          <Divider />
+          <ExportTimeSample simpleTime={simpleTime} settings={getTextOverlaySettings()} />
         </SectionCard>
 
         <SectionCard icon={Ratio} title="解像度">

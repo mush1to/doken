@@ -1,5 +1,6 @@
 import {
   TEXT_OVERLAY_FONT_KEYS,
+  type ExportSettings,
   type NotificationSettings,
   type TextOverlayFont,
   type TextOverlaySettings,
@@ -21,6 +22,10 @@ type NotificationSettingsInput = {
   quietHoursEnabled: boolean | undefined;
   quietHoursStartHour: number | undefined;
   quietHoursEndHour: number | undefined;
+};
+
+type ExportSettingsInput = {
+  simpleTime: boolean | undefined;
 };
 
 type NumberLimit = {
@@ -62,6 +67,10 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   quietHoursEnabled: false,
   quietHoursStartHour: 22,
   quietHoursEndHour: 7,
+};
+
+export const DEFAULT_EXPORT_SETTINGS: ExportSettings = {
+  simpleTime: false,
 };
 
 function isTextOverlayFont(value: string | undefined): value is TextOverlayFont {
@@ -153,5 +162,15 @@ export function normalizeNotificationSettings(
       fallback.quietHoursStartHour,
     ),
     quietHoursEndHour: resolveQuietHour(settings.quietHoursEndHour, fallback.quietHoursEndHour),
+  };
+}
+
+export function normalizeExportSettings(
+  settings: ExportSettingsInput,
+  fallback: ExportSettings,
+): ExportSettings {
+  return {
+    simpleTime:
+      typeof settings.simpleTime === 'boolean' ? settings.simpleTime : fallback.simpleTime,
   };
 }

@@ -1,7 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  DEFAULT_EXPORT_SETTINGS,
   DEFAULT_TEXT_OVERLAY_SETTINGS,
   clampTextOverlayNumber,
+  normalizeExportSettings,
   normalizeQuietHour,
   normalizeTextOverlaySettings,
   resolveQuietHour,
@@ -58,5 +60,16 @@ describe('休止時間の正規化と検証', () => {
     expect(resolveQuietHour(24, 22)).toBe(22);
     expect(resolveQuietHour(7.5, 22)).toBe(22);
     expect(resolveQuietHour(undefined, 7)).toBe(7);
+  });
+});
+
+describe('書き出し設定の読込', () => {
+  it('未保存なら時刻のシンプル表示をオフにし、保存済みの値はそのまま使う', () => {
+    expect(normalizeExportSettings({ simpleTime: undefined }, DEFAULT_EXPORT_SETTINGS)).toEqual({
+      simpleTime: false,
+    });
+    expect(normalizeExportSettings({ simpleTime: true }, DEFAULT_EXPORT_SETTINGS)).toEqual({
+      simpleTime: true,
+    });
   });
 });
