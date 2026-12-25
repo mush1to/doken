@@ -77,10 +77,22 @@ jobs:
           cache: npm
 
       - name: Setup JDK 17
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
-        with:
-          distribution: temurin
-          java-version: 17
+        run: &select_preinstalled_jdk17 |
+          java_home=""
+          for name in $(compgen -v JAVA_HOME_17_ | sort); do
+            candidate="${!name}"
+            if [ -n "$candidate" ] && [ -x "$candidate/bin/java" ]; then
+              java_home="$candidate"
+              break
+            fi
+          done
+          if [ -z "$java_home" ]; then
+            echo "Preinstalled JDK 17 was not found: no JAVA_HOME_17_* environment variable points to a usable JDK." >&2
+            exit 1
+          fi
+          echo "JAVA_HOME=$java_home" >> "$GITHUB_ENV"
+          echo "$java_home/bin" >> "$GITHUB_PATH"
+          echo "Using preinstalled JDK 17 at $java_home"
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
@@ -213,10 +225,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: "e2e: setup JDK 17"
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
-        with:
-          distribution: temurin
-          java-version: 17
+        run: *select_preinstalled_jdk17
 
       - name: "e2e: setup Android SDK"
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
@@ -303,10 +312,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: "e2e-ios: setup JDK 17"
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
-        with:
-          distribution: temurin
-          java-version: 17
+        run: *select_preinstalled_jdk17
 
       - name: "e2e-ios: download simulator app"
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
