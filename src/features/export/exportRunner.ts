@@ -221,23 +221,13 @@ export function createExportRunner(deps: ExportRunnerDeps): ExportRunner {
     cancel() {
       const current = inner.state;
 
-      if (current.phase === 'cancelling') {
-        if (!inner.nativeSubmitted) {
-          inner.pendingCancel = true;
-
-          return;
-        }
-
-        deps.cancel(current.jobId);
-
+      if (current.phase !== 'running' && current.phase !== 'cancelling') {
         return;
       }
 
-      if (current.phase !== 'running') {
-        return;
+      if (current.phase === 'running') {
+        setState(markRunCancelling(current));
       }
-
-      setState(markRunCancelling(current));
 
       if (!inner.nativeSubmitted) {
         inner.pendingCancel = true;
