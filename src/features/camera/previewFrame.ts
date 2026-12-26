@@ -10,9 +10,9 @@ type Insets = {
   left: number;
 };
 
-export type PreviewBands = Insets;
+type PreviewBands = Insets;
 
-export type PreviewFrame = {
+type PreviewFrame = {
   left: number;
   top: number;
   width: number;
@@ -21,7 +21,7 @@ export type PreviewFrame = {
 
 type ControlRects = Record<string, PreviewFrame>;
 
-export type CameraControlPlacement = 'aboveRecord' | 'belowRecord' | 'zoom';
+type CameraControlPlacement = 'aboveRecord' | 'belowRecord' | 'zoom';
 
 export type CameraControlDefinition = {
   key: string;
@@ -34,7 +34,7 @@ type RecordColumnLayout = {
   rects: ControlRects;
 };
 
-export type CameraControlLayout<T extends CameraControlDefinition> = {
+type CameraControlLayout<T extends CameraControlDefinition> = {
   column: RecordColumnLayout | null;
   controls: (T & { rect: PreviewFrame })[];
 };
