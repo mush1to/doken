@@ -150,72 +150,68 @@ public final class DokenExportCore: NSObject, DokenExportCoreBridge {
         isCancelled: { self.isCancelled() }
       )
     } catch let error as DokenExportEncodeError {
-      deleteQuietly(intermediateURL)
-      target.release()
-
       switch error {
       case .cancelled:
-        return DokenExportOutcome.failure(
-          jobId: request.jobId,
+        return fail(
+          request: request,
           reason: DokenExportReasons.cancelled,
-          request: request
+          intermediateURL: intermediateURL,
+          target: target
         )
       case .start(let detail):
-        return DokenExportOutcome.failure(
-          jobId: request.jobId,
+        return fail(
+          request: request,
           reason: DokenExportReasons.startFailed + detail,
-          request: request
+          intermediateURL: intermediateURL,
+          target: target
         )
       case .encoding(let detail):
-        return DokenExportOutcome.failure(
-          jobId: request.jobId,
+        return fail(
+          request: request,
           reason: DokenExportReasons.exportError + detail,
-          request: request
+          intermediateURL: intermediateURL,
+          target: target
         )
       }
     } catch let error as DokenExportAudioError {
-      deleteQuietly(intermediateURL)
-      target.release()
-
       switch error {
       case .cancelled:
-        return DokenExportOutcome.failure(
-          jobId: request.jobId,
+        return fail(
+          request: request,
           reason: DokenExportReasons.cancelled,
-          request: request
+          intermediateURL: intermediateURL,
+          target: target
         )
       case .configuration(let detail):
-        return DokenExportOutcome.failure(
-          jobId: request.jobId,
+        return fail(
+          request: request,
           reason: DokenExportReasons.exportError + "audio-" + detail,
-          request: request
+          intermediateURL: intermediateURL,
+          target: target
         )
       case .encoding(let detail):
-        return DokenExportOutcome.failure(
-          jobId: request.jobId,
+        return fail(
+          request: request,
           reason: DokenExportReasons.exportError + detail,
-          request: request
+          intermediateURL: intermediateURL,
+          target: target
         )
       }
     } catch {
-      deleteQuietly(intermediateURL)
-      target.release()
-
-      return DokenExportOutcome.failure(
-        jobId: request.jobId,
+      return fail(
+        request: request,
         reason: DokenExportReasons.exportError + String(describing: error),
-        request: request
+        intermediateURL: intermediateURL,
+        target: target
       )
     }
 
     if isCancelled() {
-      deleteQuietly(intermediateURL)
-      target.release()
-
-      return DokenExportOutcome.failure(
-        jobId: request.jobId,
+      return fail(
+        request: request,
         reason: DokenExportReasons.cancelled,
-        request: request
+        intermediateURL: intermediateURL,
+        target: target
       )
     }
 
@@ -228,13 +224,11 @@ public final class DokenExportCore: NSObject, DokenExportCoreBridge {
     }
 
     guard partSize > 0 else {
-      deleteQuietly(intermediateURL)
-      target.release()
-
-      return DokenExportOutcome.failure(
-        jobId: request.jobId,
+      return fail(
+        request: request,
         reason: DokenExportReasons.encodeEmpty,
-        request: request
+        intermediateURL: intermediateURL,
+        target: target
       )
     }
 
@@ -243,35 +237,29 @@ public final class DokenExportCore: NSObject, DokenExportCoreBridge {
     let verification = DokenExportVerifier.verify(url: intermediateURL, expectedFrames: result.frameCount, fps: request.fps)
 
     guard verification.ok else {
-      deleteQuietly(intermediateURL)
-      target.release()
-
-      return DokenExportOutcome.failure(
-        jobId: request.jobId,
+      return fail(
+        request: request,
         reason: DokenExportReasons.cfrFailed + verification.reason,
-        request: request
+        intermediateURL: intermediateURL,
+        target: target
       )
     }
 
     if isCancelled() {
-      deleteQuietly(intermediateURL)
-      target.release()
-
-      return DokenExportOutcome.failure(
-        jobId: request.jobId,
+      return fail(
+        request: request,
         reason: DokenExportReasons.cancelled,
-        request: request
+        intermediateURL: intermediateURL,
+        target: target
       )
     }
 
     guard target.commit(from: intermediateURL) else {
-      deleteQuietly(intermediateURL)
-      target.release()
-
-      return DokenExportOutcome.failure(
-        jobId: request.jobId,
+      return fail(
+        request: request,
         reason: DokenExportReasons.outputCommitFailed,
-        request: request
+        intermediateURL: intermediateURL,
+        target: target
       )
     }
 
@@ -350,6 +338,22 @@ public final class DokenExportCore: NSObject, DokenExportCoreBridge {
       "clipIndex": clipIndex,
       "clipCount": request.clips.count,
     ])
+  }
+
+  private func fail(
+    request: DokenExportRequest,
+    reason: String,
+    intermediateURL: URL,
+    target: DokenExportTarget
+  ) -> DokenExportOutcome {
+    deleteQuietly(intermediateURL)
+    target.release()
+
+    return DokenExportOutcome.failure(
+      jobId: request.jobId,
+      reason: reason,
+      request: request
+    )
   }
 
   private func deleteQuietly(_ url: URL) {

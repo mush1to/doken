@@ -59,21 +59,7 @@ final class DokenExportTarget {
         DokenExportNames.claimName(stem: stem, attempt: attempt)
       )
 
-      guard claimURL.withUnsafeFileSystemRepresentation({ path in
-        guard let path else {
-          return false
-        }
-
-        let descriptor = open(path, O_CREAT | O_EXCL | O_WRONLY, 0o644)
-
-        if descriptor < 0 {
-          return false
-        }
-
-        close(descriptor)
-
-        return true
-      }) else {
+      guard DokenExportTarget.createClaim(at: claimURL) else {
         continue
       }
 
@@ -138,21 +124,7 @@ final class DokenExportTarget {
         DokenExportNames.claimName(stem: stem, attempt: index)
       )
 
-      let created = claimURL.withUnsafeFileSystemRepresentation { path -> Bool in
-        guard let path else {
-          return false
-        }
-
-        let descriptor = open(path, O_CREAT | O_EXCL | O_WRONLY, 0o644)
-
-        if descriptor < 0 {
-          return false
-        }
-
-        close(descriptor)
-
-        return true
-      }
+      let created = DokenExportTarget.createClaim(at: claimURL)
 
       if created {
         self.claimURL = claimURL
@@ -161,6 +133,24 @@ final class DokenExportTarget {
     }
 
     return nil
+  }
+
+  private static func createClaim(at url: URL) -> Bool {
+    url.withUnsafeFileSystemRepresentation { path -> Bool in
+      guard let path else {
+        return false
+      }
+
+      let descriptor = open(path, O_CREAT | O_EXCL | O_WRONLY, 0o644)
+
+      if descriptor < 0 {
+        return false
+      }
+
+      close(descriptor)
+
+      return true
+    }
   }
 
   private func deleteClaim(fileManager: FileManager) {
