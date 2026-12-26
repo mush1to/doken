@@ -19,14 +19,10 @@ import HeaderBar from '../../shared/ui/HeaderBar';
 import MessageCard from '../../shared/ui/MessageCard';
 import PrimaryButton from '../../shared/ui/PrimaryButton';
 import SecondaryButton from '../../shared/ui/SecondaryButton';
+import { formatClipClock, PLAYBACK_FAILURE_TITLE } from './dayDetailClips';
+import { getContainedVideoFrame, readFiniteSize, type FrameSize } from './playerFrame';
+import PlaybackOverlay from './components/PlaybackOverlay';
 import PreviewLeaveConfirmModal from './components/PreviewLeaveConfirmModal';
-import { formatClipClock } from './dayDetailClips';
-import {
-  getContainedVideoFrame,
-  getOverlayFrameScale,
-  readFiniteSize,
-  type FrameSize,
-} from './playerFrame';
 import { resolvePreviewLeaveAction } from './previewLeave';
 import { describePreviewClip } from './previewMetadata';
 import {
@@ -41,6 +37,7 @@ import { useMeasuredSize } from '../../shared/hooks/useMeasuredSize';
 import { getTextOverlaySettings } from '../../shared/storage/settings';
 import { neo } from '../../shared/theme/colors';
 import { SHADOW_CARD } from '../../shared/theme/shadows';
+import { FRAME_BORDER_STYLE } from '../../shared/theme/styles';
 import type { ScreenProps } from '../../shared/types/navigation';
 import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../shared/theme/fonts';
 
@@ -178,7 +175,6 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
   const textOverlaySettings = getTextOverlaySettings();
   const overlayComment = normalizeComment(comment);
   const frame = getContainedVideoFrame(layout, naturalSize);
-  const overlayScale = getOverlayFrameScale(frame);
 
   return (
     <View style={styles.container}>
@@ -195,7 +191,7 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
               <ActivityIndicator size="large" color={neo.surface} />
             ) : playbackState === 'error' ? (
               <View style={styles.videoMessage}>
-                <Text style={styles.overlayTitle}>動画を再生できません</Text>
+                <Text style={styles.overlayTitle}>{PLAYBACK_FAILURE_TITLE}</Text>
                 <Text style={styles.overlayText}>
                   ファイルは残っています。保存はできますが、再生内容は確認できません。
                 </Text>
@@ -212,19 +208,13 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
                   onLoad={handleLoad}
                   onError={handlePlaybackError}
                 />
-                {playbackState === 'ready' && overlayScale > 0 ? (
-                  <View pointerEvents="none" style={styles.overlayHost}>
-                    <View
-                      style={[styles.overlayFrame, { width: frame.width, height: frame.height }]}
-                    >
-                      <TextOverlay
-                        time={formatClipClock(params.startedAt)}
-                        comment={overlayComment}
-                        settings={textOverlaySettings}
-                      />
-                    </View>
-                  </View>
-                ) : null}
+                <PlaybackOverlay ready={playbackState === 'ready'} frame={frame}>
+                  <TextOverlay
+                    time={formatClipClock(params.startedAt)}
+                    comment={overlayComment}
+                    settings={textOverlaySettings}
+                  />
+                </PlaybackOverlay>
                 {playbackState === 'loading' ? (
                   <View style={styles.videoOverlay}>
                     <ActivityIndicator size="small" color={neo.ink} />
@@ -312,18 +302,6 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  overlayHost: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  overlayFrame: {
-    overflow: 'hidden',
-  },
   videoMessage: {
     alignItems: 'center',
     gap: 8,
@@ -357,9 +335,7 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 16,
     backgroundColor: neo.surface,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
+    ...FRAME_BORDER_STYLE,
     boxShadow: SHADOW_CARD,
   },
   detailRow: {

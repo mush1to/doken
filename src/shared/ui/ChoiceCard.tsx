@@ -3,7 +3,7 @@ import type { AccessibilityState, StyleProp, ViewStyle } from 'react-native';
 
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { neo } from '../theme/colors';
-import { FORM_UDP_GOTHIC_BOLD } from '../theme/fonts';
+import { LABEL_TEXT_STYLE, PRESSED_STYLE } from '../theme/styles';
 
 type Props = {
   accessibilityLabel: string;
@@ -35,7 +35,7 @@ export default function ChoiceCard({
         styles.card,
         selected && styles.selected,
         disabled && styles.disabled,
-        pressed && styles.pressed,
+        pressed && PRESSED_STYLE,
         style,
       ]}
     >
@@ -68,13 +68,8 @@ const styles = StyleSheet.create({
   disabled: {
     backgroundColor: neo.surfaceMuted,
   },
-  pressed: {
-    opacity: 0.6,
-  },
   label: {
-    fontSize: 15,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
+    ...LABEL_TEXT_STYLE,
   },
   labelDisabled: {
     color: neo.inkMuted,

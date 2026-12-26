@@ -55,6 +55,7 @@ import { useRecordingVideoOutput } from './useRecordingVideoOutput';
 import { useVideoRecorder, type VideoRecording } from './useVideoRecorder';
 import { getTextOverlaySettings } from '../../shared/storage/settings';
 import { neo } from '../../shared/theme/colors';
+import { FRAME_BORDER_STYLE } from '../../shared/theme/styles';
 import type { ScreenProps } from '../../shared/types/navigation';
 import type { TextOverlaySettings } from '../../shared/types/settings';
 import { FORM_UDP_GOTHIC_BOLD } from '../../shared/theme/fonts';
@@ -693,9 +694,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: neo.surface,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
+    ...FRAME_BORDER_STYLE,
   },
   squareButtonActive: {
     backgroundColor: neo.sun,
@@ -749,9 +748,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 14,
     backgroundColor: neo.surface,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
+    ...FRAME_BORDER_STYLE,
   },
   recordingDot: {
     width: 12,

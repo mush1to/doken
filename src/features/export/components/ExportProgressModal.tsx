@@ -7,6 +7,7 @@ import { neo } from '../../../shared/theme/colors';
 import PrimaryButton from '../../../shared/ui/PrimaryButton';
 import SecondaryButton from '../../../shared/ui/SecondaryButton';
 import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../../shared/theme/fonts';
+import { CAPTION_TEXT_STYLE, FRAME_BORDER_STYLE } from '../../../shared/theme/styles';
 
 type Props = {
   view: ExportModalView | null;
@@ -63,11 +64,7 @@ function renderBody(view: ExportModalView): ReactNode {
     return (
       <>
         <Text style={styles.body}>{view.detail}</Text>
-        {view.saveNote === null ? null : (
-          <Text style={[styles.saveNote, view.saveTone === 'error' ? styles.saveNoteError : null]}>
-            {view.saveNote}
-          </Text>
-        )}
+        {view.saveNote === null ? null : <Text style={styles.saveNote}>{view.saveNote}</Text>}
         {view.hint === null ? null : <Text style={styles.hint}>{view.hint}</Text>}
       </>
     );
@@ -136,9 +133,7 @@ const styles = StyleSheet.create({
     height: 16,
     marginTop: 8,
     backgroundColor: neo.surfaceMuted,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
+    ...FRAME_BORDER_STYLE,
     overflow: 'hidden',
   },
   progressFill: {
@@ -170,15 +165,9 @@ const styles = StyleSheet.create({
     fontFamily: FORM_UDP_GOTHIC_BOLD,
     textAlign: 'center',
   },
-  saveNoteError: {
-    color: neo.ink,
-  },
   hint: {
     marginBottom: 16,
-    fontSize: 12,
-    lineHeight: 18,
-    color: neo.inkMuted,
-    fontFamily: FORM_UDP_GOTHIC_REGULAR,
+    ...CAPTION_TEXT_STYLE,
     textAlign: 'center',
   },
 });

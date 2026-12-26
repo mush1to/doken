@@ -4,29 +4,6 @@ apply plugin: "com.facebook.react"
 
 android {
     namespace "com.doken.screenmode"
-
-    compileSdkVersion rootProject.ext.compileSdkVersion
-
-    defaultConfig {
-        minSdkVersion rootProject.ext.minSdkVersion
-        targetSdkVersion rootProject.ext.targetSdkVersion
-    }
-
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
-    }
 }
 
-repositories {
-    google()
-    mavenCentral()
-}
-
-dependencies {
-    implementation "com.facebook.react:react-android"
-}
+apply from: rootProject.file("doken-library.gradle")

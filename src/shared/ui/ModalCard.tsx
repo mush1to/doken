@@ -4,7 +4,7 @@ import type { StyleProp, TextStyle } from 'react-native';
 import { StyleSheet, Text, View } from 'react-native';
 import { neo } from '../theme/colors';
 import { OVERLAY_COLOR } from '../theme/overlay';
-import { SHADOW_CARD } from '../theme/shadows';
+import { CARD_SURFACE_STYLE } from '../theme/styles';
 import { FORM_UDP_GOTHIC_BOLD } from '../theme/fonts';
 
 type Props = {
@@ -43,11 +43,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 360,
     padding: 24,
-    backgroundColor: neo.surface,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
-    boxShadow: SHADOW_CARD,
+    ...CARD_SURFACE_STYLE,
   },
   title: {
     marginBottom: 12,

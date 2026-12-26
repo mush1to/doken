@@ -1,7 +1,7 @@
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { neo } from '../../../shared/theme/colors';
-import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../../shared/theme/fonts';
+import { CAPTION_TEXT_STYLE, LABEL_TEXT_STYLE } from '../../../shared/theme/styles';
 
 type Props = {
   label: string;
@@ -51,14 +51,9 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   label: {
-    fontSize: 15,
-    color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
+    ...LABEL_TEXT_STYLE,
   },
   description: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: neo.inkMuted,
-    fontFamily: FORM_UDP_GOTHIC_REGULAR,
+    ...CAPTION_TEXT_STYLE,
   },
 });

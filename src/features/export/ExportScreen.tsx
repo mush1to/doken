@@ -64,6 +64,7 @@ import {
 import { neo } from '../../shared/theme/colors';
 import type { ScreenProps } from '../../shared/types/navigation';
 import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../shared/theme/fonts';
+import { CAPTION_TEXT_STYLE, MUTED_PANEL_STYLE } from '../../shared/theme/styles';
 import { RETRY_LATER_NOTICE } from '../../shared/utils/notices';
 
 const readLocalNowMs = () => Date.now();
@@ -361,10 +362,7 @@ const styles = StyleSheet.create({
   },
   sectionNote: {
     marginTop: 8,
-    fontSize: 12,
-    lineHeight: 18,
-    color: neo.inkMuted,
-    fontFamily: FORM_UDP_GOTHIC_REGULAR,
+    ...CAPTION_TEXT_STYLE,
   },
   bulkRow: {
     flexDirection: 'row',
@@ -380,13 +378,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   summary: {
-    gap: 10,
-    marginTop: 12,
-    padding: 12,
-    backgroundColor: neo.surfaceMuted,
-    borderWidth: 2,
-    borderColor: neo.ink,
-    borderRadius: 4,
+    ...MUTED_PANEL_STYLE,
   },
   summaryRow: {
     flexDirection: 'row',

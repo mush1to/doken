@@ -9,6 +9,7 @@ export type ZoomBounds = {
 type ZoomFailureKind = 'cancelled' | 'range' | 'unknown';
 
 export const ZOOM_MIN = 1;
+export const ZOOM_DEFAULT = 1;
 const ZOOM_MAX = 3;
 export const ZOOM_PRESETS = [1, 2, 3];
 
@@ -40,12 +41,6 @@ export function getZoomBounds(
 
 export function clampZoom(zoom: number, bounds: ZoomBounds): number {
   return Math.max(bounds.min, Math.min(bounds.max, zoom));
-}
-
-export function readZoomTarget(zoom: number, bounds: ZoomBounds): number {
-  const target = clampZoom(zoom, bounds);
-
-  return target;
 }
 
 export function roundZoom(zoom: number): number {

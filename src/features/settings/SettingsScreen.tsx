@@ -29,7 +29,12 @@ import SecondaryButton from '../../shared/ui/SecondaryButton';
 import { useNotificationPermission } from '../notifications/useNotificationPermission';
 import { requestHourlyNotificationSync } from '../notifications/hourlyNotifications';
 import { subscribeNotificationSettingsChange } from '../notifications/settingsSignal';
-import { readDokenSaveFn, runDokenExportFlow, runDokenImportFlow } from './dokenData';
+import {
+  readDokenSaveFn,
+  runDokenExportFlow,
+  runDokenImportFlow,
+  type DokenDataFlow,
+} from './dokenData';
 import { describeDokenDataStatus, type DokenDataMode } from './dokenDataCopy';
 import {
   notificationPermissionPrompt,
@@ -51,6 +56,7 @@ import {
 import { getAppSettings, setAppSettings } from '../../shared/storage/settings';
 import { neo } from '../../shared/theme/colors';
 import { SHADOW_CARD } from '../../shared/theme/shadows';
+import { MUTED_PANEL_STYLE } from '../../shared/theme/styles';
 import type { ScreenProps } from '../../shared/types/navigation';
 import { FORM_UDP_GOTHIC_BOLD } from '../../shared/theme/fonts';
 import { RETRY_LATER_NOTICE } from '../../shared/utils/notices';
@@ -191,31 +197,14 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
     });
   }, [requestNotificationAccess]);
 
-  const runDokenExport = useCallback(async () => {
+  const startDokenDataFlow = useCallback((run: (flow: DokenDataFlow) => Promise<void>) => {
     if (dataRunningRef.current) {
       return;
     }
 
     dataRunningRef.current = true;
 
-    await runDokenExportFlow(readDokenSaveFn(), {
-      onMode: setDataMode,
-      onPercent: setDataPercent,
-      onAlert: (title, message) => Alert.alert(title, message),
-      release: () => {
-        dataRunningRef.current = false;
-      },
-    });
-  }, []);
-
-  const runDokenImport = useCallback(async () => {
-    if (dataRunningRef.current) {
-      return;
-    }
-
-    dataRunningRef.current = true;
-
-    await runDokenImportFlow({
+    void run({
       onMode: setDataMode,
       onPercent: setDataPercent,
       onAlert: (title, message) => Alert.alert(title, message),
@@ -226,8 +215,8 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
   }, []);
 
   const handleExportDoken = useCallback(() => {
-    void runDokenExport();
-  }, [runDokenExport]);
+    startDokenDataFlow((flow) => runDokenExportFlow(readDokenSaveFn(), flow));
+  }, [startDokenDataFlow]);
 
   const handleRequestImportDoken = useCallback(() => {
     if (dataRunningRef.current) {
@@ -239,8 +228,8 @@ export default function SettingsScreen({ navigation }: ScreenProps<'Settings'>) 
 
   const handleConfirmImportDoken = useCallback(() => {
     setImportConfirmVisible(false);
-    void runDokenImport();
-  }, [runDokenImport]);
+    startDokenDataFlow((flow) => runDokenImportFlow(flow));
+  }, [startDokenDataFlow]);
 
   const handleCancelDiscard = useCallback(() => {
     setPendingAction(null);
@@ -516,13 +505,7 @@ const styles = StyleSheet.create({
     backgroundColor: neo.mint,
   },
   permissionNotice: {
-    gap: 10,
-    marginTop: 12,
-    padding: 12,
-    backgroundColor: neo.surfaceMuted,
-    borderWidth: 2,
-    borderColor: neo.ink,
-    borderRadius: 4,
+    ...MUTED_PANEL_STYLE,
   },
   permissionText: {
     fontSize: 13,

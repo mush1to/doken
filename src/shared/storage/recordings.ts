@@ -132,10 +132,8 @@ class RemovalError extends Error {
   }
 }
 
-type RecordingRemovalStage = RemovalStage;
-
 export class RecordingRemovalError extends RemovalError {
-  constructor(stage: RecordingRemovalStage, message: string, options?: ErrorOptions) {
+  constructor(stage: RemovalStage, message: string, options?: ErrorOptions) {
     super('RecordingRemovalError', stage, message, options);
   }
 }
@@ -168,10 +166,8 @@ export async function removeRecording(dayId: string, recordingId: string): Promi
   }
 }
 
-type DayRemovalStage = RemovalStage;
-
 export class DayRemovalError extends RemovalError {
-  constructor(stage: DayRemovalStage, message: string, options?: ErrorOptions) {
+  constructor(stage: RemovalStage, message: string, options?: ErrorOptions) {
     super('DayRemovalError', stage, message, options);
   }
 }
