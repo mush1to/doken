@@ -22,6 +22,10 @@ export async function copyDocumentFile(sourcePath: string, destinationPath: stri
   await fs.cp(sourcePath, destinationPath);
 }
 
+export async function moveDocumentFile(sourcePath: string, destinationPath: string): Promise<void> {
+  await fs.mv(sourcePath, destinationPath);
+}
+
 export async function documentFileExists(path: string): Promise<boolean> {
   return fs.exists(path);
 }

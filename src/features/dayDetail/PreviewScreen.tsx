@@ -22,6 +22,7 @@ import SecondaryButton from '../../shared/ui/SecondaryButton';
 import { formatClipClock, PLAYBACK_FAILURE_TITLE } from './dayDetailClips';
 import { getContainedVideoFrame, readFiniteSize, type FrameSize } from './playerFrame';
 import PlaybackOverlay from './components/PlaybackOverlay';
+import PreviewDiscardModal from './components/PreviewDiscardModal';
 import { describePreviewClip } from './previewMetadata';
 import {
   buildSaveRecordingInput,
@@ -29,8 +30,7 @@ import {
   type PreviewController,
   type PreviewSaveStatus,
 } from './previewSave';
-import { recordingSourceExists, saveRecordingOnce } from '../../shared/storage/recordings';
-import { removeFileQuietly } from '../../shared/storage/files';
+import { getPreviewDraft } from '../../shared/storage/previewDraftInstance';
 import { useMeasuredSize } from '../../shared/hooks/useMeasuredSize';
 import { getTextOverlaySettings } from '../../shared/storage/settings';
 import { neo } from '../../shared/theme/colors';
@@ -48,7 +48,10 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
   const isFocused = useIsFocused();
   const [comment, setComment] = useState(params.comment);
   const [saveStatus, setSaveStatus] = useState<PreviewSaveStatus>('idle');
+  const [isDiscarded, setIsDiscarded] = useState(false);
+  const [discardModalVisible, setDiscardModalVisible] = useState(false);
   const [sourceState, setSourceState] = useState<SourceState>('checking');
+  const [sourceUri, setSourceUri] = useState(params.uri);
   const [playbackState, setPlaybackState] = useState<PlaybackState>('loading');
   const [naturalSize, setNaturalSize] = useState<FrameSize | null>(null);
   const { size: layout, handleLayout: handleFrameLayout } = useMeasuredSize();
@@ -58,20 +61,28 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
 
   if (controllerRef.current === null) {
     controllerRef.current = createPreviewController({
-      save: saveRecordingOnce,
-      removeSource: removeFileQuietly,
+      save: getPreviewDraft().save,
+      removeSource: getPreviewDraft().discard,
       onStatusChange: setSaveStatus,
       onFailed: () => {
         Alert.alert('保存できませんでした', 'もう一度保存するか、破棄して撮り直してください。');
       },
-      onDiscard: () => navigation.goBack(),
+      onDiscard: () => setIsDiscarded(true),
     });
   }
 
   const controller = controllerRef.current;
   const isSaving = saveStatus === 'saving';
+  const needsDiscardConfirm = saveStatus === 'idle' && !isDiscarded && sourceState !== 'missing';
 
   usePreventRemove(isSaving, () => undefined);
+  usePreventRemove(needsDiscardConfirm, () => setDiscardModalVisible(true));
+
+  useEffect(() => {
+    if (isDiscarded) {
+      navigation.goBack();
+    }
+  }, [isDiscarded, navigation]);
 
   useEffect(() => {
     if (saveStatus === 'saved') {
@@ -82,36 +93,55 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
   useEffect(() => {
     let active = true;
 
-    void recordingSourceExists(params.uri).then(
-      (exists) => {
-        if (active) {
-          setSourceState(exists ? 'present' : 'missing');
+    void getPreviewDraft()
+      .openSource(params.uri)
+      .then((source) => {
+        if (!active) {
+          return;
         }
-      },
-      () => {
-        if (active) {
-          setSourceState('present');
+
+        if (source === null) {
+          setSourceState('missing');
+
+          return;
         }
-      },
-    );
+
+        setSourceUri(source);
+        setSourceState('present');
+      });
 
     return () => {
       active = false;
     };
   }, [params.uri]);
 
-  const handleChangeComment = useCallback((value: string) => {
-    commentRef.current = value;
-    setComment(value);
-  }, []);
+  const handleChangeComment = useCallback(
+    (value: string) => {
+      commentRef.current = value;
+      setComment(value);
+      getPreviewDraft().updateComment(params.uri, value);
+    },
+    [params.uri],
+  );
 
   const handleSave = useCallback(() => {
-    void controller.save(buildSaveRecordingInput(params, commentRef.current));
-  }, [controller, params]);
+    void controller.save(
+      buildSaveRecordingInput({ ...params, uri: sourceUri }, commentRef.current),
+    );
+  }, [controller, params, sourceUri]);
 
   const handleDiscard = useCallback(() => {
     controller.discard(params.uri);
   }, [controller, params.uri]);
+
+  const handleConfirmDiscard = useCallback(() => {
+    setDiscardModalVisible(false);
+    handleDiscard();
+  }, [handleDiscard]);
+
+  const handleCloseDiscardModal = useCallback(() => {
+    setDiscardModalVisible(false);
+  }, []);
 
   const handleLoadStart = useCallback(() => {
     setPlaybackState('loading');
@@ -150,7 +180,7 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" />
-      <HeaderBar title="プレビュー" onBack={isSaving ? undefined : handleDiscard} />
+      <HeaderBar title="プレビュー" onBack={isSaving ? undefined : () => navigation.goBack()} />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: 24 + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
@@ -170,7 +200,7 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
             ) : (
               <>
                 <Video
-                  source={{ uri: params.uri }}
+                  source={{ uri: sourceUri }}
                   style={styles.video}
                   resizeMode="contain"
                   repeat
@@ -234,6 +264,11 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
           />
         </View>
       </ScrollView>
+      <PreviewDiscardModal
+        visible={discardModalVisible}
+        onDiscard={handleConfirmDiscard}
+        onClose={handleCloseDiscardModal}
+      />
     </View>
   );
 }
