@@ -12,7 +12,7 @@ import {
   FRAME_RATE_OPTIONS,
   RESOLUTION_OPTIONS,
 } from './exportTypes';
-import type { ClipMix, SelectionSummary } from './exportSelection';
+import type { SelectionSummary } from './exportSelection';
 import { describeClipMix, resolveSelectedClips, summarizeSelectedClips } from './exportSelection';
 
 export type ChoiceOption<T extends string> = {
@@ -37,12 +37,6 @@ export type ExportSelectionResolution = {
   effectiveFormat: ExportFormatDraft;
 };
 
-function isOriginalUnavailable(mix: ClipMix, selectionCount: number): boolean {
-  return (
-    selectionCount === 0 || mix.unknownFormatCount > 0 || mix.resolutionMixed || mix.frameRateMixed
-  );
-}
-
 type ChoiceAvailability = {
   allDisabled: boolean;
   originalDisabled: boolean;
@@ -62,14 +56,18 @@ function buildChoiceOptions<T extends string>(
 
 export function describeSelectedChoices(selected: readonly SelectionClip[]): ExportChoiceState {
   const mix = describeClipMix(selected);
-  const availability: ChoiceAvailability = {
-    allDisabled: selected.length === 0,
-    originalDisabled: isOriginalUnavailable(mix, selected.length),
-  };
+  const allDisabled = selected.length === 0;
+  const unknownFormat = mix.unknownFormatCount > 0;
 
   return {
-    resolutionOptions: buildChoiceOptions(RESOLUTION_OPTIONS, availability),
-    frameRateOptions: buildChoiceOptions(FRAME_RATE_OPTIONS, availability),
+    resolutionOptions: buildChoiceOptions(RESOLUTION_OPTIONS, {
+      allDisabled,
+      originalDisabled: unknownFormat || mix.resolutionMixed,
+    }),
+    frameRateOptions: buildChoiceOptions(FRAME_RATE_OPTIONS, {
+      allDisabled,
+      originalDisabled: unknownFormat || mix.frameRateMixed,
+    }),
   };
 }
 
