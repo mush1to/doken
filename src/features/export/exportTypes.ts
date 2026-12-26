@@ -25,6 +25,16 @@ export type ClipFormat = {
   fps: number;
 };
 
+export function toExportRunSuccess(source: ExportRunSuccess): ExportRunSuccess {
+  return {
+    outputPath: source.outputPath,
+    width: source.width,
+    height: source.height,
+    fps: source.fps,
+    frameCount: source.frameCount,
+  };
+}
+
 export type ClipFormatMap = Readonly<Record<string, ClipFormat | null>>;
 
 type ClipFormatValidity = 'non-positive' | 'positive' | 'finite';

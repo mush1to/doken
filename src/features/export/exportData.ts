@@ -16,18 +16,18 @@ export function resolveRecordingPath(fileName: string): string | null {
   return decodeURIComponent(source.uri.replace(/^file:\/\//, ''));
 }
 
-function toUsablePath(fileName: string): string | null {
-  const path = resolveRecordingPath(fileName);
+type ClipFormatTarget = {
+  id: string;
+  path: string;
+};
 
-  return path === null || path.length === 0 ? null : path;
-}
-
-export async function readClipFormatsFor(recordings: readonly Recording[]): Promise<ClipFormatMap> {
-  const paths = recordings.map((recording) => toUsablePath(recording.fileName) ?? '');
-  const formats = await readNativeClipFormats(paths);
+export async function readClipFormatsFor(
+  targets: readonly ClipFormatTarget[],
+): Promise<ClipFormatMap> {
+  const formats = await readNativeClipFormats(targets.map((target) => target.path));
 
   return Object.fromEntries(
-    recordings.map((recording, index) => [recording.id, formats[index] ?? null] as const),
+    targets.map((target, index) => [target.id, formats[index] ?? null] as const),
   );
 }
 
@@ -59,7 +59,12 @@ export async function loadSelectionSnapshot(baseDayId: string): Promise<Selectio
   assertDayId(baseDayId);
 
   const recordings = await listRecordingsAround(baseDayId);
-  const formats = await readClipFormatsFor(recordings);
+  const formats = await readClipFormatsFor(
+    recordings.map((recording) => ({
+      id: recording.id,
+      path: resolveRecordingPath(recording.fileName) ?? '',
+    })),
+  );
 
   return { clips: recordings.map(toSelectionClip), formats };
 }
