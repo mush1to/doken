@@ -1,5 +1,5 @@
 import type { ClipFormat, SelectionClip } from './exportTypes';
-import { isUsableClipFormat } from './exportTypes';
+import { isUsableClipFormat, toExportFrameRate } from './exportTypes';
 
 export type ClipMix = {
   resolutionMixed: boolean;
@@ -107,9 +107,17 @@ export function selectAllClips(clips: readonly SelectionClip[]): string[] {
   return normalizeClips(clips).map((clip) => clip.id);
 }
 
+function isFrameRateMixed(frameRates: readonly number[]): boolean {
+  if (frameRates.length === 0) {
+    return false;
+  }
+
+  return Math.max(...frameRates) - Math.min(...frameRates) >= 2;
+}
+
 export function describeClipMix(clips: readonly SelectionClip[]): ClipMix {
   const resolutions = new Set<string>();
-  const frameRates = new Set<number>();
+  const frameRates: number[] = [];
   let unknownFormatCount = 0;
 
   for (const clip of clips) {
@@ -119,12 +127,12 @@ export function describeClipMix(clips: readonly SelectionClip[]): ClipMix {
     }
 
     resolutions.add(`${clip.format.width}x${clip.format.height}`);
-    frameRates.add(clip.format.fps);
+    frameRates.push(toExportFrameRate(clip.format.fps));
   }
 
   return {
     resolutionMixed: resolutions.size > 1 || unknownFormatCount > 0,
-    frameRateMixed: frameRates.size > 1 || unknownFormatCount > 0,
+    frameRateMixed: isFrameRateMixed(frameRates) || unknownFormatCount > 0,
     unknownFormatCount,
   };
 }

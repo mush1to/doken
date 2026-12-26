@@ -15,10 +15,6 @@ function toClipFormat(result: ClipFormatResult): ClipFormat | null {
   };
 }
 
-export function toExportFrameRate(fps: number): number {
-  return Math.max(1, Math.round(fps));
-}
-
 export async function readNativeClipFormats(
   paths: readonly string[],
 ): Promise<readonly (ClipFormat | null)[]> {

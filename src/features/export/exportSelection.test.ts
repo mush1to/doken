@@ -77,4 +77,24 @@ describe('形式の混在検出', () => {
     expect(allUnknown.frameRateMixed).toBe(true);
     expect(allUnknown.unknownFormatCount).toBe(1);
   });
+
+  it('書き出しの整数 fps に丸めて差が 1 以内なら混在にせず、差が 2 以上なら混在とする', () => {
+    const withinTolerance = describeClipMix([
+      clip('a', 100, 1000, { width: 1080, height: 1920, fps: 59.94 }),
+      clip('b', 200, 1000, { width: 1080, height: 1920, fps: 59.4 }),
+    ]);
+
+    expect(withinTolerance.resolutionMixed).toBe(false);
+    expect(withinTolerance.frameRateMixed).toBe(false);
+    expect(withinTolerance.unknownFormatCount).toBe(0);
+
+    const overTolerance = describeClipMix([
+      clip('a', 100, 1000, { width: 1080, height: 1920, fps: 60 }),
+      clip('b', 200, 1000, { width: 1080, height: 1920, fps: 58.4 }),
+    ]);
+
+    expect(overTolerance.resolutionMixed).toBe(false);
+    expect(overTolerance.frameRateMixed).toBe(true);
+    expect(overTolerance.unknownFormatCount).toBe(0);
+  });
 });

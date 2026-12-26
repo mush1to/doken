@@ -35,6 +35,10 @@ export function toExportRunSuccess(source: ExportRunSuccess): ExportRunSuccess {
   };
 }
 
+export function toExportFrameRate(fps: number): number {
+  return Math.max(1, Math.round(fps));
+}
+
 export type ClipFormatMap = Readonly<Record<string, ClipFormat | null>>;
 
 type ClipFormatValidity = 'non-positive' | 'positive' | 'finite';
