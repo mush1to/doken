@@ -18,6 +18,14 @@ const SOURCE_URI = 'file:///cache/capture.mp4';
 
 type Deps = Parameters<typeof createPreviewController>[0];
 
+function createSaveInput(): SaveRecordingInput {
+  return {
+    sourceUri: SOURCE_URI,
+    startedAt: RECORDING.startedAt,
+    durationMs: RECORDING.durationMs,
+  };
+}
+
 function createDeps(overrides: Partial<Deps> = {}): {
   deps: Deps;
   removeSource: jest.Mock<(sourceUri: string) => Promise<void>>;
@@ -55,11 +63,7 @@ describe('プレビューの破棄', () => {
     const { deps, removeSource, onDiscard } = createDeps();
     const controller = createPreviewController(deps);
 
-    await controller.save({
-      sourceUri: SOURCE_URI,
-      startedAt: RECORDING.startedAt,
-      durationMs: RECORDING.durationMs,
-    });
+    await controller.save(createSaveInput());
     controller.discard(SOURCE_URI);
 
     expect(removeSource).not.toHaveBeenCalled();
@@ -74,11 +78,7 @@ describe('プレビューの破棄', () => {
     });
     const controller = createPreviewController(deps);
 
-    await controller.save({
-      sourceUri: SOURCE_URI,
-      startedAt: RECORDING.startedAt,
-      durationMs: RECORDING.durationMs,
-    });
+    await controller.save(createSaveInput());
     controller.discard(SOURCE_URI);
 
     expect(removeSource).toHaveBeenCalledTimes(1);
@@ -93,11 +93,7 @@ describe('プレビューの破棄', () => {
     const controller = createPreviewController(deps);
 
     controller.discard(SOURCE_URI);
-    await controller.save({
-      sourceUri: SOURCE_URI,
-      startedAt: RECORDING.startedAt,
-      durationMs: RECORDING.durationMs,
-    });
+    await controller.save(createSaveInput());
 
     expect(save).not.toHaveBeenCalled();
     expect(onStatusChange).not.toHaveBeenCalled();
@@ -118,11 +114,7 @@ describe('プレビューの破棄', () => {
     });
     const controller = createPreviewController(deps);
 
-    const saving = controller.save({
-      sourceUri: SOURCE_URI,
-      startedAt: RECORDING.startedAt,
-      durationMs: RECORDING.durationMs,
-    });
+    const saving = controller.save(createSaveInput());
     controller.discard(SOURCE_URI);
 
     expect(removeSource).not.toHaveBeenCalled();

@@ -22,10 +22,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - &checkout_step
+        name: Checkout
+        uses: &checkout actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Setup Node.js
+      - &setup_node_step
+        name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
@@ -47,14 +49,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - *checkout_step
 
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: 24
-          cache: npm
+      - *setup_node_step
 
       - name: Install dependencies
         run: npm ci
@@ -67,14 +64,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - *checkout_step
 
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: 24
-          cache: npm
+      - *setup_node_step
 
       - name: Setup JDK 17
         run: &select_preinstalled_jdk17 |
@@ -165,14 +157,9 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - *checkout_step
 
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: 24
-          cache: npm
+      - *setup_node_step
 
       - name: Install dependencies
         run: npm ci
@@ -220,9 +207,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     continue-on-error: true
+    env:
+      AVD_EMULATOR_OPTIONS: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
     steps:
       - name: "e2e: checkout"
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: *checkout
 
       - name: "e2e: setup JDK 17"
         run: *select_preinstalled_jdk17
@@ -258,22 +247,22 @@ jobs:
         if: steps.avd-cache.outputs.cache-hit != 'true'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          api-level: &avd_api_level 35
+          target: &avd_target google_apis
+          arch: &avd_arch x86_64
+          force-avd-creation: &avd_force_avd_creation false
+          emulator-options: ${{ env.AVD_EMULATOR_OPTIONS }}
           disable-animations: false
           script: echo "Created the AVD snapshot for caching."
 
       - name: "e2e: run launch and settings flows"
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -no-snapshot-save
+          api-level: *avd_api_level
+          target: *avd_target
+          arch: *avd_arch
+          force-avd-creation: *avd_force_avd_creation
+          emulator-options: ${{ env.AVD_EMULATOR_OPTIONS }} -no-snapshot-save
           disable-animations: true
           script: bash .github/scripts/run-e2e.sh launch-settings
 
@@ -281,11 +270,11 @@ jobs:
         if: env.ADB_ROOT_OK == 'true'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -no-snapshot-save
+          api-level: *avd_api_level
+          target: *avd_target
+          arch: *avd_arch
+          force-avd-creation: *avd_force_avd_creation
+          emulator-options: ${{ env.AVD_EMULATOR_OPTIONS }} -no-snapshot-save
           disable-animations: true
           script: bash .github/scripts/run-e2e.sh export
 
@@ -309,7 +298,7 @@ jobs:
     continue-on-error: true
     steps:
       - name: "e2e-ios: checkout"
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: *checkout
 
       - name: "e2e-ios: setup JDK 17"
         run: *select_preinstalled_jdk17

@@ -37,7 +37,7 @@ finish() {
 }
 
 echo "::group::e2e-ios: resolve simulator"
-UDID=$(xcrun simctl list -j devices available | python3 -c '
+SIMULATOR=$(xcrun simctl list -j devices available | python3 -c '
 import json
 import re
 import sys
@@ -58,9 +58,17 @@ for runtime in runtimes:
     for device in devices[runtime]:
         if device.get("isAvailable") and device["name"].startswith("iPhone"):
             print(device["udid"])
+            print(device["name"] + " (" + runtime + ")")
             sys.exit(0)
 sys.exit(1)
 ' 2> "$ARTIFACT_DIR/device-list.txt")
+
+UDID=""
+DEVICE_NAME=""
+{
+  IFS= read -r UDID || true
+  IFS= read -r DEVICE_NAME || true
+} <<< "$SIMULATOR"
 
 if [ -z "$UDID" ]; then
   echo "No available iPhone simulator was found." >&2
@@ -68,18 +76,6 @@ if [ -z "$UDID" ]; then
   finish
 fi
 
-DEVICE_NAME=$(xcrun simctl list -j devices | python3 -c '
-import json
-import sys
-
-target = sys.argv[1]
-devices = json.load(sys.stdin)["devices"]
-for runtime, items in devices.items():
-    for device in items:
-        if device["udid"] == target:
-            print(device["name"] + " (" + runtime + ")")
-            sys.exit(0)
-' "$UDID" 2>/dev/null)
 echo "simulator=${DEVICE_NAME:-unknown} udid=$UDID"
 echo "::endgroup::"
 
