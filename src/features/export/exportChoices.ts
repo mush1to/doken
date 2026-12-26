@@ -12,8 +12,8 @@ import {
   FRAME_RATE_OPTIONS,
   RESOLUTION_OPTIONS,
 } from './exportTypes';
-import type { ClipMix } from './exportSelection';
-import { describeClipMix, resolveSelectedClips, totalSelectedDurationMs } from './exportSelection';
+import type { ClipMix, SelectionSummary } from './exportSelection';
+import { describeClipMix, resolveSelectedClips, summarizeSelectedClips } from './exportSelection';
 
 export type ChoiceOption<T extends string> = {
   key: T;
@@ -29,6 +29,12 @@ export type ExportChoiceState = {
 export type ExportFormatDraft = {
   resolution: ResolutionChoice;
   frameRate: FrameRateChoice;
+};
+
+export type ExportSelectionResolution = {
+  selected: SelectionClip[];
+  choiceState: ExportChoiceState;
+  effectiveFormat: ExportFormatDraft;
 };
 
 function isOriginalUnavailable(mix: ClipMix, selectionCount: number): boolean {
@@ -95,12 +101,19 @@ export function reconcileFormatDraftWithChoices(
   return { resolution, frameRate };
 }
 
-function reconcileFormatDraft(
-  draft: ExportFormatDraft,
+export function resolveExportSelection(
   clips: readonly SelectionClip[],
   selectedIds: readonly string[],
-): ExportFormatDraft {
-  return reconcileFormatDraftWithChoices(draft, describeExportChoices(clips, selectedIds));
+  draft: ExportFormatDraft,
+): ExportSelectionResolution {
+  const selected = resolveSelectedClips(clips, selectedIds);
+  const choiceState = describeSelectedChoices(selected);
+
+  return {
+    selected,
+    choiceState,
+    effectiveFormat: reconcileFormatDraftWithChoices(draft, choiceState),
+  };
 }
 
 export function selectFormatChoice(
@@ -126,6 +139,7 @@ export function buildExportRequestFromSelection(
   dayId: string,
   selected: readonly SelectionClip[],
   format: ExportFormatDraft,
+  summary: SelectionSummary,
 ): ExportRequest | null {
   if (selected.length === 0) {
     return null;
@@ -141,8 +155,8 @@ export function buildExportRequestFromSelection(
   return {
     dayId,
     clipIds: selected.map((clip) => clip.id),
-    clipCount: selected.length,
-    totalDurationMs: totalSelectedDurationMs(selected),
+    clipCount: summary.selectedCount,
+    totalDurationMs: summary.totalDurationMs,
     resolution: {
       choice: format.resolution,
       width: fixedResolution?.width ?? original?.width ?? 0,
@@ -161,7 +175,7 @@ export function buildExportRequest(
   selectedIds: readonly string[],
   draft: ExportFormatDraft,
 ): ExportRequest | null {
-  const selected = resolveSelectedClips(clips, selectedIds);
+  const { selected, effectiveFormat } = resolveExportSelection(clips, selectedIds, draft);
 
   if (selected.length === 0) {
     return null;
@@ -170,7 +184,8 @@ export function buildExportRequest(
   return buildExportRequestFromSelection(
     dayId,
     selected,
-    reconcileFormatDraft(draft, clips, selectedIds),
+    effectiveFormat,
+    summarizeSelectedClips(selected),
   );
 }
 

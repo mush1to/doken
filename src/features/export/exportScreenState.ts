@@ -13,15 +13,14 @@ import type { ExportChoiceState, ExportFormatDraft } from './exportChoices';
 import {
   buildExportRequest,
   buildExportRequestFromSelection,
-  describeSelectedChoices,
-  reconcileFormatDraftWithChoices,
+  resolveExportSelection,
   selectFormatChoice,
 } from './exportChoices';
 import type { SelectionSummary } from './exportSelection';
 import {
   normalizeClips,
   normalizeSelectedIds,
-  resolveSelectedClips,
+  pickSelectedIds,
   selectAllClips,
   summarizeSelectedClips,
   toggleClipSelection,
@@ -76,8 +75,8 @@ export function withExportSnapshot(
     }),
   );
   const selectedIds = state.selectionSeeded
-    ? normalizeSelectedIds(state.selectedIds, clips)
-    : selectAllClips(clips.filter((clip) => clip.dayId === state.baseDayId));
+    ? pickSelectedIds(clips, state.selectedIds)
+    : clips.filter((clip) => clip.dayId === state.baseDayId).map((clip) => clip.id);
 
   return {
     ...state,
@@ -143,21 +142,25 @@ type ExportScreenView = {
 };
 
 export function readExportScreenView(state: ExportScreenState): ExportScreenView {
-  const selected = resolveSelectedClips(state.clips, state.selectedIds);
-  const choiceState = describeSelectedChoices(selected);
-  const effectiveFormat = reconcileFormatDraftWithChoices(state.format, choiceState);
+  const { selected, choiceState, effectiveFormat } = resolveExportSelection(
+    state.clips,
+    state.selectedIds,
+    state.format,
+  );
+  const summary = summarizeSelectedClips(selected);
   const visibleClips = readVisibleClips(state);
-  const visibleSelectionCount = normalizeSelectedIds(state.selectedIds, visibleClips).length;
+  const uniqueVisibleClips = normalizeClips(visibleClips);
+  const visibleSelectionCount = pickSelectedIds(uniqueVisibleClips, state.selectedIds).length;
 
   return {
     choiceState,
     effectiveFormat,
-    summary: summarizeSelectedClips(selected),
+    summary,
     visibleClips,
     allVisibleSelected:
-      visibleSelectionCount > 0 && visibleSelectionCount === selectAllClips(visibleClips).length,
+      visibleSelectionCount > 0 && visibleSelectionCount === uniqueVisibleClips.length,
     visibleSelectionCount,
-    request: buildExportRequestFromSelection(state.baseDayId, selected, effectiveFormat),
+    request: buildExportRequestFromSelection(state.baseDayId, selected, effectiveFormat, summary),
   };
 }
 
