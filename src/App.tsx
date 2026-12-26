@@ -1,6 +1,10 @@
 import type { RootStackParamList } from './shared/types/navigation';
 
-import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import {
+  DefaultTheme,
+  NavigationContainer,
+  useNavigationContainerRef,
+} from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -13,6 +17,7 @@ import LicenseTextScreen from './features/licenses/LicenseTextScreen';
 import PreviewScreen from './features/dayDetail/PreviewScreen';
 import SettingsScreen from './features/settings/SettingsScreen';
 import { useExportStartup } from './features/export/useExportStartup';
+import { usePreviewRestore } from './features/dayDetail/usePreviewRestore';
 import { useNotificationScheduler } from './features/notifications/useNotificationScheduler';
 import { neo } from './shared/theme/colors';
 
@@ -34,10 +39,17 @@ export default function App() {
   useNotificationScheduler();
   useExportStartup();
 
+  const navigationRef = useNavigationContainerRef<RootStackParamList>();
+  const handleNavigationReady = usePreviewRestore(navigationRef);
+
   return (
     <SafeAreaProvider>
       <StatusBar barStyle="dark-content" />
-      <NavigationContainer theme={navigationTheme}>
+      <NavigationContainer
+        ref={navigationRef}
+        theme={navigationTheme}
+        onReady={handleNavigationReady}
+      >
         <Stack.Navigator
           initialRouteName="Home"
           screenOptions={{

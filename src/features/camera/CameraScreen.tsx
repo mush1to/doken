@@ -53,6 +53,7 @@ import { useCapturePermissions } from './useCapturePermissions';
 import { useRecordingFormats } from './useRecordingFormats';
 import { useRecordingVideoOutput } from './useRecordingVideoOutput';
 import { useVideoRecorder, type VideoRecording } from './useVideoRecorder';
+import { getPreviewDraft } from '../../shared/storage/previewDraftInstance';
 import { getTextOverlaySettings } from '../../shared/storage/settings';
 import { neo } from '../../shared/theme/colors';
 import { FRAME_BORDER_STYLE } from '../../shared/theme/styles';
@@ -256,17 +257,18 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   const handleRecordingFinished = useCallback(
     (recording: VideoRecording) => {
       setCommentModalVisible(false);
-      navigation.navigate(
-        'Preview',
-        createPreviewParams(formatPlan, {
-          filePath: recording.filePath,
-          startedAt: recording.startedAt,
-          durationMs: recording.durationMs,
-          comment: commentRef.current,
-          resolution: videoOutput.currentResolution,
-          fps: sessionFpsRef.current,
-        }),
-      );
+
+      const params = createPreviewParams(formatPlan, {
+        filePath: recording.filePath,
+        startedAt: recording.startedAt,
+        durationMs: recording.durationMs,
+        comment: commentRef.current,
+        resolution: videoOutput.currentResolution,
+        fps: sessionFpsRef.current,
+      });
+
+      navigation.navigate('Preview', params);
+      getPreviewDraft().remember(params);
     },
     [formatPlan, navigation, videoOutput],
   );

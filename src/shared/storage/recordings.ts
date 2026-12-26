@@ -5,7 +5,6 @@ import {
   RECORDINGS_DIR,
   copyDocumentFile,
   describeError,
-  documentFileExists,
   ensureDirectory,
   removeFileIfPresent,
   resolveDocumentPath,
@@ -110,14 +109,6 @@ export function saveRecordingOnce(input: SaveRecordingInput): Promise<Recording>
   void task.then(clearPendingSave, clearPendingSave);
 
   return task;
-}
-
-export async function recordingSourceExists(sourceUri: string): Promise<boolean> {
-  if (sourceUri.length === 0) {
-    return false;
-  }
-
-  return documentFileExists(sourceUri);
 }
 
 type RemovalStage = 'rows' | 'files';
