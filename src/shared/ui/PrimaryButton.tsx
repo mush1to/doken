@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react-native';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { neo } from '../theme/colors';
 import { FORM_UDP_GOTHIC_BOLD } from '../theme/fonts';
+import { DISABLED_STYLE, PRESSED_STYLE } from '../theme/styles';
 
 interface Props {
   label: string;
@@ -40,8 +41,8 @@ export default function PrimaryButton({
       style={({ pressed }) => [
         styles.button,
         { backgroundColor },
-        isDisabled && styles.disabled,
-        pressed && styles.pressed,
+        isDisabled && DISABLED_STYLE,
+        pressed && PRESSED_STYLE,
         style,
       ]}
     >
@@ -69,12 +70,6 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: neo.ink,
     borderRadius: 4,
-  },
-  disabled: {
-    opacity: 0.6,
-  },
-  pressed: {
-    opacity: 0.6,
   },
   text: {
     fontSize: 16,

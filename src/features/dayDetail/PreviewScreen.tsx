@@ -39,6 +39,7 @@ import { useMeasuredSize } from '../../shared/hooks/useMeasuredSize';
 import { getTextOverlaySettings } from '../../shared/storage/settings';
 import { neo } from '../../shared/theme/colors';
 import { SHADOW_CARD } from '../../shared/theme/shadows';
+import { FRAME_BORDER_STYLE } from '../../shared/theme/styles';
 import type { ScreenProps } from '../../shared/types/navigation';
 import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../shared/theme/fonts';
 
@@ -322,9 +323,7 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 16,
     backgroundColor: neo.surface,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
+    ...FRAME_BORDER_STYLE,
     boxShadow: SHADOW_CARD,
   },
   detailRow: {

@@ -3,6 +3,7 @@ import Minus from 'lucide-react-native/icons/minus';
 import Plus from 'lucide-react-native/icons/plus';
 import { neo } from '../../../shared/theme/colors';
 import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../../shared/theme/fonts';
+import { PRESSED_STYLE } from '../../../shared/theme/styles';
 
 type Props = {
   label: string;
@@ -40,7 +41,7 @@ export default function NumberStepper({
           style={({ pressed }) => [
             styles.stepButton,
             (disabled || !canDecrease) && styles.stepButtonDisabled,
-            pressed && styles.stepButtonPressed,
+            pressed && PRESSED_STYLE,
           ]}
         >
           <Minus size={18} color={neo.ink} />
@@ -57,7 +58,7 @@ export default function NumberStepper({
           style={({ pressed }) => [
             styles.stepButton,
             (disabled || !canIncrease) && styles.stepButtonDisabled,
-            pressed && styles.stepButtonPressed,
+            pressed && PRESSED_STYLE,
           ]}
         >
           <Plus size={18} color={neo.ink} />
@@ -95,9 +96,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: neo.ink,
     borderRadius: 3,
-  },
-  stepButtonPressed: {
-    opacity: 0.6,
   },
   stepButtonDisabled: {
     opacity: 0.4,

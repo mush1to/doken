@@ -51,6 +51,7 @@ import {
 import { getAppSettings, setAppSettings } from '../../shared/storage/settings';
 import { neo } from '../../shared/theme/colors';
 import { SHADOW_CARD } from '../../shared/theme/shadows';
+import { MUTED_PANEL_STYLE } from '../../shared/theme/styles';
 import type { ScreenProps } from '../../shared/types/navigation';
 import { FORM_UDP_GOTHIC_BOLD } from '../../shared/theme/fonts';
 import { RETRY_LATER_NOTICE } from '../../shared/utils/notices';
@@ -516,13 +517,7 @@ const styles = StyleSheet.create({
     backgroundColor: neo.mint,
   },
   permissionNotice: {
-    gap: 10,
-    marginTop: 12,
-    padding: 12,
-    backgroundColor: neo.surfaceMuted,
-    borderWidth: 2,
-    borderColor: neo.ink,
-    borderRadius: 4,
+    ...MUTED_PANEL_STYLE,
   },
   permissionText: {
     fontSize: 13,

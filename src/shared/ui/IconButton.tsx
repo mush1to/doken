@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react-native';
 
 import { Pressable, StyleSheet } from 'react-native';
 import { neo } from '../theme/colors';
+import { PRESSED_STYLE } from '../theme/styles';
 
 interface Props {
   icon: LucideIcon;
@@ -27,7 +28,7 @@ export default function IconButton({
       accessibilityRole="button"
       hitSlop={8}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed, style]}
+      style={({ pressed }) => [styles.button, pressed && PRESSED_STYLE, style]}
     >
       <Icon size={size} color={color} />
     </Pressable>
@@ -38,8 +39,5 @@ const styles = StyleSheet.create({
   button: {
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  pressed: {
-    opacity: 0.6,
   },
 });

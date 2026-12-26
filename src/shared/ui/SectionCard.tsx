@@ -3,16 +3,12 @@ import type { LucideIcon } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';
 import { neo } from '../theme/colors';
 import { FORM_UDP_GOTHIC_BOLD } from '../theme/fonts';
-import { SHADOW_CARD } from '../theme/shadows';
+import { CARD_SURFACE_STYLE } from '../theme/styles';
 
 const styles = StyleSheet.create({
   card: {
     padding: 16,
-    backgroundColor: neo.surface,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
-    boxShadow: SHADOW_CARD,
+    ...CARD_SURFACE_STYLE,
   },
   cardHeader: {
     flexDirection: 'row',
