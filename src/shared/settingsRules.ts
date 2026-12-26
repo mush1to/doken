@@ -5,6 +5,7 @@ import {
   type TextOverlayFont,
   type TextOverlaySettings,
 } from './types/settings';
+import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from './theme/fonts';
 
 export type TextOverlayNumberField = 'timeFontSize' | 'commentFontSize' | 'textGap';
 export type QuietHourField = 'quietHoursStartHour' | 'quietHoursEndHour';
@@ -45,8 +46,8 @@ export const TEXT_OVERLAY_NUMBER_LIMITS: Record<TextOverlayNumberField, NumberLi
 const TEXT_OVERLAY_FONT_LABELS: Record<TextOverlayFont, string> = {
   'rounded-mgenplus-1p-heavy': 'rounded mgenplus heavy',
   'rounded-mgenplus-1p-regular': 'rounded mgenplus regular',
-  'FORMUDPGothic-Bold': 'FORM UDPGothic Bold',
-  'FORMUDPGothic-Regular': 'FORM UDPGothic Regular',
+  [FORM_UDP_GOTHIC_BOLD]: 'FORM UDPGothic Bold',
+  [FORM_UDP_GOTHIC_REGULAR]: 'FORM UDPGothic Regular',
 };
 
 export const TEXT_OVERLAY_FONT_OPTIONS: readonly {
@@ -57,7 +58,7 @@ export const TEXT_OVERLAY_FONT_OPTIONS: readonly {
 export const DEFAULT_TEXT_OVERLAY_SETTINGS: TextOverlaySettings = {
   timeFont: 'rounded-mgenplus-1p-heavy',
   timeFontSize: 96,
-  commentFont: 'FORMUDPGothic-Regular',
+  commentFont: FORM_UDP_GOTHIC_REGULAR,
   commentFontSize: 48,
   textGap: 0,
 };

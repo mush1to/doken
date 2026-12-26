@@ -28,15 +28,7 @@ export default function FontSelector({ accessibilityName, value, onChange }: Pro
               onPress={() => onChange(option.key)}
               style={styles.option}
             >
-              <Text
-                style={[
-                  styles.optionText,
-                  { fontFamily: option.key },
-                  selected && styles.optionTextSelected,
-                ]}
-              >
-                あA
-              </Text>
+              <Text style={[styles.optionText, { fontFamily: option.key }]}>あA</Text>
               <Text style={[styles.optionLabel, selected && styles.optionTextSelected]}>
                 {option.label}
               </Text>

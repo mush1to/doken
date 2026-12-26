@@ -1,8 +1,10 @@
+import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../theme/fonts';
+
 export const TEXT_OVERLAY_FONT_KEYS = [
   'rounded-mgenplus-1p-heavy',
   'rounded-mgenplus-1p-regular',
-  'FORMUDPGothic-Bold',
-  'FORMUDPGothic-Regular',
+  FORM_UDP_GOTHIC_BOLD,
+  FORM_UDP_GOTHIC_REGULAR,
 ] as const;
 
 export type TextOverlayFont = (typeof TEXT_OVERLAY_FONT_KEYS)[number];
