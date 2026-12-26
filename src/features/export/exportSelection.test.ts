@@ -81,7 +81,7 @@ describe('形式の混在検出', () => {
   it('書き出しの整数 fps に丸めて差が 1 以内なら混在にせず、差が 2 以上なら混在とする', () => {
     const withinTolerance = describeClipMix([
       clip('a', 100, 1000, { width: 1080, height: 1920, fps: 59.94 }),
-      clip('b', 200, 1000, { width: 1080, height: 1920, fps: 59.4 }),
+      clip('b', 200, 1000, { width: 1080, height: 1920, fps: 58.6 }),
     ]);
 
     expect(withinTolerance.resolutionMixed).toBe(false);
