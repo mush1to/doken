@@ -33,12 +33,18 @@ const SHARE_COPY_DIRECTORY_SEGMENT = '/doken-save/';
 
 type DokenSaveFn = (sourcePath: string, fileName: string) => Promise<SaveFileResult>;
 
-type DokenDataFlow = {
+export type DokenDataFlow = {
   onMode: (mode: DokenDataMode) => void;
   onPercent: (percent: number) => void;
   onAlert: (title: string, message: string) => void;
   release: () => void;
 };
+
+function completeDokenDataFlow(flow: DokenDataFlow): void {
+  flow.release();
+  flow.onMode('idle');
+  flow.onPercent(0);
+}
 
 export async function runDokenExportFlow(save: DokenSaveFn, flow: DokenDataFlow): Promise<void> {
   const fileName = buildDokenFileName(new Date());
@@ -73,9 +79,7 @@ export async function runDokenExportFlow(save: DokenSaveFn, flow: DokenDataFlow)
       await removeDokenShareCopy(shareUri);
       await removeDokenTempFile(destinationPath);
     } finally {
-      flow.release();
-      flow.onMode('idle');
-      flow.onPercent(0);
+      completeDokenDataFlow(flow);
     }
   }
 }
@@ -110,9 +114,7 @@ export async function runDokenImportFlow(flow: DokenDataFlow): Promise<void> {
         await removeDokenTempFile(sourcePath);
       }
     } finally {
-      flow.release();
-      flow.onMode('idle');
-      flow.onPercent(0);
+      completeDokenDataFlow(flow);
     }
   }
 }

@@ -21,16 +21,12 @@ import {
   formatClipClock,
   PLAYBACK_FAILURE_NOTICE,
 } from '../dayDetailClips';
-import {
-  getContainedVideoFrame,
-  getOverlayFrameScale,
-  readFiniteSize,
-  type FrameSize,
-} from '../playerFrame';
+import { getContainedVideoFrame, readFiniteSize, type FrameSize } from '../playerFrame';
 import { clampSeekTime } from '../seekBar';
 import { useAutoHideControls } from '../useAutoHideControls';
 import { useFullscreenPlayback } from '../useFullscreenPlayback';
 import PlayerControls from './PlayerControls';
+import PlaybackOverlay from './PlaybackOverlay';
 import type { Recording } from '../../../shared/db/daysRepository';
 import { resolveRecordingSource } from '../../../shared/storage/recordingFile';
 import { neo } from '../../../shared/theme/colors';
@@ -138,7 +134,6 @@ export default function PreviewPlayer({ clip, settings, onClose }: Props) {
   }, []);
 
   const frame = getContainedVideoFrame(layout, naturalSize);
-  const overlayScale = getOverlayFrameScale(frame);
   const time = formatClipClock(clip.startedAt);
 
   return (
@@ -179,13 +174,9 @@ export default function PreviewPlayer({ clip, settings, onClose }: Props) {
               style={styles.fill}
             />
           ) : null}
-          {ready && overlayScale > 0 ? (
-            <View pointerEvents="none" style={styles.frameHost}>
-              <View style={[styles.overlayFrame, { width: frame.width, height: frame.height }]}>
-                <TextOverlay time={time} comment={clip.comment} settings={settings} />
-              </View>
-            </View>
-          ) : null}
+          <PlaybackOverlay ready={ready} frame={frame}>
+            <TextOverlay time={time} comment={clip.comment} settings={settings} />
+          </PlaybackOverlay>
           {source.ok && playbackState === 'loading' ? (
             <View pointerEvents="none" style={styles.stateLayer} accessibilityLabel="動画の読込中">
               <ActivityIndicator size="small" color={neo.surface} />
@@ -247,9 +238,6 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  overlayFrame: {
-    overflow: 'hidden',
   },
   stateLayer: {
     ...StyleSheet.absoluteFill,
