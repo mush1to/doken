@@ -25,6 +25,7 @@ import { getTextOverlaySettings } from '../../shared/storage/settings';
 import { RecordingRemovalError, removeRecording } from '../../shared/storage/recordings';
 import { neo } from '../../shared/theme/colors';
 import { SHADOW_CARD } from '../../shared/theme/shadows';
+import { FRAME_BORDER_STYLE } from '../../shared/theme/styles';
 import type { ScreenProps } from '../../shared/types/navigation';
 import { formatDayLabel } from '../../shared/utils/dayLabel';
 import { EXPORT_EMPTY_DAY_NOTICE } from '../export/exportCopy';
@@ -365,9 +366,7 @@ const styles = StyleSheet.create({
   },
   framedAction: {
     backgroundColor: neo.surface,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
+    ...FRAME_BORDER_STYLE,
   },
   deleteButton: {
     backgroundColor: neo.coral,

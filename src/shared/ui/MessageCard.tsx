@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { neo } from '../theme/colors';
 import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../theme/fonts';
-import { SHADOW_CARD } from '../theme/shadows';
+import { CARD_SURFACE_STYLE } from '../theme/styles';
 
 type Props = {
   variant: 'capture' | 'preview';
@@ -42,11 +42,7 @@ const styles = StyleSheet.create({
   },
   card: {
     width: '100%',
-    backgroundColor: neo.surface,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
-    boxShadow: SHADOW_CARD,
+    ...CARD_SURFACE_STYLE,
   },
   cardCapture: {
     maxWidth: 360,

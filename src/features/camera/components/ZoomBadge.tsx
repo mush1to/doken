@@ -1,6 +1,7 @@
 import { Animated, StyleSheet, Text } from 'react-native';
 import { neo } from '../../../shared/theme/colors';
 import { FORM_UDP_GOTHIC_BOLD } from '../../../shared/theme/fonts';
+import { FRAME_BORDER_STYLE } from '../../../shared/theme/styles';
 
 type Props = {
   label: string;
@@ -24,9 +25,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 8,
     backgroundColor: neo.surface,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
+    ...FRAME_BORDER_STYLE,
   },
   label: {
     fontSize: 16,

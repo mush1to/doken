@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react-native';
 import { Pressable, StyleSheet } from 'react-native';
 import { neo } from '../theme/colors';
 import { SHADOW_ICON } from '../theme/shadows';
+import { DISABLED_STYLE, PRESSED_STYLE } from '../theme/styles';
 
 interface Props {
   icon: LucideIcon;
@@ -24,11 +25,7 @@ export default function HeaderAction({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        disabled && styles.disabled,
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.button, disabled && DISABLED_STYLE, pressed && PRESSED_STYLE]}
     >
       <Icon size={24} color={neo.ink} />
     </Pressable>
@@ -46,11 +43,5 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: neo.surface,
     boxShadow: SHADOW_ICON,
-  },
-  disabled: {
-    opacity: 0.6,
-  },
-  pressed: {
-    opacity: 0.6,
   },
 });
