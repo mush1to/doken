@@ -19,6 +19,7 @@ import HeaderBar from '../../shared/ui/HeaderBar';
 import MessageCard from '../../shared/ui/MessageCard';
 import PrimaryButton from '../../shared/ui/PrimaryButton';
 import SecondaryButton from '../../shared/ui/SecondaryButton';
+import PreviewLeaveConfirmModal from './components/PreviewLeaveConfirmModal';
 import { formatClipClock } from './dayDetailClips';
 import {
   getContainedVideoFrame,
@@ -26,6 +27,7 @@ import {
   readFiniteSize,
   type FrameSize,
 } from './playerFrame';
+import { resolvePreviewLeaveAction } from './previewLeave';
 import { describePreviewClip } from './previewMetadata';
 import {
   buildSaveRecordingInput,
@@ -51,6 +53,8 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
   const isFocused = useIsFocused();
   const [comment, setComment] = useState(params.comment);
   const [saveStatus, setSaveStatus] = useState<PreviewSaveStatus>('idle');
+  const [discarded, setDiscarded] = useState(false);
+  const [leaveConfirmVisible, setLeaveConfirmVisible] = useState(false);
   const [sourceState, setSourceState] = useState<SourceState>('checking');
   const [playbackState, setPlaybackState] = useState<PlaybackState>('loading');
   const [naturalSize, setNaturalSize] = useState<FrameSize | null>(null);
@@ -67,14 +71,25 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
       onFailed: () => {
         Alert.alert('保存できませんでした', 'もう一度保存するか、破棄して撮り直してください。');
       },
-      onDiscard: () => navigation.goBack(),
+      onDiscard: () => setDiscarded(true),
     });
   }
 
   const controller = controllerRef.current;
   const isSaving = saveStatus === 'saving';
+  const leaveAction = resolvePreviewLeaveAction(saveStatus, sourceState === 'missing', discarded);
 
-  usePreventRemove(isSaving, () => undefined);
+  usePreventRemove(leaveAction !== 'leave', () => {
+    if (leaveAction === 'confirm') {
+      setLeaveConfirmVisible(true);
+    }
+  });
+
+  useEffect(() => {
+    if (discarded) {
+      navigation.goBack();
+    }
+  }, [discarded, navigation]);
 
   useEffect(() => {
     if (saveStatus === 'saved') {
@@ -113,8 +128,22 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
   }, [controller, params]);
 
   const handleDiscard = useCallback(() => {
+    setLeaveConfirmVisible(false);
     controller.discard(params.uri);
   }, [controller, params.uri]);
+
+  const handleBack = useCallback(() => {
+    navigation.goBack();
+  }, [navigation]);
+
+  const handleCancelLeave = useCallback(() => {
+    setLeaveConfirmVisible(false);
+  }, []);
+
+  const handleConfirmSave = useCallback(() => {
+    setLeaveConfirmVisible(false);
+    handleSave();
+  }, [handleSave]);
 
   const handleLoadStart = useCallback(() => {
     setPlaybackState('loading');
@@ -154,7 +183,7 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" />
-      <HeaderBar title="プレビュー" onBack={isSaving ? undefined : handleDiscard} />
+      <HeaderBar title="プレビュー" onBack={isSaving ? undefined : handleBack} />
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: 24 + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
@@ -244,6 +273,12 @@ export default function PreviewScreen({ navigation, route }: ScreenProps<'Previe
           />
         </View>
       </ScrollView>
+      <PreviewLeaveConfirmModal
+        visible={leaveConfirmVisible}
+        onSave={handleConfirmSave}
+        onDiscard={handleDiscard}
+        onCancel={handleCancelLeave}
+      />
     </View>
   );
 }
