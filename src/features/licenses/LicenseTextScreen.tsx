@@ -5,6 +5,7 @@ import HeaderBar from '../../shared/ui/HeaderBar';
 import { findThirdPartyLicense, readLicenseText } from './thirdPartyLicenses';
 import { neo } from '../../shared/theme/colors';
 import { FORM_UDP_GOTHIC_REGULAR } from '../../shared/theme/fonts';
+import { CAPTION_TEXT_STYLE } from '../../shared/theme/styles';
 import type { ScreenProps } from '../../shared/types/navigation';
 
 export default function LicenseTextScreen({ navigation, route }: ScreenProps<'LicenseText'>) {
@@ -45,10 +46,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   url: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: neo.inkMuted,
-    fontFamily: FORM_UDP_GOTHIC_REGULAR,
+    ...CAPTION_TEXT_STYLE,
   },
   text: {
     fontSize: 12,

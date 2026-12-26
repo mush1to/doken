@@ -6,6 +6,7 @@ import VolumeX from 'lucide-react-native/icons/volume-x';
 import { formatClipClock, formatClipLength } from '../../dayDetail/dayDetailClips';
 import { neo } from '../../../shared/theme/colors';
 import { FORM_UDP_GOTHIC_BOLD } from '../../../shared/theme/fonts';
+import { PRESSED_STYLE } from '../../../shared/theme/styles';
 
 const LENGTH_FONT_SIZE = 14;
 
@@ -29,18 +30,14 @@ export default function ExportClipRow({ clip, index, total, selected, onToggle }
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
       onPress={onToggle}
-      style={({ pressed }) => [
-        styles.row,
-        selected && styles.rowSelected,
-        pressed && styles.rowPressed,
-      ]}
+      style={({ pressed }) => [styles.row, pressed && PRESSED_STYLE]}
     >
       <View style={[styles.checkbox, selected && styles.checkboxChecked]}>
         {selected ? <Check size={16} color={neo.ink} /> : null}
       </View>
       <View style={styles.body}>
         <View style={styles.titleRow}>
-          <Text style={styles.timeText}>{formatClipClock(clip.startedAt)}</Text>
+          <Text style={styles.timeText}>{time}</Text>
           <View style={styles.lengthRow}>
             <Text style={styles.lengthText}>{formatClipLength(clip.durationMs)}</Text>
             {clip.isMuted ? (
@@ -67,12 +64,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: neo.ink,
     borderRadius: 4,
-  },
-  rowSelected: {
-    backgroundColor: neo.surface,
-  },
-  rowPressed: {
-    opacity: 0.6,
   },
   checkbox: {
     width: 28,

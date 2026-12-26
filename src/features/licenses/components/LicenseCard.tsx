@@ -2,7 +2,12 @@ import type { ThirdPartyLicense } from '../thirdPartyLicenses';
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { neo } from '../../../shared/theme/colors';
-import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../../shared/theme/fonts';
+import { FORM_UDP_GOTHIC_BOLD } from '../../../shared/theme/fonts';
+import {
+  CAPTION_TEXT_STYLE,
+  FRAME_BORDER_STYLE,
+  PRESSED_STYLE,
+} from '../../../shared/theme/styles';
 
 type Props = {
   entry: ThirdPartyLicense;
@@ -29,7 +34,7 @@ export default function LicenseCard({ entry, onPress }: Props) {
       accessibilityLabel={`${entry.name} のライセンス`}
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+      style={({ pressed }) => [styles.card, pressed && PRESSED_STYLE]}
     >
       <LicenseSummary entry={entry} />
     </Pressable>
@@ -40,12 +45,7 @@ const styles = StyleSheet.create({
   card: {
     padding: 14,
     backgroundColor: neo.surface,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
-  },
-  cardPressed: {
-    opacity: 0.6,
+    ...FRAME_BORDER_STYLE,
   },
   summary: {
     gap: 4,
@@ -74,9 +74,6 @@ const styles = StyleSheet.create({
     fontFamily: FORM_UDP_GOTHIC_BOLD,
   },
   detail: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: neo.inkMuted,
-    fontFamily: FORM_UDP_GOTHIC_REGULAR,
+    ...CAPTION_TEXT_STYLE,
   },
 });

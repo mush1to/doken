@@ -1,7 +1,7 @@
 import type { ExportRunRequest } from './exportTypes';
 import type { ExportOutcome, ExportProgress } from './exportService';
-import { cancelExport as cancelNativeExport } from 'doken-export';
-import { startExport as startExportService, subscribeProgress } from './exportService';
+import { cancelExport, subscribeExportProgress } from 'doken-export';
+import { startExport as startExportService } from './exportService';
 
 type ExportRuntime = {
   start: (
@@ -15,8 +15,6 @@ type ExportRuntime = {
 
 export const exportRuntime: ExportRuntime = {
   start: (request, jobId, onNativeSubmit) => startExportService(request, { jobId, onNativeSubmit }),
-  cancel: (jobId) => {
-    cancelNativeExport(jobId);
-  },
-  subscribe: (handler) => subscribeProgress(handler),
+  cancel: cancelExport,
+  subscribe: subscribeExportProgress,
 };

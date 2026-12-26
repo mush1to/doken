@@ -5,7 +5,7 @@ import type {
   ClipFormatMap,
   ClipFormat,
 } from './exportTypes';
-import { isUsableClipFormat } from './exportTypes';
+import { isUsableClipFormat, toExportRunSuccess } from './exportTypes';
 import type { Recording } from '../../shared/db/daysRepository';
 import type { TextOverlaySettings } from '../../shared/types/settings';
 import type {
@@ -31,7 +31,7 @@ import { formatExportClock } from './exportCopy';
 import { toExportFrameRate } from './exportNative';
 import { EXPORTS_DIR_NAME, resolveExportsDirectory } from './exportLeftovers';
 import { EXPORT_REASON_CODES } from './exportFailureCopy';
-import { startExport as startNativeExport, subscribeExportProgress } from 'doken-export';
+import { startExport as startNativeExport } from 'doken-export';
 
 const EXPORT_FILE_SUFFIX = '.mp4';
 
@@ -74,31 +74,30 @@ function findFirstUsableFormat(
   return request.clipIds.map((id) => formats[id]).find(isUsableFormat);
 }
 
-function resolveExportDimensions(
+function resolveFirstUsableFormat(
   request: ExportRequest,
   formats: ClipFormatMap,
-): { width: number; height: number } {
-  if (request.resolution.choice !== 'original') {
-    return { width: request.resolution.width, height: request.resolution.height };
+): ClipFormat | undefined {
+  if (request.resolution.choice !== 'original' && request.frameRate.choice !== 'original') {
+    return undefined;
   }
 
-  const first = findFirstUsableFormat(request, formats);
+  return findFirstUsableFormat(request, formats);
+}
 
-  if (first === undefined) {
+function resolveExportDimensions(
+  request: ExportRequest,
+  first: ClipFormat | undefined,
+): { width: number; height: number } {
+  if (request.resolution.choice !== 'original' || first === undefined) {
     return { width: request.resolution.width, height: request.resolution.height };
   }
 
   return { width: first.width, height: first.height };
 }
 
-function resolveExportFrameRate(request: ExportRequest, formats: ClipFormatMap): number {
-  if (request.frameRate.choice !== 'original') {
-    return toExportFrameRate(request.frameRate.fps);
-  }
-
-  const first = findFirstUsableFormat(request, formats);
-
-  if (first === undefined) {
+function resolveExportFrameRate(request: ExportRequest, first: ClipFormat | undefined): number {
+  if (request.frameRate.choice !== 'original' || first === undefined) {
     return toExportFrameRate(request.frameRate.fps);
   }
 
@@ -153,7 +152,7 @@ function buildNativeExportRequest(
     width: dimensions.width,
     height: dimensions.height,
     fps,
-    clips: clips.map((clip) => ({ ...clip })),
+    clips,
     overlay: {
       timeFont: overlay.timeFont,
       timeFontSize: overlay.timeFontSize,
@@ -183,20 +182,7 @@ function toExportOutcome(event: ExportResultEvent): ExportOutcome {
     return { ok: false, reason: event.reason };
   }
 
-  return {
-    ok: true,
-    outputPath: event.outputPath,
-    width: event.width,
-    height: event.height,
-    fps: event.fps,
-    frameCount: event.frameCount,
-  };
-}
-
-export function subscribeProgress(handler: (progress: ExportProgress) => void): {
-  remove: () => void;
-} {
-  return subscribeExportProgress(handler);
+  return { ok: true, ...toExportRunSuccess(event) };
 }
 
 type ExportStartOptions = {
@@ -218,14 +204,17 @@ export async function startExport(
     const recordings = await listRecordingsAround(request.dayId);
 
     sources = buildExportSources(request, recordings, resolveRecordingPath);
-    formats = await readClipFormatsFor(sources.map((source) => source.recording));
+    formats = await readClipFormatsFor(
+      sources.map((source) => ({ id: source.recording.id, path: source.path })),
+    );
   } catch {
     return { ok: false, reason: EXPORT_REASON_CODES.clipUnavailable };
   }
 
   const [first] = sources;
-  const dimensions = resolveExportDimensions(request, formats);
-  const fps = resolveExportFrameRate(request, formats);
+  const firstFormat = resolveFirstUsableFormat(request, formats);
+  const dimensions = resolveExportDimensions(request, firstFormat);
+  const fps = resolveExportFrameRate(request, firstFormat);
 
   if (dimensions.width <= 0 || dimensions.height <= 0 || fps <= 0) {
     return { ok: false, reason: EXPORT_REASON_CODES.invalidFormat };

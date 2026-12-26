@@ -3,6 +3,7 @@ import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { neo } from '../theme/colors';
 import { FORM_UDP_GOTHIC_REGULAR } from '../theme/fonts';
+import { DISABLED_STYLE, PRESSED_STYLE } from '../theme/styles';
 
 interface Props {
   label: string;
@@ -28,8 +29,8 @@ export default function SecondaryButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        disabled && styles.disabled,
-        pressed && styles.pressed,
+        disabled && DISABLED_STYLE,
+        pressed && PRESSED_STYLE,
         style,
       ]}
     >
@@ -51,12 +52,6 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: neo.ink,
     borderRadius: 4,
-  },
-  disabled: {
-    opacity: 0.6,
-  },
-  pressed: {
-    opacity: 0.6,
   },
   text: {
     fontSize: 16,

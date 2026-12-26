@@ -56,29 +56,32 @@ export function normalizeClips(clips: readonly SelectionClip[]): SelectionClip[]
   return sortClipsByStartedAt(dedupeClipsById(clips));
 }
 
-export function normalizeSelectedIds(
-  selectedIds: readonly string[],
-  clips: readonly SelectionClip[],
-): string[] {
-  const requested = new Set(selectedIds);
-  const normalized: string[] = [];
-
-  for (const clip of normalizeClips(clips)) {
-    if (requested.has(clip.id)) {
-      normalized.push(clip.id);
-    }
-  }
-
-  return normalized;
+function pickSelectedClips(
+  normalized: readonly SelectionClip[],
+  requested: ReadonlySet<string>,
+): SelectionClip[] {
+  return normalized.filter((clip) => requested.has(clip.id));
 }
 
 export function resolveSelectedClips(
   clips: readonly SelectionClip[],
   selectedIds: readonly string[],
 ): SelectionClip[] {
-  const requested = new Set(selectedIds);
+  return pickSelectedClips(normalizeClips(clips), new Set(selectedIds));
+}
 
-  return normalizeClips(clips).filter((clip) => requested.has(clip.id));
+export function normalizeSelectedIds(
+  selectedIds: readonly string[],
+  clips: readonly SelectionClip[],
+): string[] {
+  return resolveSelectedClips(clips, selectedIds).map((clip) => clip.id);
+}
+
+export function pickSelectedIds(
+  normalized: readonly SelectionClip[],
+  selectedIds: readonly string[],
+): string[] {
+  return pickSelectedClips(normalized, new Set(selectedIds)).map((clip) => clip.id);
 }
 
 export function toggleClipSelection(
@@ -86,21 +89,18 @@ export function toggleClipSelection(
   clipId: string,
   clips: readonly SelectionClip[],
 ): string[] {
-  const available = new Set(normalizeClips(clips).map((clip) => clip.id));
-
-  if (!available.has(clipId)) {
-    return normalizeSelectedIds(selectedIds, clips);
-  }
-
+  const normalized = normalizeClips(clips);
   const requested = new Set(selectedIds);
 
-  if (requested.has(clipId)) {
-    requested.delete(clipId);
-  } else {
-    requested.add(clipId);
+  if (normalized.some((clip) => clip.id === clipId)) {
+    if (requested.has(clipId)) {
+      requested.delete(clipId);
+    } else {
+      requested.add(clipId);
+    }
   }
 
-  return normalizeSelectedIds([...requested], clips);
+  return pickSelectedClips(normalized, requested).map((clip) => clip.id);
 }
 
 export function selectAllClips(clips: readonly SelectionClip[]): string[] {

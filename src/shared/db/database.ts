@@ -11,26 +11,13 @@ function closeQuietly(connection: NitroSQLiteConnection): void {
   }
 }
 
-function openDatabase(): NitroSQLiteConnection {
+let databasePromise: Promise<NitroSQLiteConnection> | undefined;
+
+async function initializeDatabase(): Promise<NitroSQLiteConnection> {
   const connection = open({ name: DATABASE_NAME });
 
   try {
     connection.execute('PRAGMA foreign_keys = ON');
-  } catch (error) {
-    closeQuietly(connection);
-
-    throw error;
-  }
-
-  return connection;
-}
-
-let databasePromise: Promise<NitroSQLiteConnection> | undefined;
-
-async function initializeDatabase(): Promise<NitroSQLiteConnection> {
-  const connection = openDatabase();
-
-  try {
     await applyMigrations(connection);
   } catch (error) {
     closeQuietly(connection);

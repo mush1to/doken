@@ -9,8 +9,8 @@ import {
   formatZoomValue,
   getPinchZoom,
   getZoomBounds,
-  readZoomTarget,
   roundZoom,
+  ZOOM_DEFAULT,
   ZOOM_MIN,
   type ZoomBounds,
 } from './zoom';
@@ -41,12 +41,12 @@ function getTouchDistance(event: GestureResponderEvent): number | null {
 }
 
 export function useCameraZoom({ device, canZoom, applyZoom, readAppliedZoom, onError }: Params) {
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(ZOOM_DEFAULT);
   const [badgeVisible, setBadgeVisible] = useState(false);
 
-  const zoomRef = useRef(1);
+  const zoomRef = useRef(ZOOM_DEFAULT);
   const pinchStartDistanceRef = useRef<number | null>(null);
-  const pinchStartZoomRef = useRef(1);
+  const pinchStartZoomRef = useRef(ZOOM_DEFAULT);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const badgeOpacity = useRef(new Animated.Value(0)).current;
   const applyZoomRef = useRef(applyZoom);
@@ -54,7 +54,7 @@ export function useCameraZoom({ device, canZoom, applyZoom, readAppliedZoom, onE
   const onErrorRef = useRef(onError);
   const pendingZoomRef = useRef<number | null>(null);
   const sendingRef = useRef(false);
-  const appliedZoomRef = useRef(1);
+  const appliedZoomRef = useRef(ZOOM_DEFAULT);
 
   const bounds: ZoomBounds = useMemo(() => getZoomBounds(device), [device]);
   const boundsRef = useRef(bounds);
@@ -143,7 +143,7 @@ export function useCameraZoom({ device, canZoom, applyZoom, readAppliedZoom, onE
       return;
     }
 
-    const target = readZoomTarget(zoomRef.current, bounds);
+    const target = clampZoom(zoomRef.current, bounds);
 
     if (target !== zoomRef.current) {
       zoomRef.current = target;
@@ -252,9 +252,9 @@ export function useCameraZoom({ device, canZoom, applyZoom, readAppliedZoom, onE
 
   const resetZoom = useCallback(() => {
     pendingZoomRef.current = null;
-    appliedZoomRef.current = 1;
-    zoomRef.current = 1;
-    setZoom(1);
+    appliedZoomRef.current = ZOOM_DEFAULT;
+    zoomRef.current = ZOOM_DEFAULT;
+    setZoom(ZOOM_DEFAULT);
   }, []);
 
   return {

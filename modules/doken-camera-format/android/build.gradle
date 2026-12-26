@@ -4,31 +4,11 @@ apply plugin: "com.facebook.react"
 
 android {
     namespace "com.doken.cameraformat"
-
-    compileSdkVersion rootProject.ext.compileSdkVersion
-
-    defaultConfig {
-        minSdkVersion rootProject.ext.minSdkVersion
-        targetSdkVersion rootProject.ext.targetSdkVersion
-    }
-
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
-    }
 }
 
-repositories {
-    google()
-    mavenCentral()
-}
+apply from: rootProject.file("doken-library.gradle")
 
 dependencies {
-    implementation "com.facebook.react:react-android"
     implementation "androidx.camera:camera-core:1.7.0-rc02"
     implementation "androidx.camera:camera-lifecycle:1.7.0-rc02"
     implementation "androidx.camera:camera-video:1.7.0-rc02"

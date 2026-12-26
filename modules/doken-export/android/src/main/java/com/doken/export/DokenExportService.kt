@@ -179,7 +179,7 @@ class DokenExportService : Service() {
 
       val reason = failureReason ?: outcome!!.reason
 
-      ExportBridge.complete(failureOutcome(surface, reason))
+      ExportBridge.complete(failureOutcome(surface.jobId, reason, surface))
 
       if (reason == ExportReasons.REASON_CANCELLED) {
         Log.i(TAG, "service-cancelled job=${surface.jobId}")
@@ -230,20 +230,7 @@ class DokenExportService : Service() {
 
     Log.w(TAG, "service-failure job=$jobId reason=$reason")
 
-    ExportBridge.complete(
-        ExportOutcome(
-            jobId = jobId,
-            ok = false,
-            reason = reason,
-            outputPath = "",
-            width = surface?.width ?: 0,
-            height = surface?.height ?: 0,
-            fps = surface?.fps ?: 0,
-            frameCount = 0,
-            resolutionFallback = "",
-            encoderFallback = "",
-        ),
-    )
+    ExportBridge.complete(failureOutcome(jobId, reason, surface))
 
     if (reason != ExportReasons.REASON_CANCELLED) {
       notifyFailure()
@@ -253,15 +240,19 @@ class DokenExportService : Service() {
     stopSelf()
   }
 
-  private fun failureOutcome(surface: ExportSurface, reason: String): ExportOutcome =
+  private fun failureOutcome(
+      jobId: String,
+      reason: String,
+      surface: ExportSurface?,
+  ): ExportOutcome =
       ExportOutcome(
-          jobId = surface.jobId,
+          jobId = jobId,
           ok = false,
           reason = reason,
           outputPath = "",
-          width = surface.width,
-          height = surface.height,
-          fps = surface.fps,
+          width = surface?.width ?: 0,
+          height = surface?.height ?: 0,
+          fps = surface?.fps ?: 0,
           frameCount = 0,
           resolutionFallback = "",
           encoderFallback = "",
@@ -303,41 +294,45 @@ class DokenExportService : Service() {
   }
 
   private fun notifyCompletion() {
-    if (isAppInForeground()) {
-      return
-    }
-
-    val notification =
-        NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle(getString(R.string.doken_export_notification_complete_title))
-            .setContentText(getString(R.string.doken_export_notification_complete_body))
-            .setAutoCancel(true)
-            .setOngoing(false)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setContentIntent(contentIntent())
-            .build()
-
-    notificationManager()?.notify(NOTIFICATION_ID_COMPLETE, notification)
+    notifyTerminal(
+        NOTIFICATION_ID_COMPLETE,
+        android.R.drawable.stat_sys_download_done,
+        R.string.doken_export_notification_complete_title,
+        R.string.doken_export_notification_complete_body,
+    )
   }
 
   private fun notifyFailure() {
+    notifyTerminal(
+        NOTIFICATION_ID_FAILURE,
+        android.R.drawable.stat_notify_error,
+        R.string.doken_export_notification_failure_title,
+        R.string.doken_export_notification_failure_body,
+    )
+  }
+
+  private fun notifyTerminal(
+      notificationId: Int,
+      smallIcon: Int,
+      titleResId: Int,
+      bodyResId: Int,
+  ) {
     if (isAppInForeground()) {
       return
     }
 
     val notification =
         NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_notify_error)
-            .setContentTitle(getString(R.string.doken_export_notification_failure_title))
-            .setContentText(getString(R.string.doken_export_notification_failure_body))
+            .setSmallIcon(smallIcon)
+            .setContentTitle(getString(titleResId))
+            .setContentText(getString(bodyResId))
             .setAutoCancel(true)
             .setOngoing(false)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(contentIntent())
             .build()
 
-    notificationManager()?.notify(NOTIFICATION_ID_FAILURE, notification)
+    notificationManager()?.notify(notificationId, notification)
   }
 
   private fun isAppInForeground(): Boolean {

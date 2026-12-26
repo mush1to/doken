@@ -147,10 +147,10 @@ dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
 
-    implementation("androidx.media3:media3-transformer:1.11.1")
-    implementation("androidx.media3:media3-effect:1.11.1")
-    implementation("androidx.media3:media3-common:1.11.1")
-    implementation("androidx.media3:media3-exoplayer:1.11.1")
+    implementation("androidx.media3:media3-transformer:${rootProject.ext.media3Version}")
+    implementation("androidx.media3:media3-effect:${rootProject.ext.media3Version}")
+    implementation("androidx.media3:media3-common:${rootProject.ext.media3Version}")
+    implementation("androidx.media3:media3-exoplayer:${rootProject.ext.media3Version}")
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")

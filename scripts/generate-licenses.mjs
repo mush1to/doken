@@ -754,27 +754,35 @@ function firstFromChain(chain, read) {
   return null;
 }
 
-function readPomLicenses(pom) {
+function readPomLicenseElements(pom) {
   const block = readBlock(pom, 'licenses');
 
   if (block === null) {
     return null;
   }
 
-  return [...block.matchAll(/<license>([\s\S]*?)<\/license>/g)]
-    .map((match) => readTag(match[1], 'name'))
-    .filter((name) => name !== null);
+  return [...block.matchAll(/<license>([\s\S]*?)<\/license>/g)].map((match) => match[1]);
+}
+
+function readPomLicenses(pom) {
+  const elements = readPomLicenseElements(pom);
+
+  if (elements === null) {
+    return null;
+  }
+
+  return elements.map((element) => readTag(element, 'name')).filter((name) => name !== null);
 }
 
 function readPomLicenseUrls(pom) {
-  const block = readBlock(pom, 'licenses');
+  const elements = readPomLicenseElements(pom);
 
-  if (block === null) {
+  if (elements === null) {
     return null;
   }
 
-  return [...block.matchAll(/<license>([\s\S]*?)<\/license>/g)]
-    .map((match) => readTag(match[1], 'url'))
+  return elements
+    .map((element) => readTag(element, 'url'))
     .filter((url) => url !== null)
     .map((url) => url.replace(/^http:\/\//, 'https://'));
 }

@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import TextOverlay from '../../camera/components/TextOverlay';
 import { TEXT_OVERLAY_BASE_HEIGHT, TEXT_OVERLAY_BASE_WIDTH } from '../../camera/textOverlayLayout';
 import { neo } from '../../../shared/theme/colors';
+import { FRAME_BORDER_STYLE } from '../../../shared/theme/styles';
 
 const PREVIEW_TIME = '12:34';
 const PREVIEW_COMMENT = 'コメントのプレビュー';
@@ -34,8 +35,6 @@ const styles = StyleSheet.create({
     width: '100%',
     overflow: 'hidden',
     backgroundColor: neo.inkMuted,
-    borderWidth: 3,
-    borderColor: neo.ink,
-    borderRadius: 4,
+    ...FRAME_BORDER_STYLE,
   },
 });

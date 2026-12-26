@@ -4,6 +4,7 @@ import type {
   ExportRunSuccess,
   ExportSaveState,
 } from './exportTypes';
+import { toExportRunSuccess } from './exportTypes';
 import type { ExportOutcome } from './exportService';
 import type { ExportFailureDescription } from './exportFailureCopy';
 import { isExportCancelledReason, readExportFailure } from './exportFailureCopy';
@@ -115,13 +116,15 @@ export function markRunCancelling(
   return { ...state, phase: 'cancelling' };
 }
 
-function toSuccess(outcome: Extract<ExportOutcome, { ok: true }>): ExportRunSuccess {
+type ActiveExportRun = Extract<ExportRunState, { phase: 'running' | 'cancelling' }>;
+
+function failedRun(state: ActiveExportRun, failure: ExportRunFailure): ExportRunState {
   return {
-    outputPath: outcome.outputPath,
-    width: outcome.width,
-    height: outcome.height,
-    fps: outcome.fps,
-    frameCount: outcome.frameCount,
+    phase: 'failed',
+    jobId: state.jobId,
+    request: state.request,
+    startedAt: state.startedAt,
+    failure,
   };
 }
 
@@ -136,7 +139,7 @@ export function finishRun(state: ExportRunState, outcome: ExportOutcome): Export
       jobId: state.jobId,
       request: state.request,
       startedAt: state.startedAt,
-      result: toSuccess(outcome),
+      result: toExportRunSuccess(outcome),
       save: { phase: 'idle' },
     };
   }
@@ -150,13 +153,7 @@ export function finishRun(state: ExportRunState, outcome: ExportOutcome): Export
     };
   }
 
-  return {
-    phase: 'failed',
-    jobId: state.jobId,
-    request: state.request,
-    startedAt: state.startedAt,
-    failure: readExportFailure(outcome.reason),
-  };
+  return failedRun(state, readExportFailure(outcome.reason));
 }
 
 export function failRun(state: ExportRunState, failure: ExportRunFailure): ExportRunState {
@@ -164,13 +161,7 @@ export function failRun(state: ExportRunState, failure: ExportRunFailure): Expor
     return state;
   }
 
-  return {
-    phase: 'failed',
-    jobId: state.jobId,
-    request: state.request,
-    startedAt: state.startedAt,
-    failure,
-  };
+  return failedRun(state, failure);
 }
 
 export function retryRequest(state: ExportRunState): ExportRunRequest | null {
