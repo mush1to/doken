@@ -6,12 +6,12 @@ type RecordingResolution = {
   height: number;
 };
 
-export type RecordingFpsRange = {
+type RecordingFpsRange = {
   min: number;
   max: number;
 };
 
-export type RecordingFormat = {
+type RecordingFormat = {
   width: number;
   height: number;
   fpsRanges: readonly RecordingFpsRange[];
