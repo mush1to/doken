@@ -265,12 +265,10 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
                 </View>
               </View>
               <View style={styles.clipList}>
-                {visibleClips.map((clip, index) => (
+                {visibleClips.map((clip) => (
                   <ExportClipRow
                     key={clip.id}
                     clip={clip}
-                    index={index}
-                    total={visibleClips.length}
                     selected={state.selectedIds.includes(clip.id)}
                     onToggle={() => handleToggleClip(clip)}
                   />

@@ -12,13 +12,11 @@ const LENGTH_FONT_SIZE = 14;
 
 type Props = {
   clip: SelectionClip;
-  index: number;
-  total: number;
   selected: boolean;
   onToggle: () => void;
 };
 
-export default function ExportClipRow({ clip, index, total, selected, onToggle }: Props) {
+export default function ExportClipRow({ clip, selected, onToggle }: Props) {
   const time = formatClipClock(clip.startedAt);
   const accessibilityLabel = clip.isMuted
     ? `${time} のクリップを選択 ミュート`
@@ -46,9 +44,6 @@ export default function ExportClipRow({ clip, index, total, selected, onToggle }
           </View>
         </View>
       </View>
-      <Text style={styles.orderText}>
-        {index + 1}/{total}
-      </Text>
     </Pressable>
   );
 }
@@ -100,12 +95,6 @@ const styles = StyleSheet.create({
   lengthText: {
     fontSize: LENGTH_FONT_SIZE,
     color: neo.ink,
-    fontFamily: FORM_UDP_GOTHIC_BOLD,
-    fontVariant: ['tabular-nums'],
-  },
-  orderText: {
-    fontSize: 12,
-    color: neo.inkMuted,
     fontFamily: FORM_UDP_GOTHIC_BOLD,
     fontVariant: ['tabular-nums'],
   },
