@@ -3,7 +3,7 @@ import type { ExportFormatDraft } from './exportChoices';
 import type { ExportModalAction } from './exportProgressCopy';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Alert, BackHandler, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CalendarDays from 'lucide-react-native/icons/calendar-days';
@@ -18,6 +18,7 @@ import ExportProgressModal from './components/ExportProgressModal';
 import ExportTimeSample from './components/ExportTimeSample';
 import TargetDaySelector from './components/TargetDaySelector';
 import ToggleRow from '../settings/components/ToggleRow';
+import PreviewPlayer from '../dayDetail/components/PreviewPlayer';
 import ConfirmModal from '../../shared/ui/ConfirmModal';
 import HeaderBar from '../../shared/ui/HeaderBar';
 import LoadState from '../../shared/ui/LoadState';
@@ -62,6 +63,7 @@ import {
   setExportSettings,
 } from '../../shared/storage/settings';
 import { neo } from '../../shared/theme/colors';
+import type { Recording } from '../../shared/db/daysRepository';
 import type { ScreenProps } from '../../shared/types/navigation';
 import { FORM_UDP_GOTHIC_BOLD, FORM_UDP_GOTHIC_REGULAR } from '../../shared/theme/fonts';
 import { CAPTION_TEXT_STYLE, MUTED_PANEL_STYLE } from '../../shared/theme/styles';
@@ -77,6 +79,8 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
   const { status, runLoad } = useLoadStatus();
   const [state, setState] = useState<ExportScreenState>(() => createExportScreenState(baseDayId));
   const [simpleTime, setSimpleTime] = useState(() => getExportSettings().simpleTime);
+  const [recordings, setRecordings] = useState<Recording[]>([]);
+  const [playerId, setPlayerId] = useState<string | null>(null);
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [cancelConfirmVisible, setCancelConfirmVisible] = useState(false);
   const [clockMs, setClockMs] = useState(readLocalNowMs);
@@ -88,8 +92,10 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
     await runLoad({
       before: () => setState((current) => withBaseDay(current, baseDayId)),
       load: () => loadSelectionSnapshot(baseDayId),
-      apply: (snapshot) =>
-        setState((current) => withExportSnapshot(withBaseDay(current, baseDayId), snapshot)),
+      apply: (snapshot) => {
+        setRecordings(snapshot.recordings);
+        setState((current) => withExportSnapshot(withBaseDay(current, baseDayId), snapshot));
+      },
     });
   }, [baseDayId, runLoad]);
 
@@ -99,6 +105,23 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
       void cleanupWhenIdle();
     }, [load]),
   );
+
+  const playing =
+    playerId === null ? null : (recordings.find((clip) => clip.id === playerId) ?? null);
+
+  useEffect(() => {
+    if (playing === null) {
+      return undefined;
+    }
+
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setPlayerId(null);
+
+      return true;
+    });
+
+    return () => subscription.remove();
+  }, [playing]);
 
   useEffect(() => {
     if (!runActive) {
@@ -130,6 +153,14 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
 
   const handleToggleClip = useCallback((clip: SelectionClip) => {
     setState((current) => withToggleClip(current, clip.id));
+  }, []);
+
+  const handlePlayClip = useCallback((clip: SelectionClip) => {
+    setPlayerId(clip.id);
+  }, []);
+
+  const handleClosePlayer = useCallback(() => {
+    setPlayerId(null);
   }, []);
 
   const handleFormatChange = useCallback(
@@ -212,6 +243,16 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
     [handleCloseRun, handleSaveRun],
   );
 
+  if (playing !== null) {
+    return (
+      <PreviewPlayer
+        clip={playing}
+        settings={getTextOverlaySettings()}
+        onClose={handleClosePlayer}
+      />
+    );
+  }
+
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" />
@@ -271,6 +312,7 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
                     clip={clip}
                     selected={state.selectedIds.includes(clip.id)}
                     onToggle={() => handleToggleClip(clip)}
+                    onPlay={() => handlePlayClip(clip)}
                   />
                 ))}
               </View>
