@@ -45,6 +45,7 @@ function toSelectionClip(recording: Recording): SelectionClip {
 type SelectionSnapshot = {
   clips: SelectionClip[];
   formats: ClipFormatMap;
+  recordings: Recording[];
 };
 
 export async function listRecordingsAround(baseDayId: string): Promise<Recording[]> {
@@ -66,5 +67,5 @@ export async function loadSelectionSnapshot(baseDayId: string): Promise<Selectio
     })),
   );
 
-  return { clips: recordings.map(toSelectionClip), formats };
+  return { clips: recordings.map(toSelectionClip), formats, recordings };
 }
