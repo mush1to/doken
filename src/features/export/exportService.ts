@@ -5,7 +5,7 @@ import type {
   ClipFormatMap,
   ClipFormat,
 } from './exportTypes';
-import { isUsableClipFormat, toExportRunSuccess } from './exportTypes';
+import { isUsableClipFormat, toExportFrameRate, toExportRunSuccess } from './exportTypes';
 import type { Recording } from '../../shared/db/daysRepository';
 import type { TextOverlaySettings } from '../../shared/types/settings';
 import type {
@@ -28,7 +28,6 @@ import { formatClipClock } from '../dayDetail/dayDetailClips';
 import { ensureDirectory, resolveDocumentPath } from '../../shared/storage/files';
 import { listRecordingsAround, readClipFormatsFor, resolveRecordingPath } from './exportData';
 import { formatExportClock } from './exportCopy';
-import { toExportFrameRate } from './exportNative';
 import { EXPORTS_DIR_NAME, resolveExportsDirectory } from './exportLeftovers';
 import { EXPORT_REASON_CODES } from './exportFailureCopy';
 import { startExport as startNativeExport } from 'doken-export';
