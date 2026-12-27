@@ -108,9 +108,10 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
 
   const playing =
     playerId === null ? null : (recordings.find((clip) => clip.id === playerId) ?? null);
+  const isPlaying = playing !== null;
 
   useEffect(() => {
-    if (playing === null) {
+    if (!isPlaying) {
       return undefined;
     }
 
@@ -121,7 +122,7 @@ export default function ExportScreen({ navigation, route }: ScreenProps<'Export'
     });
 
     return () => subscription.remove();
-  }, [playing]);
+  }, [isPlaying]);
 
   useEffect(() => {
     if (!runActive) {

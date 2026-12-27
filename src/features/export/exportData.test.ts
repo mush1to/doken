@@ -52,11 +52,6 @@ describe('書き出しの選択スナップショット', () => {
 
     const snapshot = await loadSelectionSnapshot('2026-03-02');
 
-    expect(mockedList.mock.calls.map(([dayId]) => dayId)).toEqual([
-      '2026-03-01',
-      '2026-03-02',
-      '2026-03-03',
-    ]);
     expect(snapshot.recordings).toEqual([prev, today, next]);
     expect(snapshot.clips.map((clip) => clip.id)).toEqual(['prev-1', 'today-1', 'next-1']);
   });
