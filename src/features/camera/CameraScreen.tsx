@@ -57,7 +57,7 @@ import { getPreviewDraft } from '../../shared/storage/previewDraftInstance';
 import { getTextOverlaySettings } from '../../shared/storage/settings';
 import { neo } from '../../shared/theme/colors';
 import { FRAME_BORDER_STYLE } from '../../shared/theme/styles';
-import type { ScreenProps } from '../../shared/types/navigation';
+import type { PreviewParams, ScreenProps } from '../../shared/types/navigation';
 import type { TextOverlaySettings } from '../../shared/types/settings';
 import { FORM_UDP_GOTHIC_BOLD } from '../../shared/theme/fonts';
 import { formatClock } from '../../shared/utils/format';
@@ -74,6 +74,7 @@ import { resolveCaptureAccess } from './cameraEntry';
 const CAMERA_POSITIONS = ['back', 'front'] as const;
 
 const TOP_AREA_PADDING_TOP = 12;
+const CAMERA_STOP_TIMEOUT_MS = 800;
 const CONTROL_FONT_SIZE = 15;
 const RECORD_GLYPH_SIZE = 32;
 const STOP_GLYPH_SIZE = 30;
@@ -141,6 +142,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   const [clock, setClock] = useState(() => formatClock(new Date()));
   const [appIsActive, setAppIsActive] = useState(() => AppState.currentState === 'active');
   const [isSessionReady, setIsSessionReady] = useState(false);
+  const [cameraStopPending, setCameraStopPending] = useState(false);
   const [deviceWaitExpired, setDeviceWaitExpired] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [errorAreaHeight, setErrorAreaHeight] = useState(0);
@@ -152,6 +154,10 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   const recordingClockRef = useRef(clock);
   const recordingTextOverlaySettingsRef = useRef<TextOverlaySettings | null>(null);
   const sessionReadyRef = useRef(false);
+  const pendingPreviewRef = useRef<PreviewParams | null>(null);
+  const stopGenerationRef = useRef(0);
+  const activeStopGenerationRef = useRef(0);
+  const cameraStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cameraRef = useRef<CameraRef>(null);
 
   const device = useCameraDevice(position);
@@ -164,7 +170,7 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   const permissionsGranted = captureAccess === 'granted';
   const permissionsBlocked = captureAccess === 'blocked';
   const permissionsUnavailable = captureAccess === 'unavailable';
-  const cameraActive = isFocused && appIsActive && permissionsGranted;
+  const cameraActive = isFocused && appIsActive && permissionsGranted && !cameraStopPending;
   const canRecord = cameraActive && isSessionReady;
   const canZoom = isSessionReady;
 
@@ -254,9 +260,85 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     sessionFpsRef.current = config.selectedFPS;
   }, []);
 
+  const clearCameraStopTimer = useCallback(() => {
+    if (cameraStopTimerRef.current !== null) {
+      clearTimeout(cameraStopTimerRef.current);
+      cameraStopTimerRef.current = null;
+    }
+  }, []);
+
+  const resetPendingPreview = useCallback(() => {
+    pendingPreviewRef.current = null;
+    activeStopGenerationRef.current = 0;
+    clearCameraStopTimer();
+  }, [clearCameraStopTimer]);
+
+  const clearPendingPreview = useCallback(() => {
+    const pending = pendingPreviewRef.current;
+
+    resetPendingPreview();
+
+    if (pending !== null) {
+      void getPreviewDraft()
+        .discard(pending.uri)
+        .catch(() => undefined);
+    }
+  }, [resetPendingPreview]);
+
+  const completePreviewTransition = useCallback(
+    (generation?: number) => {
+      if (generation !== undefined && generation !== activeStopGenerationRef.current) {
+        return;
+      }
+
+      const params = pendingPreviewRef.current;
+
+      if (params === null) {
+        return;
+      }
+
+      resetPendingPreview();
+
+      navigation.navigate('Preview', params);
+      getPreviewDraft().remember(params);
+    },
+    [navigation, resetPendingPreview],
+  );
+
+  useEffect(() => clearPendingPreview, [clearPendingPreview]);
+
+  useEffect(() => {
+    if (!isFocused) {
+      return;
+    }
+
+    clearPendingPreview();
+    setCameraStopPending(false);
+  }, [clearPendingPreview, isFocused]);
+
+  useEffect(() => {
+    if (!cameraStopPending) {
+      return undefined;
+    }
+
+    stopGenerationRef.current += 1;
+    const generation = stopGenerationRef.current;
+    activeStopGenerationRef.current = generation;
+    cameraStopTimerRef.current = setTimeout(
+      () => completePreviewTransition(generation),
+      CAMERA_STOP_TIMEOUT_MS,
+    );
+
+    return clearCameraStopTimer;
+  }, [cameraStopPending, clearCameraStopTimer, completePreviewTransition]);
+
   const handleRecordingFinished = useCallback(
     (recording: VideoRecording) => {
       setCommentModalVisible(false);
+
+      if (pendingPreviewRef.current !== null) {
+        return;
+      }
 
       const params = createPreviewParams(formatPlan, {
         filePath: recording.filePath,
@@ -267,10 +349,16 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
         fps: sessionFpsRef.current,
       });
 
-      navigation.navigate('Preview', params);
-      getPreviewDraft().remember(params);
+      pendingPreviewRef.current = params;
+
+      if (!sessionReadyRef.current) {
+        completePreviewTransition();
+        return;
+      }
+
+      setCameraStopPending(true);
     },
-    [formatPlan, navigation, videoOutput],
+    [completePreviewTransition, formatPlan, videoOutput],
   );
 
   const handleRecordingError = useCallback(() => {
@@ -308,7 +396,15 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   const handleCameraStopped = useCallback(() => {
     sessionReadyRef.current = false;
     setIsSessionReady(false);
-  }, []);
+
+    const generation = activeStopGenerationRef.current;
+
+    if (generation === 0) {
+      return;
+    }
+
+    completePreviewTransition(generation);
+  }, [completePreviewTransition]);
 
   const handleCameraError = useCallback((error: Error) => {
     const sessionReady = sessionReadyRef.current;
@@ -352,8 +448,9 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   }, [stop]);
 
   const handleClose = useCallback(() => {
+    clearPendingPreview();
     navigation.goBack();
-  }, [navigation]);
+  }, [clearPendingPreview, navigation]);
 
   if (permissions === null) {
     return (
