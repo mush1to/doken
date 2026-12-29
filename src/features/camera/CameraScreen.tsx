@@ -274,7 +274,15 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   }, [clearCameraStopTimer]);
 
   const clearPendingPreview = useCallback(() => {
+    const pending = pendingPreviewRef.current;
+
     resetPendingPreview();
+
+    if (pending !== null) {
+      void getPreviewDraft()
+        .discard(pending.uri)
+        .catch(() => undefined);
+    }
   }, [resetPendingPreview]);
 
   const completePreviewTransition = useCallback(
