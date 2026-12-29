@@ -311,17 +311,17 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
         fps: sessionFpsRef.current,
       });
 
+      pendingPreviewRef.current = params;
+
       if (!sessionReadyRef.current) {
-        navigation.navigate('Preview', params);
-        getPreviewDraft().remember(params);
+        completePreviewTransition();
         return;
       }
 
-      pendingPreviewRef.current = params;
       setCameraStopPending(true);
       cameraStopTimerRef.current = setTimeout(completePreviewTransition, CAMERA_STOP_TIMEOUT_MS);
     },
-    [completePreviewTransition, formatPlan, navigation, videoOutput],
+    [completePreviewTransition, formatPlan, videoOutput],
   );
 
   const handleRecordingError = useCallback(() => {
