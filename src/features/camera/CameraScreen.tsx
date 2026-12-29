@@ -265,6 +265,11 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
     }
   }, []);
 
+  const clearPendingPreview = useCallback(() => {
+    pendingPreviewRef.current = null;
+    clearCameraStopTimer();
+  }, [clearCameraStopTimer]);
+
   const completePreviewTransition = useCallback(() => {
     const params = pendingPreviewRef.current;
 
@@ -272,12 +277,22 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
       return;
     }
 
-    pendingPreviewRef.current = null;
-    clearCameraStopTimer();
+    clearPendingPreview();
 
     navigation.navigate('Preview', params);
     getPreviewDraft().remember(params);
-  }, [clearCameraStopTimer, navigation]);
+  }, [clearPendingPreview, navigation]);
+
+  useEffect(() => clearPendingPreview, [clearPendingPreview]);
+
+  useEffect(() => {
+    if (!isFocused) {
+      return;
+    }
+
+    clearPendingPreview();
+    setCameraStopPending(false);
+  }, [clearPendingPreview, isFocused]);
 
   const handleRecordingFinished = useCallback(
     (recording: VideoRecording) => {
@@ -389,8 +404,9 @@ export default function CameraScreen({ navigation }: ScreenProps<'Camera'>) {
   }, [stop]);
 
   const handleClose = useCallback(() => {
+    clearPendingPreview();
     navigation.goBack();
-  }, [navigation]);
+  }, [clearPendingPreview, navigation]);
 
   if (permissions === null) {
     return (
